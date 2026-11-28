@@ -1,8 +1,9 @@
 """The query types, renderers and adapters this installation ships.
 
 Three query types are built in -- ``go_mf``, at three versions (``@1``, ``@3``
-and ``@4``), ``go_mf_adjudicate`` and ``reaction_pickup`` -- and each names a
-renderer and an adapter as ``"<name>@<version>"``.  The version is
+and ``@4``), ``go_mf_adjudicate``, and ``reaction_pickup`` at two (``@1`` and
+``@2``) -- and each names a renderer and an adapter as
+``"<name>@<version>"``.  The version is
 load-bearing: a spec read out of a shared PostgreSQL store was written by some
 other installation, and an installation that does not have the version it
 names REFUSES the query (:class:`..errors.UnknownRenderer` /
@@ -66,12 +67,21 @@ class Builtin(NamedTuple):
 #: version: it does not map an annotation, it judges two finished ``go_mf``
 #: mappings of one against a written policy, so a caller asking for
 #: "the newest go_mf" must never be handed it.
+#:
+#: ``reaction_pickup`` ships ``@1`` and ``@2`` for the same reason ``go_mf``
+#: ships ``@1`` beside ``@3``: ``@1`` is the byte-exact port of Jose Faria's
+#: CONCORDIA council and the reference fixtures pin it as one, while ``@2``
+#: is the only version a CLI (codex) seat can serve -- ``@1``'s schemas omit
+#: a ``required`` key, which OpenAI strict structured outputs refuse before
+#: a model is reached.  Prefer ``@2`` for new work; keep ``@1`` because
+#: deleting it would delete the evidence that the port was faithful.
 BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf", "1"),
     ("go_mf", "3"),
     ("go_mf", "4"),
     ("go_mf_adjudicate", "1"),
     ("reaction_pickup", "1"),
+    ("reaction_pickup", "2"),
 )
 
 #: ``(name, version)`` -> the YAML file beside this module that holds it.
@@ -90,6 +100,7 @@ BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
     ("go_mf", "4"): "go_mf_v4.yaml",
     ("go_mf_adjudicate", "1"): "go_mf_adjudicate_v1.yaml",
     ("reaction_pickup", "1"): "reaction_pickup.yaml",
+    ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
 }
 
 BUILTIN_RENDERERS: Dict[str, Builtin] = {

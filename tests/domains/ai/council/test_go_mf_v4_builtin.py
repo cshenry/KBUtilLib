@@ -180,7 +180,13 @@ class TestVersionAwareBuiltins:
             load_builtin_spec("go_mf")
         assert "3 versions" in str(excinfo.value)
         # A name shipping exactly one version still resolves without one.
-        assert load_builtin_spec("reaction_pickup")["version"] == "1"
+        # ``go_mf_adjudicate`` is now the only such name: ``reaction_pickup``
+        # gained @2 when the strict-mode fix shipped as a version rather than
+        # as an edit of the frozen port.
+        assert load_builtin_spec("go_mf_adjudicate")["version"] == "1"
+        with pytest.raises(UnknownRenderer) as excinfo:
+            load_builtin_spec("reaction_pickup")
+        assert "2 versions" in str(excinfo.value)
 
     def test_a_version_this_installation_does_not_ship_is_refused(self):
         with pytest.raises(UnknownRenderer) as excinfo:

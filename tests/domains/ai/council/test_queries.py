@@ -80,7 +80,12 @@ def go_spec() -> QueryType:
 
 @pytest.fixture()
 def pickup_spec() -> QueryType:
-    return validate_spec(load_builtin_spec("reaction_pickup"))
+    # Pinned to @1: the fixtures these specs are rendered against are the
+    # CONCORDIA reference's own output, and @1 is the byte-exact port of it.
+    # @2 differs by one prompt line on purpose (see reaction_pickup_v2.yaml),
+    # so a version-less load here would compare the reference against a spec
+    # that was never meant to match it.
+    return validate_spec(load_builtin_spec("reaction_pickup", "1"))
 
 
 @pytest.fixture()
@@ -371,7 +376,7 @@ class TestRendererResolution:
         assert "'1'" in str(excinfo.value)
 
     def test_an_unsupported_adapter_VERSION_is_refused(self):
-        spec = load_builtin_spec("reaction_pickup")
+        spec = load_builtin_spec("reaction_pickup", "1")
         spec["adapter"] = "reaction_pickup_v4@99"
         with pytest.raises(UnknownAdapter) as excinfo:
             validate_spec(spec)
@@ -705,6 +710,7 @@ class TestRegistry:
             ("go_mf", "4"),
             ("go_mf_adjudicate", "1"),
             ("reaction_pickup", "1"),
+            ("reaction_pickup", "2"),
         ]
         registry.seed_builtins()
         registry.seed_builtins()
@@ -715,6 +721,7 @@ class TestRegistry:
             ("go_mf", "4"),
             ("go_mf_adjudicate", "1"),
             ("reaction_pickup", "1"),
+            ("reaction_pickup", "2"),
         ]
         assert {r["source"] for r in rows} == {"builtin"}
 
@@ -811,7 +818,10 @@ class TestSpecSurvivesTheDatabase:
         for role in ROLES:
             assert go.render(role, task, contexts[role]) == expected("go_mf", role)
 
-        pickup = registry.get("reaction_pickup")
+        # @1 explicitly: `get` with no version returns the latest ACTIVE
+        # version, which is @2 in a freshly seeded store, and @2's proposer
+        # prompt deliberately differs from the reference fixture by one line.
+        pickup = registry.get("reaction_pickup", "1")
         case = load_case("reaction_pickup_case")
         task = CouncilTask.model_validate(case["task"])
         contexts = pickup_contexts(case, pickup)

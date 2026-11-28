@@ -1,0 +1,111 @@
+{
+ "_note": "REAL rows read-only from kbaseincubator.clearinghouse.function_result on 2026-11-27 via KBBERDLUtils; the ontomap row is a verbatim copy of one of the 760 (all abstentions). No row is synthetic. observed_at dropped.",
+ "parameter_sets": {
+  "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25": "{\"critic\":\"argo/anthropic/claude-sonnet-5\",\"meta\":\"argo/anthropic/claude-opus-5\",\"proposer_1\":\"argo/google/gemini-3.5-flash\",\"proposer_2\":\"mag/openai/gpt-5.6-sol\",\"proposer_3\":\"mag/openai/gpt-5.6-luna\",\"query\":\"go_mf@4\",\"roster_fingerprint\":\"c145fc088970de45f2b6c340e96ff6c5a578ab898112d11111ffd14dcb09453a\"}",
+  "6605fc8ed7f814c8ce359ccae213e464b48f99a431075bb07628bf40f97257ca": "{\"critic\":\"argo/anthropic/claude-sonnet-5\",\"meta\":\"argo/anthropic/claude-opus-5\",\"outcome\":\"unresolved\",\"proposer_1\":\"argo/google/gemini-3.5-flash\",\"proposer_2\":\"mag/openai/gpt-5.6-sol\",\"proposer_3\":\"mag/openai/gpt-5.6-luna\",\"query\":\"go_mf@4\",\"roster_fingerprint\":\"c145fc088970de45f2b6c340e96ff6c5a578ab898112d11111ffd14dcb09453a\"}",
+  "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390": "{\"bench_fingerprint\":\"3e61fb2580f9865de84dc48ae5e9dd8a4af96068b6d6128bb7d557ebd80b24a2\",\"mapping_hash\":\"d48bf3a44d6b457dc71dd9086bf48679947d6b435b2a5b1ea2609573e9ec384d\",\"query\":\"go_mf@4\"}",
+  "cb6ffa3b62d067f38eb765d3ea60e5945f734c0b3a1701b619704f1ce885b15d": "{\"export_top_n\":100,\"go_metadata_sha256\":\"440111f17e9e6bc69b1faba1167c31a85ffe0c0e6ff24e67f7172fb6f36b84ca\",\"go_release\":\"releases/2026-07-26\",\"mapping_hash\":\"d48bf3a44d6b457dc71dd9086bf48679947d6b435b2a5b1ea2609573e9ec384d\",\"max_height\":1,\"model_1\":\"filipe-go-filtered-v1@2.0.0:81e1bc338c57c050d5f87d31095b7b9f65240e421dbcbd7662fb33c11974b602\",\"model_2\":\"filipe-go-height-lte-1-dedup-v1@4.0.0:0a3504f2dbf8392e16be759b4f546be21cec007f1e642eb8a17d82b4d4609974\",\"per_model_top_k\":20,\"placeholder_rules\":\"placeholder-v2\",\"union_max_candidates\":40}"
+ },
+ "rows": [
+  {
+   "_case": "kbu_ok_single",
+   "entity_hash": "0008c2674384f6045b95933a208de465a772d221d167f70d05fbc86a67d208ee",
+   "entity_type": "function",
+   "parameter_set_hash": "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25",
+   "payload": "{\"assigned\":[{\"confidence\":\"high\",\"go_id\":\"GO:0004514\"}],\"council\":{\"entity_hash\":\"ce5d97957b80199df1f33456ed5572d2b01bc416376cf2a417234e999ee6014a\",\"item_id\":\"t10124\",\"job_id\":\"c39b3d2045194e969b223adfb751073e\"},\"decided_by\":\"unanimous\",\"decline_reason\":null,\"final_confidence\":\"high\",\"n_valid_proposers\":3,\"retried\":false,\"status\":\"ok\",\"votes\":{\"GO:0004514\":3}}",
+   "result_type": "go_council_mapping",
+   "result_type_version": "1.0",
+   "source": "kbu-council/go_mf@4"
+  },
+  {
+   "_case": "kbu_ok_multi_null_conf",
+   "entity_hash": "001eb68fdc903ad19c3f793ba1c004893d91b86a2ac80c37f89d389acec8d768",
+   "entity_type": "function",
+   "parameter_set_hash": "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25",
+   "payload": "{\"assigned\":[{\"confidence\":\"high\",\"go_id\":\"GO:0015415\"},{\"confidence\":null,\"go_id\":\"GO:0016887\"},{\"confidence\":\"high\",\"go_id\":\"GO:0005524\"}],\"council\":{\"entity_hash\":\"1c251f52898294451da01b8eba97cb8f5f8f9309cfabca6ca29be953b0b54701\",\"item_id\":\"t8792\",\"job_id\":\"8952d8af0fd24d4090191d3abff16568\"},\"decided_by\":\"meta\",\"decline_reason\":null,\"final_confidence\":\"high\",\"n_valid_proposers\":3,\"retried\":false,\"status\":\"ok\",\"votes\":{\"GO:0005524\":2,\"GO:0015415\":3}}",
+   "result_type": "go_council_mapping",
+   "result_type_version": "1.0",
+   "source": "kbu-council/go_mf@4"
+  },
+  {
+   "_case": "kbu_ok_retried_split_votes",
+   "entity_hash": "055d3b42d74d2b4121ef1977a238eb02f4b1836e04abd896fec02fcabbc7c2fd",
+   "entity_type": "function",
+   "parameter_set_hash": "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25",
+   "payload": "{\"assigned\":[{\"confidence\":\"high\",\"go_id\":\"GO:0016937\"}],\"council\":{\"entity_hash\":\"2f66e33d5b6616e8b8092534ed817a2f2829b2af0ebb9e3aa2a544c6b933f4a9\",\"item_id\":\"t1360\",\"job_id\":\"4bba63453f284182aa1505af6bc7dcfa\"},\"decided_by\":\"meta\",\"decline_reason\":null,\"final_confidence\":\"high\",\"n_valid_proposers\":3,\"retried\":true,\"status\":\"ok\",\"votes\":{\"GO:0016937\":2,\"GO:0050660\":1}}",
+   "result_type": "go_council_mapping",
+   "result_type_version": "1.0",
+   "source": "kbu-council/go_mf@4"
+  },
+  {
+   "_case": "kbu_unresolved",
+   "entity_hash": "2c596ea613e581088555e327b203abe3dee2bfea62e87643b57365b0470bbf7c",
+   "entity_type": "function",
+   "parameter_set_hash": "6605fc8ed7f814c8ce359ccae213e464b48f99a431075bb07628bf40f97257ca",
+   "payload": "{\"assigned\":[],\"attempts\":[{\"item_id\":\"t8068\",\"job_id\":\"4bba63453f284182aa1505af6bc7dcfa\"},{\"item_id\":\"t8068\",\"job_id\":\"52149f84f3404b9da747fd525433fa38\"},{\"item_id\":\"t8068\",\"job_id\":\"8952d8af0fd24d4090191d3abff16568\"}],\"council\":{\"entity_hash\":\"9930a19dc8829dac3ba8b638d68a8c2dd0b82f95c8bf8530f2307f287b8d3095\",\"item_id\":\"t8068\",\"job_id\":\"52149f84f3404b9da747fd525433fa38\"},\"decline_reason\":null,\"failed_calls\":[{\"kind\":\"invalid_output\",\"message\":\"argo: reply contained no JSON object: ''\",\"role\":\"critic\",\"seat\":\"critic\"}],\"status\":\"unresolved\",\"votes\":{}}",
+   "result_type": "go_council_mapping",
+   "result_type_version": "1.0",
+   "source": "kbu-council/go_mf@4"
+  },
+  {
+   "_case": "council_meta_three_terms",
+   "entity_hash": "1a165bcc072096fabaaa02fb3d3ff57018d3e33e7740df6c303d90f6701297bf",
+   "entity_type": "function",
+   "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390",
+   "payload": "{\"council\":{\"item_id\":\"t7206\",\"job_id\":\"49cb0f2220824747bc5832890e83e325\",\"store_id\":\"poplar/council-1\"},\"decided_by\":\"meta\",\"decline_reason\":null,\"final_confidence\":\"high\",\"function_text\":\"chebr; two-component system, chemotaxis family, cheb/cher fusion protein\",\"go_confidences\":[\"high\",\"high\",\"high\"],\"go_ids\":[\"GO:0008983\",\"GO:0000156\",\"GO:0008984\"],\"n_valid_proposers\":3,\"no_functional_content\":false,\"retried\":false,\"roster_fingerprint\":\"f5b49b3792d0cbd8cd6649274f952f63352057844842219dbc29df90b7a9c017\",\"route_fingerprints\":[{\"role\":\"proposer\",\"route_fingerprint\":\"e7ffa262bc4dd5d63b835118f23bf1ee76d99b81731699177df38772acd08a12\",\"seat_name\":\"proposer_1\"},{\"role\":\"proposer\",\"route_fingerprint\":\"852f0850390c369d328d611c5c947c586f9c72afde930ab217498a248d123fa2\",\"seat_name\":\"proposer_2\"},{\"role\":\"proposer\",\"route_fingerprint\":\"078c47aad9fa419d8186a12767673bb908cb47512049d6ecbdeda59454cc0960\",\"seat_name\":\"proposer_3\"},{\"role\":\"critic\",\"route_fingerprint\":\"04e70079224dc0effc96a3bfa3e88aa047789d67365398d03b379b75911d77f6\",\"seat_name\":\"critic\"},{\"role\":\"meta\",\"route_fingerprint\":\"8bf25df9accbcf574c917912c59bc9ffcf4fb774b8235b6a96f4527f090f558a\",\"seat_name\":\"meta\"}],\"status\":\"ok\",\"votes\":[{\"go_id\":\"GO:0000156\",\"votes\":3},{\"go_id\":\"GO:0008983\",\"votes\":3},{\"go_id\":\"GO:0008984\",\"votes\":3}]}",
+   "result_type": "go_molecular_function",
+   "result_type_version": "1.0",
+   "source": "council/go_mf@4"
+  },
+  {
+   "_case": "council_retried",
+   "entity_hash": "1a5dcaa7ec22114791aa185fb6aaac187716e5ecdd216ff7ee819648bac24247",
+   "entity_type": "function",
+   "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390",
+   "payload": "{\"council\":{\"item_id\":\"t9660\",\"job_id\":\"edbf602c012049f69e153ea635c629ea\",\"store_id\":\"poplar/council-1\"},\"decided_by\":\"meta\",\"decline_reason\":null,\"final_confidence\":\"medium\",\"function_text\":\"hspr; merr family transcriptional regulator, heat shock protein hspr\",\"go_confidences\":[\"medium\"],\"go_ids\":[\"GO:0001217\"],\"n_valid_proposers\":3,\"no_functional_content\":false,\"retried\":true,\"roster_fingerprint\":\"f5b49b3792d0cbd8cd6649274f952f63352057844842219dbc29df90b7a9c017\",\"route_fingerprints\":[{\"role\":\"proposer\",\"route_fingerprint\":\"e7ffa262bc4dd5d63b835118f23bf1ee76d99b81731699177df38772acd08a12\",\"seat_name\":\"proposer_1\"},{\"role\":\"proposer\",\"route_fingerprint\":\"852f0850390c369d328d611c5c947c586f9c72afde930ab217498a248d123fa2\",\"seat_name\":\"proposer_2\"},{\"role\":\"proposer\",\"route_fingerprint\":\"078c47aad9fa419d8186a12767673bb908cb47512049d6ecbdeda59454cc0960\",\"seat_name\":\"proposer_3\"},{\"role\":\"critic\",\"route_fingerprint\":\"04e70079224dc0effc96a3bfa3e88aa047789d67365398d03b379b75911d77f6\",\"seat_name\":\"critic\"},{\"role\":\"meta\",\"route_fingerprint\":\"8bf25df9accbcf574c917912c59bc9ffcf4fb774b8235b6a96f4527f090f558a\",\"seat_name\":\"meta\"}],\"status\":\"ok\",\"votes\":[{\"go_id\":\"GO:0001217\",\"votes\":3}]}",
+   "result_type": "go_molecular_function",
+   "result_type_version": "1.0",
+   "source": "council/go_mf@4"
+  },
+  {
+   "_case": "council_unanimous_single",
+   "entity_hash": "1a2382593d1f60a1a5b0600cb9d6a23c82409269118142564fb49c2dc1bc8961",
+   "entity_type": "function",
+   "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390",
+   "payload": "{\"council\":{\"item_id\":\"t10497\",\"job_id\":\"013c593f7ed04c908ea4c4ef0333d089\",\"store_id\":\"poplar/council-1\"},\"decided_by\":\"unanimous\",\"decline_reason\":null,\"final_confidence\":\"high\",\"function_text\":\"malq; 4-alpha-glucanotransferase\",\"go_confidences\":[\"high\"],\"go_ids\":[\"GO:0004134\"],\"n_valid_proposers\":3,\"no_functional_content\":false,\"retried\":false,\"roster_fingerprint\":\"f5b49b3792d0cbd8cd6649274f952f63352057844842219dbc29df90b7a9c017\",\"route_fingerprints\":[{\"role\":\"proposer\",\"route_fingerprint\":\"e7ffa262bc4dd5d63b835118f23bf1ee76d99b81731699177df38772acd08a12\",\"seat_name\":\"proposer_1\"},{\"role\":\"proposer\",\"route_fingerprint\":\"852f0850390c369d328d611c5c947c586f9c72afde930ab217498a248d123fa2\",\"seat_name\":\"proposer_2\"},{\"role\":\"proposer\",\"route_fingerprint\":\"078c47aad9fa419d8186a12767673bb908cb47512049d6ecbdeda59454cc0960\",\"seat_name\":\"proposer_3\"},{\"role\":\"critic\",\"route_fingerprint\":\"04e70079224dc0effc96a3bfa3e88aa047789d67365398d03b379b75911d77f6\",\"seat_name\":\"critic\"},{\"role\":\"meta\",\"route_fingerprint\":\"8bf25df9accbcf574c917912c59bc9ffcf4fb774b8235b6a96f4527f090f558a\",\"seat_name\":\"meta\"}],\"status\":\"ok\",\"votes\":[{\"go_id\":\"GO:0004134\",\"votes\":3}]}",
+   "result_type": "go_molecular_function",
+   "result_type_version": "1.0",
+   "source": "council/go_mf@4"
+  },
+  {
+   "_case": "council_no_candidate_matched",
+   "entity_hash": "1a2ebc1c8190988415ab4831b0d7e14d1fd43d76824748a594900ccb492869e9",
+   "entity_type": "function",
+   "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390",
+   "payload": "{\"council\":{\"item_id\":\"t443\",\"job_id\":\"501e9468e7044ad386e4ce27b59b93de\",\"store_id\":\"poplar/council-1\"},\"decided_by\":\"unanimous\",\"decline_reason\":\"no_candidate_matched\",\"final_confidence\":\"high\",\"function_text\":\"PBS lyase\",\"go_confidences\":[],\"go_ids\":[],\"n_valid_proposers\":3,\"no_functional_content\":false,\"retried\":false,\"roster_fingerprint\":\"f5b49b3792d0cbd8cd6649274f952f63352057844842219dbc29df90b7a9c017\",\"route_fingerprints\":[{\"role\":\"proposer\",\"route_fingerprint\":\"e7ffa262bc4dd5d63b835118f23bf1ee76d99b81731699177df38772acd08a12\",\"seat_name\":\"proposer_1\"},{\"role\":\"proposer\",\"route_fingerprint\":\"852f0850390c369d328d611c5c947c586f9c72afde930ab217498a248d123fa2\",\"seat_name\":\"proposer_2\"},{\"role\":\"proposer\",\"route_fingerprint\":\"078c47aad9fa419d8186a12767673bb908cb47512049d6ecbdeda59454cc0960\",\"seat_name\":\"proposer_3\"},{\"role\":\"critic\",\"route_fingerprint\":\"04e70079224dc0effc96a3bfa3e88aa047789d67365398d03b379b75911d77f6\",\"seat_name\":\"critic\"},{\"role\":\"meta\",\"route_fingerprint\":\"8bf25df9accbcf574c917912c59bc9ffcf4fb774b8235b6a96f4527f090f558a\",\"seat_name\":\"meta\"}],\"status\":\"ok\",\"votes\":[]}",
+   "result_type": "go_molecular_function",
+   "result_type_version": "1.0",
+   "source": "council/go_mf@4"
+  },
+  {
+   "_case": "council_contentless",
+   "entity_hash": "005836fa4ec0dc50cbf8cbe97299c748faa0059b33529a93da7fefa5189e5b90",
+   "entity_type": "function",
+   "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390",
+   "payload": "{\"council\":{\"item_id\":\"t8532\",\"job_id\":\"229a854131ce4032b07ceed7e991fa46\",\"store_id\":\"poplar/council-1\"},\"decided_by\":\"unanimous\",\"decline_reason\":\"contentless\",\"final_confidence\":\"high\",\"function_text\":\"MER0057464 - family S9 non-peptidase homologues (Thermobispora bispora) [S09.UNW]#S09X#{peptidase unit: 1135-1317}~source GEBA2500199435~\",\"go_confidences\":[],\"go_ids\":[],\"n_valid_proposers\":3,\"no_functional_content\":true,\"retried\":false,\"roster_fingerprint\":\"c145fc088970de45f2b6c340e96ff6c5a578ab898112d11111ffd14dcb09453a\",\"route_fingerprints\":[{\"role\":\"proposer\",\"route_fingerprint\":\"e7ffa262bc4dd5d63b835118f23bf1ee76d99b81731699177df38772acd08a12\",\"seat_name\":\"proposer_1\"},{\"role\":\"proposer\",\"route_fingerprint\":\"4d72d87467af6014f822527ea9a88e4fb5efa5e498c9f32e58fc7242a4655e7a\",\"seat_name\":\"proposer_2\"},{\"role\":\"proposer\",\"route_fingerprint\":\"768c3f88e22ab78a48001afc07e8167659c57f8f4e75df166654d0771075ca2c\",\"seat_name\":\"proposer_3\"},{\"role\":\"critic\",\"route_fingerprint\":\"04e70079224dc0effc96a3bfa3e88aa047789d67365398d03b379b75911d77f6\",\"seat_name\":\"critic\"},{\"role\":\"meta\",\"route_fingerprint\":\"8bf25df9accbcf574c917912c59bc9ffcf4fb774b8235b6a96f4527f090f558a\",\"seat_name\":\"meta\"}],\"status\":\"ok\",\"votes\":[]}",
+   "result_type": "go_molecular_function",
+   "result_type_version": "1.0",
+   "source": "council/go_mf@4"
+  },
+  {
+   "_case": "ontomap_abstained",
+   "entity_hash": "0098f9eb2883e7e43bf11011b243a70d71724267560729fa9740fe8674d7cc7c",
+   "entity_type": "function",
+   "parameter_set_hash": "cb6ffa3b62d067f38eb765d3ea60e5945f734c0b3a1701b619704f1ce885b15d",
+   "payload": "{\"abstain_detail\":\"uncharacterized protein ylbe\",\"assigned\":[],\"council\":null,\"decline_reason\":\"placeholder function\",\"n_candidates\":0,\"stage\":\"retrieval\",\"status\":\"abstained\",\"votes\":{}}",
+   "result_type": "go_council_mapping",
+   "result_type_version": "1.0",
+   "source": "ontomap-go-text-union/1.0.0"
+  }
+ ]
+}

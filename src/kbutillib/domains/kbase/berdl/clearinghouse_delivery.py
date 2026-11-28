@@ -262,7 +262,7 @@ def read_delivery(root: str | Path) -> dict[str, Any]:
     return manifest
 
 
-def validate_delivery(root: str | Path) -> dict[str, Any]:
+def validate_delivery(root: str | Path, *, union_with_target: bool = False) -> dict[str, Any]:
     """Check EVERY clause of the contract against the files; return the manifest.
 
     Raises :class:`DeliveryError` naming the first violation: wrong version;
@@ -274,6 +274,11 @@ def validate_delivery(root: str | Path) -> dict[str, Any]:
     (:mod:`clearinghouse_links`, including symmetric ordering); a link citing a
     method this delivery does not carry, or an endpoint no delivered entity
     batch holds (an orphan); ``method_names`` not equal to the methods cited.
+
+    ``union_with_target=True`` (the consumer) skips only the two checks that
+    need the target: a cited method or an endpoint entity may be committed in
+    the lake instead of delivered. The consumer repeats both against the UNION
+    of delivery and target rows before its first write.
     """
     root = Path(root)
     manifest = read_delivery(root)
@@ -364,6 +369,8 @@ def validate_delivery(root: str | Path) -> dict[str, Any]:
             raise DeliveryError(f"{table}: a delivery carries no self-pairs or duplicate rows")
         subject_type, object_type = schema.JOIN_TABLE_ENDPOINTS[table]
         for r in checked["rows"]:
+            if union_with_target:
+                break
             if r["method_name"] not in methods:
                 raise DeliveryError(f"{table}: cites method {r['method_name']!r} not in this delivery")
             if r["subject_hash"] not in entities.get(subject_type, set()):

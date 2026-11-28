@@ -533,3 +533,15 @@ def test_nested_live_shape_hits_are_read_from_the_inner_genome_id():
     nested = next(r for r in doc["data"] if r["genome_id"].startswith("ANME_1_cluster"))
     (hit,) = sk.parse_distances(nested["distances"])
     assert hit["hit"] == "GCA_003194425.1_genomic.fna" and sk.candidate_alias(hit["hit"]) == ("ncbi_assembly", "GCA_003194425.1")
+
+
+def test_delivery_id_that_does_not_rederive_from_the_batches_is_refused(tmp_path):
+    root = tmp_path / "id"
+    shutil.copytree(FIXTURE, root)
+    manifest = json.loads((root / "delivery.json").read_text())
+    manifest["delivery_id"] = "0" * 26
+    (root / "delivery.json").write_text(json.dumps(manifest))
+    lake = _lake()
+    with pytest.raises(dc.DeliveryRefusedError, match="re-derive"):
+        dc.consume_delivery(_cap(lake), root)
+    assert lake.load_calls == []

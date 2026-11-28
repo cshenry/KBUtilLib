@@ -545,3 +545,33 @@ def test_delivery_id_that_does_not_rederive_from_the_batches_is_refused(tmp_path
     with pytest.raises(dc.DeliveryRefusedError, match="re-derive"):
         dc.consume_delivery(_cap(lake), root)
     assert lake.load_calls == []
+
+
+def test_writer_lock_is_held_across_prevalidation_and_every_write():
+    lake = _lake()
+    cap = _cap(lake)
+    held = {"now": False, "acquired": 0}
+    real = cap._writer_lock
+
+    def spy(**kw):
+        lock = real(**kw)
+        held["now"] = True
+        held["acquired"] += 1
+        release = lock.release
+
+        def rel():
+            held["now"] = False
+            release()
+
+        lock.release = rel
+        return lock
+
+    cap._writer_lock = spy
+    seen = []
+    real_query, real_load = lake.query, lake.load
+    lake.query = lambda *a, **k: (seen.append(("query", held["now"])), real_query(*a, **k))[1]
+    lake.load = lambda **k: (seen.append(("load", held["now"])), real_load(**k))[1]
+    dc.consume_delivery(cap, FIXTURE)
+    assert held["acquired"] == 1 and held["now"] is False
+    assert seen and all(flag for _kind, flag in seen), seen
+    assert any(k == "load" for k, _ in seen) and any(k == "query" for k, _ in seen)

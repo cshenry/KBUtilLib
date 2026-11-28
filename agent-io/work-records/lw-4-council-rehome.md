@@ -1,7 +1,7 @@
 # Work record: lw-4-council-rehome
 
 - task_id: lw-4-council-rehome (PRD clearinghouse-link-waves-v1)
-- branch: maestro/developer/clearinghouse-link-waves-lw-4-council-rehome
+- branch: maestro/developer/clearinghouse-link-waves-r2-lw-4-council-rehome (RETRY 1; attempt 1 was on ...-lw-4-council-rehome)
 - base: 33d67a59991876bdafc7b86178f22a1bbfc87016
 - commit_shas: 2e7f0bf (feature + tests + fixture; full SHA from `git log`), plus the trailing work-record commit
 
@@ -49,4 +49,12 @@ None.
 - The registry text is normalized to canonical form and refused if it does not hash to its key.
 - Methods are emitted for every (source, hash) present in the input, including ones with zero links (ontomap, kbu unresolved).
 - Fixture rows are real but a few are chosen/trimmed to columns (observed_at dropped); the ontomap row is a verbatim copy. The council abstention with `council: null` does not exist in the lake, so that variant is not fixtured.
-- GO inventory is read unpinned from ontology_term_entity (`term_id LIKE 'GO:%'`, column names assumed from the entity schema); function_result snapshot id must be passed explicitly (the BERDL MCP cannot read metadata tables). Not run against the live lake.
+- Not run against the live lake. function_result and ontology_term_content snapshot ids must both be passed explicitly (the BERDL MCP cannot read metadata tables). (Attempt 1's unpinned entity-table GO read is superseded; see Retry 1.)
+
+## Retry 1 (after reviewer FAIL)
+Reviewer defect: `fetch_go_term_hashes` selected `term_id` from `ontology_term_entity`, which has no such column (it lives only in `ontology_term_content`); the fake query_fn could not catch it. Attempt 1's two commits were cherry-picked (reviewer accepted the rest) and these fixes made:
+1. `fetch_go_term_hashes` now reads `entity_hash ... WHERE term_id LIKE 'GO:%'` from `ONTOLOGY_TERM_CONTENT_TABLE` (built from `schema.table_name('ontology_term','content')`; the old `ONTOLOGY_TERM_ENTITY_TABLE` constant is removed). SELECT only.
+2. The GO read is pinned: `fetch_go_term_hashes(query_fn, ontology_snapshot_id)` validates digits-only (same rule as `snapshot_id`, ValueError otherwise) and queries `VERSION AS OF <id>`. `run_council_rehome` takes a required keyword `ontology_snapshot_id`; the result report records it as `ontology_term_content_snapshot_id` next to `snapshot_id`. Method naming and method `source_dataset` are unchanged (the method rows still bind only the function_result snapshot).
+3. New test `test_every_issued_sql_column_exists_in_its_declared_table`: parses every SQL the module issues (council x3, registry, GO inventory), and asserts each selected / filtered / ordered column is in the declared column list of that table, resolved via `schema.table_columns` / `schema.parameter_set_columns` and `schema.table_name`. Also tests for ontology snapshot validation, required kwarg and the report field. The fake query_fn now matches `ontology_term_content` and asserts `VERSION AS OF`.
+Mutation check: pointing the GO read back at the entity table makes the new schema test fail (with a permissive fake that the old tests would accept, it is the only failing test; with the strict fake, 2 fail). Restored afterwards.
+Tests: new file 35 passed (was 27). Baseline command: see final result recorded in the commit message/hand-off.

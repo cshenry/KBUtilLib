@@ -30,6 +30,7 @@ from .test_clearinghouse_links import WRITE_NS, _cap, _isolated, _MiniLake  # no
 
 FIX = Path(__file__).parent / "fixtures" / "council_rehome" / "function_result_slice.json"
 SNAP = "7777777777"
+ONT_SNAP = "8888888888"
 
 PSH_KBU_OK = "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25"
 PSH_KBU_UNRES = "6605fc8ed7f814c8ce359ccae213e464b48f99a431075bb07628bf40f97257ca"
@@ -380,7 +381,8 @@ def _fake_query_fn(log):
                 for h, j in data["parameter_sets"].items()
                 if h in asked
             ]
-        if "ontology_term_entity" in sql:
+        if "ontology_term_content" in sql:
+            assert f"VERSION AS OF {ONT_SNAP}" in sql
             return [{"entity_hash": h} for h in sorted(term_hashes())]
         raise AssertionError(sql)
 
@@ -389,13 +391,73 @@ def _fake_query_fn(log):
 
 def test_run_issues_select_only_and_matches_the_pure_build():
     log: list[str] = []
-    r = ch.run_council_rehome(_fake_query_fn(log), snapshot_id=SNAP)
+    r = ch.run_council_rehome(_fake_query_fn(log), snapshot_id=SNAP, ontology_snapshot_id=ONT_SNAP)
     assert len(log) == 3 + 1 + 1  # three sources, the registry, the GO inventory
     for sql in log:
         assert sql.lstrip().upper().startswith("SELECT"), sql
         assert not re.search(r"\b(INSERT|UPDATE|DELETE|MERGE|DROP|TRUNCATE|ALTER|CREATE|OVERWRITE)\b", sql, re.I), sql
     expected = build()
     assert r.links == expected.links and r.methods == expected.methods
+    assert r.report["snapshot_id"] == SNAP
+    assert r.report["ontology_term_content_snapshot_id"] == ONT_SNAP
+
+
+@pytest.mark.parametrize("snap", ["", "latest", "12a", "-5", "1; DROP TABLE x", None])
+def test_ontology_snapshot_id_must_be_explicit_digits(snap):
+    with pytest.raises(ValueError):
+        ch.fetch_go_term_hashes(lambda sql: pytest.fail("must not query"), snap)
+    with pytest.raises(ValueError):
+        ch.run_council_rehome(_fake_query_fn([]), snapshot_id=SNAP, ontology_snapshot_id=snap)
+
+
+def test_ontology_snapshot_id_is_required():
+    with pytest.raises(TypeError):
+        ch.run_council_rehome(_fake_query_fn([]), snapshot_id=SNAP)  # type: ignore[call-arg]
+
+
+_SQL_RE = re.compile(
+    r"^SELECT\s+(?P<select>.+?)\s+FROM\s+(?P<table>\S+)"
+    r"(?:\s+VERSION AS OF\s+\d+)?(?:\s+WHERE\s+(?P<where>.+?))?(?:\s+ORDER BY\s+(?P<order>.+))?$",
+    re.I | re.S,
+)
+
+
+def _declared_columns(table: str) -> set[str]:
+    """Columns of ``<ns>.<table>`` as the schema module declares them."""
+    ns, _, name = table.rpartition(".")
+    assert ns == schema.CLEARINGHOUSE_NAMESPACE, table
+    if name == schema.PARAMETER_SET_TABLE:
+        return {c for c, _t in schema.parameter_set_columns()}
+    for et in schema.ENTITY_TYPES:
+        for kind in ("entity", "content", "result", "alias"):
+            if name == schema.table_name(et, kind):
+                return {c for c, _t in schema.table_columns(et, kind)}
+    raise AssertionError(f"{table} is not a declared clearinghouse table")
+
+
+def test_every_issued_sql_column_exists_in_its_declared_table():
+    """Catches selecting/filtering a column the table does not have (the
+    ``term_id``-from-``ontology_term_entity`` defect a fake query_fn cannot see)."""
+    log: list[str] = []
+    ch.run_council_rehome(_fake_query_fn(log), snapshot_id=SNAP, ontology_snapshot_id=ONT_SNAP)
+    assert len(log) == 5
+    tables = set()
+    for sql in log:
+        m = _SQL_RE.match(" ".join(sql.split()))
+        assert m, sql
+        declared = _declared_columns(m["table"])
+        tables.add(m["table"].rpartition(".")[2])
+        cols = [c.strip() for c in m["select"].split(",")]
+        cols += re.findall(r"\b([a-z_][a-z0-9_]*)\s*(?:=|LIKE|IN)\b", m["where"] or "", re.I)
+        cols += [c.strip() for c in (m["order"] or "").split(",") if c.strip()]
+        assert cols
+        for c in cols:
+            assert c in declared, f"{c!r} is not a column of {m['table']}: {sql}"
+    assert tables == {
+        schema.table_name("function", "result"),
+        schema.PARAMETER_SET_TABLE,
+        schema.table_name("ontology_term", "content"),
+    }
 
 
 def test_build_does_not_modify_its_input_and_module_has_no_write_path():

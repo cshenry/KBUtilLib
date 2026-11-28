@@ -91,7 +91,7 @@ __all__ = [
     "RELATION",
     "BASIS",
     "FUNCTION_RESULT_TABLE",
-    "ONTOLOGY_TERM_ENTITY_TABLE",
+    "ONTOLOGY_TERM_CONTENT_TABLE",
     "PARAMETER_SET_REGISTRY_TABLE",
     "CouncilRehomeError",
     "MissingParameterSetError",
@@ -114,7 +114,8 @@ _SNAPSHOT_ID = re.compile(r"^[0-9]+$")
 
 _NS = schema.CLEARINGHOUSE_NAMESPACE
 FUNCTION_RESULT_TABLE = f"{_NS}.{schema.table_name('function', 'result')}"
-ONTOLOGY_TERM_ENTITY_TABLE = f"{_NS}.{schema.table_name('ontology_term', 'entity')}"
+# term_id lives ONLY in ontology_term_content (the entity table carries hash/type/provenance).
+ONTOLOGY_TERM_CONTENT_TABLE = f"{_NS}.{schema.table_name('ontology_term', 'content')}"
 PARAMETER_SET_REGISTRY_TABLE = f"{_NS}.{schema.PARAMETER_SET_TABLE}"
 
 #: Editable. raw source -> what is read and how its method is named.
@@ -426,20 +427,36 @@ def fetch_parameter_sets(query_fn: QueryFn, hashes: Iterable[str]) -> dict[str, 
     return {r["parameter_set_hash"]: r["canonical_json"] for r in query_fn(sql)}
 
 
-def fetch_go_term_hashes(query_fn: QueryFn) -> set[str]:
-    """Entity hashes of the loaded GO ``ontology_term`` entities. SELECT only."""
-    sql = f"SELECT entity_hash FROM {ONTOLOGY_TERM_ENTITY_TABLE} WHERE term_id LIKE 'GO:%'"
+def fetch_go_term_hashes(query_fn: QueryFn, ontology_snapshot_id: str) -> set[str]:
+    """Entity hashes of the loaded GO terms, AS OF ``ontology_snapshot_id``. SELECT only.
+
+    Reads ``ontology_term_content`` (the table that has ``term_id``), pinned to
+    an explicit Iceberg snapshot id exactly like :func:`fetch_council_rows`.
+    """
+    if not _SNAPSHOT_ID.match(str(ontology_snapshot_id)):
+        raise ValueError(
+            f"ontology_snapshot_id {ontology_snapshot_id!r} must be an explicit Iceberg snapshot id (digits)"
+        )
+    sql = (
+        f"SELECT entity_hash FROM {ONTOLOGY_TERM_CONTENT_TABLE} VERSION AS OF {int(ontology_snapshot_id)} "
+        "WHERE term_id LIKE 'GO:%'"
+    )
     return {r["entity_hash"] for r in query_fn(sql)}
 
 
-def run_council_rehome(query_fn: QueryFn, *, snapshot_id: str) -> CouncilRehomeResult:
+def run_council_rehome(
+    query_fn: QueryFn, *, snapshot_id: str, ontology_snapshot_id: str
+) -> CouncilRehomeResult:
     """Read the council rows, their parameter sets and the GO inventory; build rows.
 
     ``snapshot_id`` is the ``function_result`` snapshot to read (resolve it
     where metadata tables are readable; the BERDL MCP SQL endpoint refuses
-    them). Nothing is written.
+    them). ``ontology_snapshot_id`` is the ``ontology_term_content`` snapshot
+    the GO inventory is read at; it is recorded in the report. Nothing is written.
     """
     rows = fetch_council_rows(query_fn, snapshot_id)
     params = fetch_parameter_sets(query_fn, (r.get("parameter_set_hash", "") for r in rows))
-    terms = fetch_go_term_hashes(query_fn)
-    return build_council_rehome(rows, parameter_sets=params, go_term_hashes=terms, snapshot_id=snapshot_id)
+    terms = fetch_go_term_hashes(query_fn, ontology_snapshot_id)
+    result = build_council_rehome(rows, parameter_sets=params, go_term_hashes=terms, snapshot_id=snapshot_id)
+    result.report["ontology_term_content_snapshot_id"] = str(ontology_snapshot_id)
+    return result

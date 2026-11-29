@@ -496,8 +496,6 @@ def test_refusal_null_in_any_key_field(column):
         ("gene_x_genome", "partial_begin"),
         ("gene_x_genome", "partial_end"),
         ("genome_x_genome", "ani"),
-        ("genome_x_genome", "af_query"),
-        ("genome_x_genome", "af_reference"),
         ("genome_x_genome", "original_orientation"),
     ],
 )
@@ -507,6 +505,45 @@ def test_refusal_missing_required_metadata_key(table, drop):
     meta = json.loads(row["metadata"])
     del meta[drop]
     _refused(_cap(lake), table, [dict(row, metadata=cl.canonical_metadata(meta))], r"missing required metadata key|metadata\.", lake)
+
+
+def test_genome_x_genome_without_alignment_fractions_is_accepted():
+    row = _link("genome_x_genome")
+    meta = {k: v for k, v in json.loads(row["metadata"]).items() if k not in ("af_query", "af_reference")}
+    out = cl.validate_link_rows("genome_x_genome", [dict(row, metadata=cl.canonical_metadata(meta))])
+    assert len(out["rows"]) == 1 and "af_query" not in json.loads(out["rows"][0]["metadata"])
+
+
+def test_genome_x_genome_with_both_fractions_still_validates():
+    row = _link("genome_x_genome")
+    assert {"af_query", "af_reference"} <= set(json.loads(row["metadata"]))
+    assert len(cl.validate_link_rows("genome_x_genome", [row])["rows"]) == 1
+
+
+@pytest.mark.parametrize("keep,drop", [("af_query", "af_reference"), ("af_reference", "af_query")])
+def test_refusal_genome_x_genome_exactly_one_alignment_fraction(keep, drop):
+    lake = _lake()
+    row = _link("genome_x_genome")
+    meta = json.loads(row["metadata"])
+    del meta[drop]
+    msg = _refused(_cap(lake), "genome_x_genome", [dict(row, metadata=cl.canonical_metadata(meta))], "both or neither", lake)
+    assert keep in msg and drop in msg and "row" in msg
+
+
+@pytest.mark.parametrize("bad", [None, ""])
+@pytest.mark.parametrize("key", ["af_query", "af_reference"])
+def test_refusal_genome_x_genome_null_or_empty_fraction_is_present_not_absent(key, bad):
+    lake = _lake()
+    row = _link("genome_x_genome")
+    meta = dict(json.loads(row["metadata"]), **{key: bad})
+    _refused(_cap(lake), "genome_x_genome", [dict(row, metadata=cl.canonical_metadata(meta))], f"{key} must be a decimal string", lake)
+
+
+def test_refusal_genome_x_genome_fraction_must_still_be_decimal_string():
+    lake = _lake()
+    row = _link("genome_x_genome")
+    meta = dict(json.loads(row["metadata"]), af_query="abc")
+    _refused(_cap(lake), "genome_x_genome", [dict(row, metadata=cl.canonical_metadata(meta))], "af_query must be a decimal string", lake)
 
 
 def test_refusal_inferred_function_ontology_link_needs_non_empty_evidence():

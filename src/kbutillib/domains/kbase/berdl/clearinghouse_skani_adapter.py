@@ -12,10 +12,11 @@ CATALOG object, not the genome, so it is never used to identify a genome.
 * ``"{}"``.
 
 The table records NO alignment fractions. The ``genome_x_genome`` contract
-requires ``af_query``/``af_reference``; the adapter therefore never invents
-them: it takes them from a hit object that carries ``af_query``/``af_reference``
-or from the caller's ``alignment_fractions`` callable, and counts every hit it
-cannot supply them for (``missing_alignment_fraction``) instead of emitting it.
+makes ``af_query``/``af_reference`` optional (both or neither), so the adapter
+never invents them: it takes them from a hit object that carries
+``af_query``/``af_reference`` or from the caller's ``alignment_fractions``
+callable; when neither supplies them it still EMITS the row, without the
+fraction keys, and counts it (``rows_without_alignment_fraction``).
 
 Endpoints resolve ONLY through versioned aliases (``resolver.resolve``, the
 latest-observation semantics) and only unambiguously, and must exist in
@@ -116,7 +117,7 @@ def adapt_skani_rows(
         json.dumps(list(rows), sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest())
     counts = {k: 0 for k in (
         "source_rows", "hits", "emitted_observations", "unresolved_query", "unresolved_hit",
-        "ambiguous", "entity_missing", "self_hits", "missing_alignment_fraction",
+        "ambiguous", "entity_missing", "self_hits", "rows_without_alignment_fraction",
         "empty_rows", "collapsed_reciprocal")}
     cache: dict[tuple[str, str], str | None] = {}
 
@@ -172,13 +173,14 @@ def adapt_skani_rows(
                 af = alignment_fractions(str(row["genome_id"]), str(hit["hit"]), row)
             else:
                 af = None
-            if af is None:
-                counts["missing_alignment_fraction"] += 1
-                continue
             swapped = q > h
             subject, obj = (h, q) if swapped else (q, h)
-            af_q, af_r = (af[1], af[0]) if swapped else af  # fractions follow the endpoints
-            measure = {"ani": _ani(hit["distance"]), "af_query": af_q, "af_reference": af_r}
+            measure = {"ani": _ani(hit["distance"])}
+            if af is None:
+                counts["rows_without_alignment_fraction"] += 1
+            else:
+                af_q, af_r = (af[1], af[0]) if swapped else af  # fractions follow the endpoints
+                measure.update({"af_query": af_q, "af_reference": af_r})
             run_id = str(meta.get("run_id") or row.get("run_at"))
             obs_id = f"{row['genome_id']}>{hit['hit']}"
             obs.setdefault((method, subject, obj), []).append({

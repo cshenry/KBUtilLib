@@ -333,8 +333,13 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
         if not _is_int(strand) or strand not in (1, -1):
             raise _fail(kind, index, f"metadata.strand must be 1 or -1, got {strand!r}", row)
     elif table == schema.GENOME_X_GENOME:
-        _require_keys(kind, index, meta, ["ani", "af_query", "af_reference", "original_orientation"], row)
-        for key in ("ani", "af_query", "af_reference"):
+        _require_keys(kind, index, meta, ["ani", "original_orientation"], row)
+        # af_query / af_reference are optional but BOTH or NEITHER (lw-13).
+        present = [k for k in ("af_query", "af_reference") if k in meta]
+        if len(present) == 1:
+            raise _fail(kind, index, f"metadata carries {present[0]} without {'af_reference' if present[0] == 'af_query' else 'af_query'}: "
+                        "af_query and af_reference are optional but must be given both or neither", row)
+        for key in ("ani", *present):
             if not (isinstance(meta[key], str) and _DECIMAL.match(meta[key])):
                 raise _fail(kind, index, f"metadata.{key} must be a decimal string", row)
 

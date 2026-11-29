@@ -494,10 +494,36 @@ def test_withdrawn_alias_does_not_resolve():
     assert out["rows"] == [] and out["counts"]["unresolved_hit"] == 1
 
 
-def test_missing_alignment_fraction_is_counted_never_invented():
+def test_missing_alignment_fraction_emits_row_without_fraction_keys_and_counts_it():
     lake = _skani_lake({("ncbi_assembly", "GCF_000000001.1"): G_LOW, ("ncbi_assembly", "GCF_000000002.1"): G_HIGH})
     out = sk.adapt_skani_rows([_src("GCF_000000001.1", {"GCF_000000002.1_genomic.fna": 0.01})], _cap(lake))
-    assert out["rows"] == [] and out["counts"]["missing_alignment_fraction"] == 1
+    assert out["counts"]["rows_without_alignment_fraction"] == 1 and "missing_alignment_fraction" not in out["counts"]
+    (row,) = out["rows"]
+    meta = json.loads(row["metadata"])
+    assert set(meta) == {"ani", "original_orientation"}  # never invented
+    cl.validate_link_rows("genome_x_genome", out["rows"])
+
+
+def test_supplied_fractions_are_emitted_and_swap_with_the_endpoints():
+    lake = _skani_lake({("ncbi_assembly", "GCF_000000001.1"): G_HIGH, ("ncbi_assembly", "GCF_000000002.1"): G_LOW})
+    out = sk.adapt_skani_rows([_src("GCF_000000001.1", {"GCF_000000002.1_genomic.fna": 0.01})], _cap(lake), alignment_fractions=_af)
+    meta = json.loads(out["rows"][0]["metadata"])
+    assert out["counts"]["rows_without_alignment_fraction"] == 0
+    assert (meta["af_query"], meta["af_reference"], meta["original_orientation"]) == ("0.8", "0.9", "reversed")
+
+
+def test_live_fixture_resolvable_pairs_are_emitted_without_fractions():
+    doc = json.loads(SKANI.read_text())
+    gtdb = [r for r in doc["data"] if r["source_catalog"] == "GTDB" and r["distances"] not in ("{}", "")]
+    names = {r["genome_id"] for r in gtdb}
+    for r in gtdb:
+        names |= {h["hit"].split("_genomic")[0] for h in sk.parse_distances(r["distances"])}
+    mapping = {("ncbi_assembly", n): fx.h(n) for n in sorted(names)}
+    out = sk.adapt_skani_rows(gtdb, _cap(_skani_lake(mapping)))
+    for row in out["rows"]:
+        assert set(json.loads(row["metadata"])) == {"ani", "original_orientation"}
+    assert out["counts"]["rows_without_alignment_fraction"] >= len(out["rows"]) > 0
+    cl.validate_link_rows("genome_x_genome", out["rows"])
 
 
 def test_reciprocal_identical_hits_collapse_and_differing_ones_key_separately():

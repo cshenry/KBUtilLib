@@ -75,6 +75,11 @@ class Builtin(NamedTuple):
 #: a ``required`` key, which OpenAI strict structured outputs refuse before
 #: a model is reached.  Prefer ``@2`` for new work; keep ``@1`` because
 #: deleting it would delete the evidence that the port was faithful.
+#:
+#: ``ec_map@1`` is the only query type here with NO MENU: its seats generate EC
+#: numbers rather than picking from a closed list.  It is also the only one whose
+#: answer shapes are the package's GENERIC schemas (with ``id_field: ec``), so it
+#: ships a renderer and no adapter.
 BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf", "1"),
     ("go_mf", "3"),
@@ -82,6 +87,7 @@ BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf_adjudicate", "1"),
     ("reaction_pickup", "1"),
     ("reaction_pickup", "2"),
+    ("ec_map", "1"),
 )
 
 #: ``(name, version)`` -> the YAML file beside this module that holds it.
@@ -101,6 +107,7 @@ BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
     ("go_mf_adjudicate", "1"): "go_mf_adjudicate_v1.yaml",
     ("reaction_pickup", "1"): "reaction_pickup.yaml",
     ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
+    ("ec_map", "1"): "ec_map.yaml",
 }
 
 BUILTIN_RENDERERS: Dict[str, Builtin] = {
@@ -111,6 +118,9 @@ BUILTIN_RENDERERS: Dict[str, Builtin] = {
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _renderers.reaction_pickup_v4
     ),
+    # ec_map has NO adapter: its answer shapes ARE the package's generic ones
+    # with `id_field: ec`, so `generic_postprocess` maps them off id_field.
+    "ec_map_v1": Builtin("ec_map_v1", "1", _renderers.ec_map_v1),
 }
 
 BUILTIN_ADAPTERS: Dict[str, Builtin] = {
@@ -121,6 +131,9 @@ BUILTIN_ADAPTERS: Dict[str, Builtin] = {
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _adapters.reaction_pickup_v4
     ),
+    # The generic rename under a name, so ec_map fills the same two slots every
+    # other builtin does. See adapters.ec_map_v1 for why it holds no logic.
+    "ec_map_v1": Builtin("ec_map_v1", "1", _adapters.ec_map_v1),
 }
 
 

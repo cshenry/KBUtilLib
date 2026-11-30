@@ -939,7 +939,17 @@ class CouncilWorker:
             fingerprints[task.item_id] = fingerprint
 
             item_row = self._item_row(query, task, len(item_rows))
-            if not menu_ids:
+            # An empty menu is decided here, at submit, without creating a
+            # single call -- UNLESS the query type is open-answer, where an
+            # empty menu is the normal input and the seats are what produce the
+            # ids. `decide` returns ("waiting", None) in that case, so reading
+            # `verdict.status` would raise; more importantly, taking this branch
+            # would settle every open-answer item as empty and never create a
+            # proposer call at all. Measured on h100 2026-11-29: this is the
+            # FOURTH closed-menu assumption on the ec_map path, after the
+            # short-circuit in `decide`, the per-pick menu filter, and the two
+            # menu-ordered selection sites.
+            if not menu_ids and not getattr(query, "open_answer", False):
                 what, verdict = decide(task, roster, query, [], now=now)
                 item_row.update(
                     status=verdict.status,
@@ -3522,7 +3532,10 @@ class CouncilWorker:
                 return "waiting"
             if what == "need_critic":
                 if critic_row is None:
-                    ballots, votes, _errors, _usage = tally(task, roster, proposers)
+                    ballots, votes, _errors, _usage = tally(
+                        task, roster, proposers,
+                        open_answer=bool(getattr(query, "open_answer", False)),
+                    )
                     self.store.add_calls(
                         [
                             dict(
@@ -3542,7 +3555,10 @@ class CouncilWorker:
                 return "need_critic"
             if what == "need_meta":
                 if meta_row is None:
-                    ballots, votes, _errors, _usage = tally(task, roster, proposers)
+                    ballots, votes, _errors, _usage = tally(
+                        task, roster, proposers,
+                        open_answer=bool(getattr(query, "open_answer", False)),
+                    )
                     self.store.add_calls(
                         [
                             dict(
@@ -3613,7 +3629,10 @@ class CouncilWorker:
                 if row is not None and row["status"] in ("ok", "error")
                 else None
             )
-        ballots, votes, _errors, _usage = tally(task, roster, proposers)
+        ballots, votes, _errors, _usage = tally(
+            task, roster, proposers,
+            open_answer=bool(getattr(query, "open_answer", False)),
+        )
         context: Dict[str, Any] = {"votes": votes, "ballots": ballots}
         if role == "meta":
             critic_row = _live_call(

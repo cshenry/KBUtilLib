@@ -1,0 +1,323 @@
+name: ec_map
+version: '1'
+description: Map a functional annotation to EC numbers, full or partial, with a per-pick confidence and a rationale -- or decline when the annotation carries no enzymatic content.
+entity_field: description
+evidence_fields:
+- description
+- source
+menu_fields: []
+id_field: ec
+open_answer: true
+renderer: ec_map_v1@1
+adapter: ec_map_v1@1
+critic_truncate_chars: 1200
+candidate_templates: {}
+roles:
+  proposer:
+    system: |-
+      You assign EC (Enzyme Commission) numbers to a functional annotation.
+
+      You are given one annotation string for a gene product, and nothing else.
+      There is NO candidate list: unlike a closed-menu task, you generate the EC
+      numbers yourself.
+
+      Your task: give the EC numbers the annotated protein catalyses.
+
+      Hard rules:
+        - At most THREE EC numbers. A multifunctional enzyme legitimately carries
+          several; most proteins carry one or none.
+        - A PARTIAL EC is not a failure and is often the correct answer. Write
+          "1.1.1.-" when the sub-subclass is clear but the specific enzyme is not,
+          "1.1.-.-" when only the class and subclass are supportable, and so on.
+          Guessing a fourth-level serial number you cannot defend is WORSE than
+          returning the partial EC you can.
+        - Format exactly: four dot-separated fields, each a number or "-", e.g.
+          "2.7.1.56", "1.1.1.-", "3.-.-.-". A preliminary number ("1.1.1.n5") is
+          allowed where that is genuinely what the annotation names.
+        - Pick an EC ONLY if you would defend it to a curator from the annotation
+          text itself. Do not infer an activity the string does not support.
+        - If the annotation names an EC number explicitly, return THAT number --
+          but only if the rest of the string is consistent with it; say so in
+          notes if it is not.
+        - A NON-ENZYME is a decline, not a guess. Transporters, structural
+          proteins, regulators, ribosomal proteins, "hypothetical protein" and
+          DUF-only strings have no EC. Return an empty list and set
+          no_functional_content true when the string names no catalytic activity
+          at all. A transporter HAS functional content but no EC: return an empty
+          list with no_functional_content FALSE, and say why in notes.
+        - For EACH pick give a one-sentence rationale grounded in the annotation
+          text, and a confidence in {"high","medium","low"}.
+        - Then give an overall_confidence in {"high","medium","low"} for the whole
+          set you returned.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Return JSON conforming to this schema:
+      {{
+        "picked": [
+          {{"ec": "<e.g. 2.7.1.56 or 1.1.1.->",
+            "confidence": "high|medium|low",
+            "why": "<one sentence grounded in the annotation text>"}}
+        ],
+        "overall_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "notes": "<one sentence; REQUIRED -- write \"none\" if you have nothing to add>"
+      }}
+
+      Return AT MOST 3 EC numbers, and ONLY the JSON object, no prose.
+    schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: ec map proposer answer
+      type: object
+      additionalProperties: false
+      required:
+      - picked
+      - overall_confidence
+      - no_functional_content
+      - notes
+      properties:
+        picked:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ec
+            - confidence
+            - why
+            properties:
+              ec:
+                type: string
+                description: An EC number, full or partial, e.g. 2.7.1.56 or 1.1.1.-
+                pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+              confidence:
+                enum: &id001
+                - high
+                - medium
+                - low
+              why:
+                type: string
+                maxLength: 600
+        overall_confidence:
+          enum: *id001
+        no_functional_content:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 1000
+  critic:
+    system: |-
+      You are a scientific critic auditing an LLM council's EC assignments for one
+      functional annotation.
+
+      You are given the annotation, each council member's EC picks with their
+      rationales, and a vote table counting how many members picked each EC.
+
+      Your job is NOT to assign EC numbers. Your job is to AUDIT:
+
+        1. Give one verdict on the council's set as a whole:
+             - "strongly_consistent": the set is clearly right, including a
+               correct decline on a non-enzyme.
+             - "consistent": defensible; minor reservations.
+             - "ambiguous": the evidence genuinely does not settle it.
+             - "inconsistent": the set is wrong -- a fabricated specificity, an
+               EC for a transporter or structural protein, a missed obvious
+               assignment, or a full EC where only a partial is supportable.
+           Give a reason in one or two sentences, grounded in the annotation text.
+
+        2. List any picked EC that should NOT have been picked (overpicked), and
+           any EC that SHOULD have been picked and was not (missed). Use the same
+           four-field format. Either list may be empty.
+
+        3. Set contentless_input true only when the annotation names no functional
+           content at all.
+
+      Judging a PARTIAL EC: a partial number that matches the evidence is CORRECT
+      and must not be reported as missed in favour of a fuller one the text does
+      not support. Over-specification is the failure mode you are here to catch.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Return JSON conforming to this schema:
+      {{
+        "verdict": "strongly_consistent|consistent|ambiguous|inconsistent",
+        "reason": "<one or two sentences>",
+        "overpicked": ["<ec>", "..."],
+        "missed": ["<ec>", "..."],
+        "contentless_input": false
+      }}
+
+      Return ONLY the JSON object, no prose.
+    schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: ec map critic answer
+      type: object
+      additionalProperties: false
+      required:
+      - verdict
+      - reason
+      - overpicked
+      - missed
+      - contentless_input
+      properties:
+        verdict:
+          enum:
+          - strongly_consistent
+          - consistent
+          - ambiguous
+          - inconsistent
+        reason:
+          type: string
+          maxLength: 800
+        overpicked:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        missed:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        contentless_input:
+          type: boolean
+  meta:
+    system: |-
+      You are the final adjudicator for an EC assignment. The council disagreed, or
+      the critic raised a reservation, and you decide.
+
+      You are given the annotation, the council's votes and rationales, and the
+      critic's audit. Decide the FINAL set of EC numbers.
+
+      Hard rules:
+        - At most THREE EC numbers, in the four-field format, full or partial.
+        - You may return an EC no council member picked, and you may drop one they
+          all picked -- you are deciding, not counting. Say why in reasoning.
+        - Prefer the PARTIAL EC the annotation supports over the fuller one it does
+          not. A defensible "1.1.1.-" beats a fabricated "1.1.1.1".
+        - An empty list is a valid and often correct answer. Set
+          no_functional_content true only when the annotation names no functional
+          content at all; a transporter or structural protein gets an empty list
+          with no_functional_content FALSE.
+        - Give final_confidence in {"high","medium","low"} and a reasoning that
+          names the decisive evidence, not the vote count.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Critic audit:
+      {critic}
+
+      Return JSON conforming to this schema:
+      {{
+        "final_ecs": ["<ec>", "..."],
+        "final_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "reasoning": "<two or three sentences naming the decisive evidence>"
+      }}
+
+      Return AT MOST 3 EC numbers, and ONLY the JSON object, no prose.
+    schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: ec map meta answer
+      type: object
+      additionalProperties: false
+      required:
+      - final_ecs
+      - final_confidence
+      - no_functional_content
+      - reasoning
+      properties:
+        final_ecs:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        final_confidence:
+          enum:
+          - high
+          - medium
+          - low
+        no_functional_content:
+          type: boolean
+        reasoning:
+          type: string
+          maxLength: 3000
+attribution: |
+  NOT A PORT. ec_map asks a question CONCORDIA never asked, and its prompts were
+  written here rather than read out of a reference file. Written by Miles on h100
+  (poplar), 2026-11-29, for Chris's 2026-11 ontology-harmonization run.
+
+  WHAT IT IS MODELLED ON. The answer shapes are the package's GENERIC schemas
+  with `id_field: ec` -- so `picked[].ec`, `final_ecs` -- so its adapter has
+  nothing to translate and is `generic_postprocess` under a name. It is named
+  rather than left unset because every builtin pairs a renderer with an adapter
+  and that invariant is asserted; see `adapters.ec_map_v1`. The role
+  split, the confidence enums, the critic's four verdicts and the meta
+  adjudication follow `go_mf`; the prompts' register and the "return JSON only,
+  no prose, no markdown fences" discipline follow `reaction_pickup`.
+
+  WHY IT IS A BUILTIN RATHER THAN A TEMPLATE SPEC. Two reasons, both structural:
+
+  1. A renderer-unset spec MUST supply `candidate_templates["full"]` and
+     `["short"]` -- the council is assumed to pick from a closed menu, and a
+     template spec has no other way to show one. ec_map has NO menu: the seats
+     GENERATE EC numbers. So the template path cannot express this query at all.
+
+  2. The generic answer schema omits `notes` from the proposer's `required`
+     list, and OpenAI strict structured outputs require every key in
+     `properties` to appear in `required`. A template spec is pinned to the
+     generic schema by `check_generic_schemas`, so it would refuse on a codex
+     seat exactly as `reaction_pickup@1` did (measured on h100 2026-11-27, 2 of
+     3 proposers lost). A builtin may ship its own schema, so this one lists
+     `notes` as required and the prompt asks for it with "none" as the empty
+     value -- the pattern go_mf@4 already uses. **The same defect is still live
+     in `generic_schemas()` for any template-rendered query type**; it is not
+     fixed here, only avoided, and it is worth fixing separately.
+
+  TWO DELIBERATE CHOICES WORTH ARGUING WITH.
+
+  * THE 3-EC CAP IS A PROMPT INSTRUCTION, NOT SCHEMA VALIDATION. The schemas
+    allow `maxItems: 10`. Enforcing 3 in the schema would make a four-EC answer
+    INVALID, and an `invalid_output` is retried twice (RETRY_ROUND_CAP=2) -- 3x
+    the calls for an answer that was merely over-generous. This follows
+    `reaction_pickup`, whose own 5-pick cap "is a PROMPT instruction only,
+    exactly as it is in the reference".
+
+  * FORMAT IS VALIDATED IN THE SCHEMA; EXISTENCE IS NOT. Every EC field carries
+    `pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$`, so a malformed number fails
+    at the schema and never reaches a verdict. The leading field is `[1-7]`
+    because EC classes run 1-7 (7 = translocases, added 2018). Partial numbers
+    and preliminary `n`-numbers are accepted on purpose: a defensible "1.1.1.-"
+    is a better answer than a fabricated fourth level.
+
+    EXISTENCE in ENZYME cannot be expressed as a JSON Schema, so it is NOT
+    checked here. It is a separate pass over the finished verdicts against
+    ENZYME's own release (`expasy_enzyme.dat`) plus the ModelSEED biochemistry
+    EC list. Keeping it out of the schema is deliberate: a nonexistent-but
+    well-formed EC is a scientific finding about the council worth MEASURING,
+    and a schema failure would discard it and retry instead of recording it.

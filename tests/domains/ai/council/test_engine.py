@@ -124,12 +124,13 @@ def run_rule(
     *,
     task: Any = None,
     roster: Any = None,
+    query: Any = None,
 ) -> tuple:
     """Call ``decide`` over the standard three-seat council."""
     return decide(
         task or make_task(),
         roster or make_roster(3),
-        make_query(),
+        query if query is not None else make_query(),
         list(proposers),
         critic_call,
         meta_call,
@@ -382,6 +383,51 @@ class TestDecisionRule:
         assert verdict.decided_by == "deterministic_empty"
         assert verdict.n_valid == 0
         assert verdict.ballots == []
+        assert verdict.usage == {}
+
+    def test_an_open_answer_query_is_NOT_short_circuited_by_an_empty_menu(self) -> None:
+        """The empty-menu short-circuit must not apply to an open-answer query.
+
+        For a closed menu, settling an empty menu for free is right: there is
+        nothing to pick. For an OPEN-answer query the seats generate the ids, so
+        an empty menu is the normal input and short-circuiting would settle every
+        item as empty having spent nothing.
+
+        Measured on h100 2026-11-29, which is why this test exists: a 20-item
+        ec_map smoke reported `items: {'ok': 20}` / `outcome: clean` with ZERO
+        model calls and ZERO tokens, every verdict `deterministic_empty`. It
+        looked like a successful run.
+        """
+        proposers = [
+            proposer("proposer_1", "1.1.1.1"),
+            proposer("proposer_2", "1.1.1.1"),
+            proposer("proposer_3", "1.1.1.1"),
+        ]
+        task = make_task(menu=[])
+        query = make_query(open_answer=True)
+
+        # Not settled for free: the rule carries on to the critic, exactly as it
+        # would for a closed-menu item whose proposers had voted.
+        what, verdict = run_rule(proposers, task=task, query=query)
+        assert what == "need_critic"
+        assert verdict is None
+
+        # And the generated id survives to the verdict once the critic speaks.
+        what, verdict = run_rule(proposers, critic(), task=task, query=query)
+        assert what == "verdict"
+        assert verdict.decided_by != "deterministic_empty"
+        assert verdict.selected_ids == ["1.1.1.1"]
+        assert verdict.n_valid == 3
+
+    def test_a_closed_menu_query_is_still_short_circuited(self) -> None:
+        """The default is unchanged: open_answer defaults False, so every query
+        type that existed before the flag behaves exactly as it did."""
+        assert make_query().open_answer is False
+        what, verdict = run_rule(
+            [proposer("proposer_1", "A:1")],
+            task=make_task(menu=[]),
+        )
+        assert verdict.decided_by == "deterministic_empty"
         assert verdict.usage == {}
 
     def test_a_contentless_tie_is_broken_by_the_critic(self) -> None:
@@ -2156,6 +2202,66 @@ def split_roster() -> Roster:
         critic=fake_seat("critic", "critic-model", endpoint="fake2"),
         meta=fake_seat("meta", "meta-model", endpoint="fake1"),
     )
+
+
+class TestOpenAnswerSubmit:
+    """An open-answer query type must not be settled at SUBMIT by its empty menu.
+
+    `asubmit` decides an empty-menu item there and then, creating no calls at
+    all. For a closed menu that is right -- nothing was offered, so nothing can
+    be picked. For an open-answer type it is the whole run silently costing
+    nothing: measured on h100 2026-11-29, a 20-item ec_map smoke reported
+    `items: {'ok': 20}` / `outcome: clean` having made ZERO model calls, every
+    verdict `deterministic_empty`.
+
+    This is the fourth and last closed-menu assumption on that path; the other
+    three are covered in TestDecisionRule.
+    """
+
+    def _store_and_query(self, make_store: Any, name: str, *, open_answer: bool):
+        from kbutillib.domains.ai.council.queries import QueryRegistry
+
+        store = make_store(name)
+        query = make_query(name=f"q_{name}", open_answer=open_answer)
+        QueryRegistry(store).register(query, created_by="test")
+        return store, query
+
+    def _one_menuless_task(self):
+        return [CouncilTask(item_id="i1", evidence={"text": "x", "source": "s"}, menu=[])]
+
+    def test_an_open_answer_item_gets_real_calls_and_a_real_verdict(
+        self, make_store: Any
+    ) -> None:
+        store, query = self._store_and_query(make_store, "open", open_answer=True)
+        worker = worker_for(store, {"fake1": fake(agreeing_script("1.1.1.1"))})
+        job_id = worker.submit(query, self._one_menuless_task(), make_roster(3))
+
+        # Calls EXIST at submit -- the item was not settled on the spot.
+        item = next(r for r in store.get_items(job_id) if r["item_id"] == "i1")
+        assert item["status"] == "pending"
+        assert [c["role"] for c in store.get_calls(job_id)] == ["proposer"] * 3
+
+        run(worker.work(job_id=job_id, until_idle=True))
+        verdict = next(
+            r for r in store.get_items(job_id) if r["item_id"] == "i1"
+        )["verdict"]
+        assert verdict["decided_by"] != "deterministic_empty"
+        assert verdict["selected_ids"] == ["1.1.1.1"]
+
+    def test_a_closed_menu_item_is_still_settled_at_submit_with_no_calls(
+        self, make_store: Any
+    ) -> None:
+        """The default path is untouched."""
+        store, query = self._store_and_query(make_store, "closed", open_answer=False)
+        worker = worker_for(store, {"fake1": fake(agreeing_script("A:1"))})
+        job_id = worker.submit(query, self._one_menuless_task(), make_roster(3))
+
+        assert store.get_calls(job_id) == []
+        verdict = next(
+            r for r in store.get_items(job_id) if r["item_id"] == "i1"
+        )["verdict"]
+        assert verdict["decided_by"] == "deterministic_empty"
+        assert verdict["selected_ids"] == []
 
 
 class TestOrderIndependence:

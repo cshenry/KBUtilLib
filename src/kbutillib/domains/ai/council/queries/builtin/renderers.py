@@ -77,6 +77,14 @@ of any reference file.  It reuses this module's assembly helpers because the
 item it renders is the same item ``go_mf`` renders, which is the whole point:
 same annotation, same menu, so the two councils are talking about one thing.
 See ``go_mf_adjudicate_v1.yaml``'s ``attribution`` for the full record.
+
+ALSO NOT A PORT: ``ec_map_v1``.  It asks for EC numbers, which CONCORDIA never
+asked for, and it is the only renderer here that shows NO candidate block --
+ec_map has no menu, because the seats GENERATE the EC numbers.  That is
+precisely why it needs a renderer at all: a renderer-unset spec is required to
+supply ``candidate_templates``, on the assumption that there is always a closed
+menu to show.  Written by Miles on h100, 2026-11-29; see ``ec_map.yaml``'s
+``attribution``.
 """
 
 from __future__ import annotations
@@ -96,6 +104,7 @@ __all__ = [
     "go_mf_v3",
     "go_mf_adjudicate",
     "reaction_pickup_v4",
+    "ec_map_v1",
     "go_candidate_block",
     "NO_TERMS",
     "pickup_candidate_block",
@@ -518,3 +527,53 @@ def reaction_pickup_v4(
         )
 
     raise QuerySpecError(f"reaction_pickup_v4 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# EC assignment -- the one builtin with NO menu
+# ---------------------------------------------------------------------------
+
+
+def ec_map_v1(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one EC-assignment prompt.
+
+    The only builtin renderer that shows NO candidate block, because ec_map has
+    no menu: the seats generate EC numbers rather than picking from a closed
+    list. That is also why ec_map cannot be a template-rendered spec -- a
+    renderer-unset spec is required to supply ``candidate_templates``, on the
+    assumption that there is always a menu to show.
+
+    Otherwise this is ``go_mf_v3``'s shape with the candidates dropped: the
+    proposer sees only the annotation, the critic adds the vote table and the
+    ballots, and meta adds the critic's audit.
+    """
+    evidence = task.evidence or {}
+    text = str(evidence.get("description", "") or "")
+    source = str(evidence.get("source", "") or "")
+
+    if role == "proposer":
+        role_spec = spec.roles["proposer"]
+        return role_spec.system, role_spec.user.format(text=text, source=source)
+
+    votes_block = render_votes(context.get("votes"))
+    reasoning_block = render_ballots(context.get("ballots"))
+    n_valid = _n_valid(context)
+
+    if role == "critic":
+        role_spec = spec.roles["critic"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, votes=votes_block, n=n_valid,
+            reasoning=reasoning_block,
+        )
+
+    if role == "meta":
+        role_spec = spec.roles["meta"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, votes=votes_block, n=n_valid,
+            reasoning=reasoning_block,
+            critic=render_critic_json(context.get("critic"), spec.critic_truncate_chars),
+        )
+
+    raise QuerySpecError(f"ec_map_v1 cannot render role {role!r}")

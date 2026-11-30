@@ -142,7 +142,9 @@ _META_USER = (
 )
 
 
-def make_query(name: str = "engine_test", version: str = "1") -> QueryType:
+def make_query(
+    name: str = "engine_test", version: str = "1", *, open_answer: bool = False
+) -> QueryType:
     """A template-rendered query type with GENERIC field names.
 
     ``id_field`` is the degenerate ``id``, so ``postprocess`` is the identity
@@ -160,6 +162,7 @@ def make_query(name: str = "engine_test", version: str = "1") -> QueryType:
         evidence_fields=["text", "source"],
         menu_fields=[],
         id_field="id",
+        open_answer=open_answer,
         candidate_templates={
             "full": "  $rank | $id | $label",
             "short": "  $rank | $id",

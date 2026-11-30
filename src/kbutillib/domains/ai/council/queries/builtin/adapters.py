@@ -39,6 +39,7 @@ __all__ = [
     "go_mf_v3",
     "go_mf_adjudicate",
     "reaction_pickup_v4",
+    "ec_map_v1",
     "pickup_critic_approved",
     "PICKUP_MAX_PICKS",
     "CONSISTENT_VERDICTS",
@@ -310,3 +311,22 @@ def reaction_pickup_v4(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[
         }
 
     raise QuerySpecError(f"reaction_pickup_v4 cannot postprocess role {role!r}")
+
+
+def ec_map_v1(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
+    """EC: the generic rename, named so that the builtin invariant holds.
+
+    ec_map's answer shapes ARE the package's generic ones with ``id_field: ec``
+    -- ``picked[].ec`` and ``final_ecs`` -- so there is genuinely nothing to
+    translate, and :func:`generic_postprocess` already does the whole job off
+    ``id_field``.
+
+    It exists as a NAMED adapter anyway because every builtin pairs a renderer
+    with an adapter (``test_every_builtin_names_a_renderer_and_an_adapter_that
+    _exist``), and satisfying that invariant explicitly is better than being the
+    one builtin that relies on the unset-adapter fallback. A reader comparing
+    ec_map with its neighbours should find the same two slots filled, and find
+    here the reason this one is empty of logic rather than wondering whether a
+    translation was forgotten.
+    """
+    return generic_postprocess(spec, role, parsed)

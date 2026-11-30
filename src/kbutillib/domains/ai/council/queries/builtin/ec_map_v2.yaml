@@ -389,6 +389,47 @@ attribution: |
      express and it must be read into any @1-vs-@2 comparison; it is NOT a
      defect in either.
 
+     MEASURED, and it is not a corner case. @1's finished run (store
+     `/scratch/chenry/council-ontology-frontier-ec-2026-11/council.sqlite`,
+     the three production chunks, 4,980 ok items, read 2026-11-30):
+
+       assigned                3,003  60.3%
+       no_candidate_matched    1,494  30.0%
+       contentless               483   9.7%
+
+       3,190 assignments, by how many of the four fields are known:
+         4/4 (a leaf)          2,219  69.6%
+         3/4                     659  20.7%
+         2/4                     252   7.9%
+         1/4                      60   1.9%
+
+       items whose EVERY assignment is partial:  923
+         = 30.7% of the items @1 assigned anything to, 18.5% of the corpus.
+
+     @2 cannot reproduce any of those 923 items' answers. On them it must
+     either pick a leaf the annotation does not support -- the
+     over-specification @1's prompts were written to prevent -- or decline.
+     So an @1-vs-@2 comparison is NOT a clean "menu vs no menu": it is
+     confounded with "leaves only vs partials allowed" on nearly a fifth of
+     the corpus, and any reading that ignores that will credit or blame the
+     menu for something else.
+
+     WHAT IS RECOVERABLE. Because the pattern still accepts a partial, a seat
+     that answers "1.1.1.-" is not silenced: the pick is parsed, validated,
+     then dropped by the closed-menu filter WITH an `off_menu` error entry
+     naming the id, and the whole reply survives in `calls.reply_parsed`. So
+     "what would @2's seats have said if partials were on the menu" is a query
+     against the @2 store afterwards and not a second run. That is the main
+     reason the permissive pattern was kept.
+
+     THE FIX, if the loss turns out to matter: put the partial nodes ON the
+     menu. `candidates-current.tsv` is leaf-only -- 0 of its 6,972 `ec_number`
+     values contain a `-` -- so the sub-subclass headings would have to come
+     from ENZYME's own `enzclass.txt` (which carries their names, e.g.
+     "1.1.1.- With NAD(+) or NADP(+) as acceptor") and be inserted as menu
+     entries derived from the retrieved leaves. That is a menu-builder change
+     and a @3, not an edit here.
+
      The ANSWER PATTERN is nonetheless left exactly as @1 has it,
      `^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$`, which still ACCEPTS a partial. Two
      reasons. Tightening it to leaves only would make a partial answer

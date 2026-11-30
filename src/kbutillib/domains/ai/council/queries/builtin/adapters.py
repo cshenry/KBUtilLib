@@ -40,6 +40,7 @@ __all__ = [
     "go_mf_adjudicate",
     "reaction_pickup_v4",
     "ec_map_v1",
+    "ec_map_v2",
     "pickup_critic_approved",
     "PICKUP_MAX_PICKS",
     "CONSISTENT_VERDICTS",
@@ -328,5 +329,29 @@ def ec_map_v1(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]
     ec_map with its neighbours should find the same two slots filled, and find
     here the reason this one is empty of logic rather than wondering whether a
     translation was forgotten.
+    """
+    return generic_postprocess(spec, role, parsed)
+
+
+def ec_map_v2(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
+    """EC, closed menu: the generic rename, and ``menu_gap`` dropped.
+
+    The proposer and meta shapes are @1's and so are the package's generic ones
+    with ``id_field: ec``; :func:`generic_postprocess` does all of that.
+
+    The CRITIC answers with a sixth field @1 has no use for.  ``menu_gap`` says
+    the annotation had a clear EC assignment and the MENU DID NOT CONTAIN IT --
+    a retrieval failure rather than a council failure, and the cheap corpus-wide
+    measurement of whether k=25 over ``candidates-current.tsv`` was deep enough.
+    It is asked for because it is worth knowing, and DROPPED here because the
+    engine's generic critic shape has five fields: a sixth reaching the engine
+    would invite it to start interpreting a signal that is about retrieval, not
+    about the council.  It is not lost -- ``calls.reply_parsed`` holds the reply
+    in this query type's own vocabulary, which is where ``go_mf_adjudicate``'s
+    research fields survive for the same reason.
+
+    ``generic_postprocess`` is called rather than reimplemented, so the drop is
+    a consequence of the generic shape having five keys rather than a list of
+    fields kept here that would drift from it.
     """
     return generic_postprocess(spec, role, parsed)

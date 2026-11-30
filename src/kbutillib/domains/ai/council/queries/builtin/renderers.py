@@ -85,6 +85,14 @@ precisely why it needs a renderer at all: a renderer-unset spec is required to
 supply ``candidate_templates``, on the assumption that there is always a closed
 menu to show.  Written by Miles on h100, 2026-11-29; see ``ec_map.yaml``'s
 ``attribution``.
+
+AND ITS CLOSED-MENU SIBLING: ``ec_map_v2``, written 2026-11-30.  Same question,
+same evidence, and a menu -- ``rank | EC | score | official name | reaction``,
+modelled on ``go_mf@4``'s line with GO's definition column replaced by the
+candidate's REACTION chemistry.  The pair exists so the campaign can measure
+whether a retrieved menu helps EC assignment at all, so the two renderers are
+deliberately the same assembly with and without a candidate block.  See
+``ec_map_v2.yaml``'s ``attribution``.
 """
 
 from __future__ import annotations
@@ -105,7 +113,11 @@ __all__ = [
     "go_mf_adjudicate",
     "reaction_pickup_v4",
     "ec_map_v1",
+    "ec_map_v2",
     "go_candidate_block",
+    "ec_candidate_block",
+    "ec_reaction",
+    "EC_REACTION_CHARS",
     "NO_TERMS",
     "pickup_candidate_block",
     "PICKUP_TOP_K",
@@ -577,3 +589,163 @@ def ec_map_v1(
         )
 
     raise QuerySpecError(f"ec_map_v1 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# EC assignment -- the closed-menu sibling
+# ---------------------------------------------------------------------------
+
+#: How many characters of a candidate's reaction chemistry reach the prompt.
+#:
+#: Measured on ``candidates-current.tsv`` of
+#: ``ec-foundation-v1-2026-10-26-explorenz-2026.07-r3``: the reaction field is
+#: present on 100% of the 6,972 current entries, median 80 characters, p90 210,
+#: max 1,765.  300 therefore passes the overwhelming majority intact and bounds
+#: the tail, which is the column that would otherwise set the prompt's size.
+EC_REACTION_CHARS = 300
+
+
+def ec_reaction(text: str, limit: int = EC_REACTION_CHARS) -> str:
+    """One menu line's worth of reaction chemistry, bounded at *limit*.
+
+    ENZYME separates a candidate's several reactions with ``;;``.  Those are
+    CUT AT THE SEPARATOR rather than mid-string, and the count of what was
+    dropped is stated:
+
+        ``A + B = C + D ;; E + F = G (+2 more)``
+
+    That matters more here than a character budget usually does.  An equation
+    truncated in the middle reads as a COMPLETE and WRONG equation -- "A + B =
+    C" where the truth was "A + B = C + D" -- and a seat asked to judge the
+    chemistry would be judging chemistry that was never claimed.  Only the
+    degenerate case, a single reaction longer than *limit* on its own, is cut
+    mid-string, and that one keeps the reference's ``"..."`` marker so it is
+    visibly incomplete (``_clip``).
+    """
+    parts = [part.strip() for part in str(text or "").split(";;")]
+    parts = [part for part in parts if part]
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return _clip(parts[0], limit)
+    kept: List[str] = []
+    used = 0
+    for part in parts:
+        extra = len(part) + (4 if kept else 0)
+        if kept and used + extra > limit:
+            break
+        kept.append(part)
+        used += extra
+    if not kept:  # the first reaction alone is over budget
+        return _clip(parts[0], limit) + f" (+{len(parts) - 1} more)"
+    line = " ;; ".join(kept)
+    dropped = len(parts) - len(kept)
+    return line + (f" (+{dropped} more)" if dropped else "")
+
+
+def ec_candidate_block(
+    menu: Sequence[MenuEntry],
+    with_reaction: bool = True,
+    with_score: bool = True,
+    reaction_chars: int = EC_REACTION_CHARS,
+) -> str:
+    """The EC menu block: ``rank | EC | score | official name | reaction``.
+
+    :func:`go_candidate_block`'s shape with GO's definition column replaced by
+    the candidate's reaction, because ``go_mf@4`` is the closest analogue --
+    closed menu, one id per line, ``rank | id | score | name | definition`` --
+    and a second line format would make the two councils in this campaign
+    harder to read side by side than they need to be.
+
+    THE TWO REDUCTIONS ARE NOT go_mf's, and the difference is deliberate.
+    ``go_mf``'s critic drops the definition AND the score; ``ec_map@2``'s critic
+    drops the SCORE and KEEPS THE REACTION (``rank | EC | official name |
+    reaction``).
+
+    * Keeping the reaction, which costs real tokens: the critic's FIRST named
+      duty in this query type is to catch over-assignment to a candidate that
+      resembles the annotation in wording and not in chemistry.  Asking a role
+      to audit the chemistry while hiding the chemistry would make its prompt
+      self-contradicting, and it would have to defer to the proposers'
+      rationales -- i.e. audit the council's account of the evidence instead of
+      the evidence.  GO's critic can drop its definitions because its job is
+      stated in terms of wording overlap; this one's is not.
+    * Dropping the score, which costs nothing: it is evidence about RETRIEVAL,
+      and the bias the critic exists to catch is exactly deference to a
+      high-ranked candidate.  Showing it would nudge the auditor toward the
+      thing being audited.  Same reasoning, and the same ``with_score=False``,
+      as :func:`go_candidate_block` applies for ``go_mf_adjudicate``.
+
+    ``with_reaction=False`` is therefore unused by ``ec_map@2``'s three roles.
+    It stays available because the reaction column is the one knob worth turning
+    if a @2 run proves too expensive, and a role-level ablation should be a
+    renderer change rather than a new candidate-block function.
+    """
+    lines = []
+    for position, entry in enumerate(menu or (), start=1):
+        rank = entry.rank if entry.rank is not None else position
+        columns = [f"{rank:>2}", str(entry.id)]
+        if with_score:
+            score = 0.0 if entry.score is None else float(entry.score)
+            columns.append(f"{score:.3f}")
+        columns.append(str(entry.label))
+        line = "  " + " | ".join(columns)
+        if with_reaction:
+            reaction = ec_reaction(entry.description, reaction_chars)
+            if reaction:
+                line += f" | {reaction}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def ec_map_v2(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one closed-menu EC-assignment prompt.
+
+    :func:`ec_map_v1`'s assembly -- same ``description``/``source`` evidence,
+    same vote, ballot and critic blocks -- with the candidate block that @1 has
+    no way to show put back in.  The proposer and meta see the full menu with
+    the chemistry; the critic sees the short one.  See ``ec_map_v2.yaml``'s
+    ``attribution`` for what else differs between the two versions.
+    """
+    evidence = task.evidence or {}
+    text = str(evidence.get("description", "") or "")
+    source = str(evidence.get("source", "") or "")
+
+    if role == "proposer":
+        role_spec = spec.roles["proposer"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, candidates=ec_candidate_block(task.menu)
+        )
+
+    votes_block = render_votes(context.get("votes"))
+    reasoning_block = render_ballots(context.get("ballots"))
+    n_valid = _n_valid(context)
+
+    if role == "critic":
+        role_spec = spec.roles["critic"]
+        return role_spec.system, role_spec.user.format(
+            text=text,
+            source=source,
+            candidates=ec_candidate_block(task.menu, with_score=False),
+            votes=votes_block,
+            n=n_valid,
+            reasoning=reasoning_block,
+        )
+
+    if role == "meta":
+        role_spec = spec.roles["meta"]
+        return role_spec.system, role_spec.user.format(
+            text=text,
+            source=source,
+            candidates=ec_candidate_block(task.menu),
+            votes=votes_block,
+            n=n_valid,
+            reasoning=reasoning_block,
+            critic=render_critic_json(
+                context.get("critic"), spec.critic_truncate_chars
+            ),
+        )
+
+    raise QuerySpecError(f"ec_map_v2 cannot render role {role!r}")

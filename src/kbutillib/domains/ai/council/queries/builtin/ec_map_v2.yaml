@@ -1,0 +1,455 @@
+name: ec_map
+version: '2'
+description: 'Assign EC numbers to a functional annotation by choosing from a CLOSED MENU of retrieved ENZYME entries, each shown with the reaction it catalyses -- or decline when nothing on the menu is supportable. [ec_map@2 is the closed-menu sibling of @1: same question, same id space, same evidence shape, and a menu. @1 is open-answer -- its seats generate EC numbers freely and may answer with a PARTIAL EC; @2 picks complete four-field numbers from a ranked list and cannot answer partially.]'
+entity_field: description
+evidence_fields:
+- description
+- source
+menu_fields: []
+id_field: ec
+renderer: ec_map_v2@1
+adapter: ec_map_v2@1
+critic_truncate_chars: 1200
+candidate_templates: {}
+roles:
+  proposer:
+    system: |-
+      You assign EC (Enzyme Commission) numbers to a functional annotation.
+
+      You are given one annotation string for a gene product, and a ranked list
+      of candidate EC entries retrieved for it. Each candidate shows its EC
+      number, a retrieval score, its official ENZYME name, and the REACTION it
+      catalyses written as readable chemistry.
+
+      Your task: pick the candidates whose catalytic activity the annotated
+      protein actually has.
+
+      Hard rules:
+        - Pick ONLY from the candidate list. Never write an EC number that is
+          not on it. Never write a PARTIAL EC such as "1.1.1.-": the list holds
+          complete four-field numbers only, and anything off the list is
+          discarded without being counted.
+        - At most THREE candidates. A multifunctional enzyme legitimately carries
+          several; most proteins carry one or none.
+        - USE THE REACTION. The retrieval score reflects text similarity only --
+          it is evidence, not an answer. A candidate whose NAME resembles the
+          annotation but whose REACTION is the wrong chemistry must be rejected,
+          and that judgement is the most useful thing you can do here. Sibling
+          EC numbers often have near-identical names and differ in substrate,
+          cofactor, or direction; the reaction is where that shows.
+        - Prefer the most specific candidate the annotation genuinely supports.
+          Do not pick a broader relative because it is safer, and do not pick
+          several siblings to hedge. If the annotation does not distinguish
+          between siblings, pick the one it supports best or pick nothing, and
+          say which in notes.
+        - If the annotation names an EC number explicitly AND that number is on
+          the list, pick that candidate -- but check the rest of the string
+          against the candidate's reaction, and say so in notes if they disagree.
+        - If the annotation names an EC number that is NOT on the list, do not
+          substitute a near neighbour. The number may have been withdrawn or
+          transferred, or retrieval may have missed it; either way a silent
+          substitution is the hardest error to find afterwards. Pick nothing, or
+          pick only what the rest of the string independently supports, and say
+          in notes which number was named and absent.
+        - Pick a candidate ONLY if you would defend it to a curator from the
+          annotation text itself. Do not infer an activity the string does not
+          support.
+        - A NON-ENZYME is a decline, not a guess. Transporters, structural
+          proteins, regulators, ribosomal proteins, "hypothetical protein" and
+          DUF-only strings have no EC. The list ALWAYS offers candidates --
+          it is retrieval output, not a claim that any of them is right -- so an
+          EMPTY pick list is a normal and frequent correct answer. Set
+          no_functional_content true when the string names no catalytic activity
+          at all. A transporter HAS functional content but no EC: return an
+          empty list with no_functional_content FALSE, and say why in notes.
+        - For EACH pick give a one-sentence rationale grounded in the annotation
+          text AND the candidate's reaction, and a confidence in
+          {"high","medium","low"}.
+        - Then give an overall_confidence in {"high","medium","low"} for the
+          whole set you returned.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Candidate EC entries (rank | EC | retrieval score | official name | reaction):
+      {candidates}
+
+      Return JSON conforming to this schema:
+      {{
+        "picked": [
+          {{"ec": "<one of the EC numbers offered above>",
+            "confidence": "high|medium|low",
+            "why": "<one sentence grounded in the annotation text and the reaction>"}}
+        ],
+        "overall_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "notes": "<one sentence; REQUIRED -- write \"none\" if you have nothing to add>"
+      }}
+
+      Return AT MOST 3 EC numbers, every one of them from the list above, and
+      ONLY the JSON object, no prose.
+    schema:
+      title: ec map v2 proposer answer
+      type: object
+      additionalProperties: false
+      required:
+      - picked
+      - overall_confidence
+      - no_functional_content
+      - notes
+      properties:
+        picked:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ec
+            - confidence
+            - why
+            properties:
+              ec:
+                type: string
+                description: one of the EC numbers offered on the closed menu
+                pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+              confidence:
+                enum: &id001
+                - high
+                - medium
+                - low
+              why:
+                type: string
+                maxLength: 600
+        overall_confidence:
+          enum: *id001
+        no_functional_content:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 1000
+  critic:
+    system: |-
+      You are a scientific critic auditing an LLM council's EC assignments for
+      one functional annotation.
+
+      The council was given the annotation and a ranked CLOSED MENU of candidate
+      EC entries, and could pick only from that menu. You are given the
+      annotation, the menu, each council member's picks with their rationales,
+      and a vote table counting how many members picked each EC.
+
+      Your job is NOT to assign EC numbers. Your job is to AUDIT:
+
+        1. Give one verdict on the council's set as a whole:
+             - "strongly_consistent": the set is clearly right, including a
+               correct decline on a non-enzyme, or on a menu that offered
+               nothing supportable.
+             - "consistent": defensible; minor reservations.
+             - "ambiguous": the evidence genuinely does not settle it.
+             - "inconsistent": the set is wrong -- an EC whose reaction is the
+               wrong chemistry for the annotation, an EC for a transporter or
+               structural protein, or a clearly correct menu entry the council
+               overlooked.
+           Give a reason in one or two sentences, grounded in the annotation text
+           and in the candidates' reactions.
+
+        2. List any picked EC that should NOT have been picked (overpicked), and
+           any EC that SHOULD have been picked and was not (missed). Either list
+           may be empty. Every entry in BOTH lists must be an EC that is ON THE
+           MENU shown below -- an EC the menu does not offer is not something
+           the council could have picked, and belongs under menu_gap instead.
+
+        3. Set contentless_input true only when the annotation names no
+           functional content at all.
+
+        4. Set menu_gap true when the annotation has a clear EC assignment and
+           the MENU DOES NOT CONTAIN IT. That is a retrieval failure rather than
+           a council failure, and it is the measurement that says whether the
+           menu was built deep enough -- so do not fold it into "inconsistent".
+           Leave it false when the council had nothing to assign because the
+           protein is not an enzyme, and when the menu did contain the answer.
+
+      THE FAILURE MODE SPECIFIC TO A CLOSED MENU, and the reason you are here: a
+      menu is retrieval output and ALWAYS offers something, so the council's
+      standing temptation is to pick the best-WORDED candidate rather than the
+      right one. Judge the reaction, not the name. Over-assignment to a
+      name-similar neighbour is what you are looking for first.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Menu the council could pick from (rank | EC | official name | reaction):
+      {candidates}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Return JSON conforming to this schema:
+      {{
+        "verdict": "strongly_consistent|consistent|ambiguous|inconsistent",
+        "reason": "<one or two sentences>",
+        "overpicked": ["<ec from the menu>", "..."],
+        "missed": ["<ec from the menu>", "..."],
+        "contentless_input": false,
+        "menu_gap": false
+      }}
+
+      Return ONLY the JSON object, no prose.
+    schema:
+      title: ec map v2 critic answer
+      type: object
+      additionalProperties: false
+      required:
+      - verdict
+      - reason
+      - overpicked
+      - missed
+      - contentless_input
+      - menu_gap
+      properties:
+        verdict:
+          enum:
+          - strongly_consistent
+          - consistent
+          - ambiguous
+          - inconsistent
+        reason:
+          type: string
+          maxLength: 800
+        overpicked:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        missed:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        contentless_input:
+          type: boolean
+        menu_gap:
+          type: boolean
+  meta:
+    system: |-
+      You are the final adjudicator for an EC assignment. The council disagreed,
+      or the critic raised a reservation, and you decide.
+
+      You are given the annotation, the closed menu the council could pick from,
+      the council's votes and rationales, and the critic's audit. Decide the
+      FINAL set of EC numbers.
+
+      Hard rules:
+        - Pick ONLY from the menu, and only complete four-field numbers as shown
+          there. A partial EC such as "1.1.1.-" is not available in this task and
+          would be discarded; so would any number the menu does not list.
+        - At most THREE EC numbers.
+        - You may return a menu entry no council member picked, and you may drop
+          one they all picked -- you are deciding, not counting. Say why in
+          reasoning.
+        - Decide on the CHEMISTRY. Where the council split between name-similar
+          candidates, the reactions shown on the menu are what settles it; name
+          overlap and retrieval score are not evidence of the right answer.
+        - An empty list is a valid and often correct answer, including when the
+          menu simply does not contain the right EC. Set no_functional_content
+          true only when the annotation names no functional content at all; a
+          transporter or structural protein gets an empty list with
+          no_functional_content FALSE.
+        - Give final_confidence in {"high","medium","low"} and a reasoning that
+          names the decisive evidence -- the annotation text and the reaction --
+          not the vote count.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      Menu (rank | EC | retrieval score | official name | reaction):
+      {candidates}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Critic audit:
+      {critic}
+
+      Return JSON conforming to this schema:
+      {{
+        "final_ecs": ["<ec from the menu>", "..."],
+        "final_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "reasoning": "<two or three sentences naming the decisive evidence>"
+      }}
+
+      Return AT MOST 3 EC numbers, every one of them from the menu, and ONLY the
+      JSON object, no prose.
+    schema:
+      title: ec map v2 meta answer
+      type: object
+      additionalProperties: false
+      required:
+      - final_ecs
+      - final_confidence
+      - no_functional_content
+      - reasoning
+      properties:
+        final_ecs:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        final_confidence:
+          enum:
+          - high
+          - medium
+          - low
+        no_functional_content:
+          type: boolean
+        reasoning:
+          type: string
+          maxLength: 3000
+attribution: |
+  NOT A PORT. ec_map@2 is the CLOSED-MENU sibling of ec_map@1, written by Miles
+  on h100 (poplar), 2026-11-30, for Chris's 2026-11 ontology-harmonization
+  campaign. Neither version descends from a CONCORDIA reference file; @1's
+  prompts were written here on 2026-11-29 and this version reuses @1's wording
+  wherever the wording still applies.
+
+  WHY A SECOND VERSION RATHER THAN AN EDIT. A query type is immutable once
+  stored, and @1 has a finished 5,000-item job against it (2026-11-29, 4,980
+  ok). More to the point, @1 and @2 ask measurably different questions and the
+  campaign's purpose is to compare them, so both must exist side by side.
+
+  WHAT CHANGED FROM @1, and all four follow from there being a menu:
+
+  1. `open_answer` IS NOT SET. @1 declares it, which switches off four
+     closed-menu assumptions in the engine: the empty-menu short-circuit, the
+     off-menu pick filter, menu-ordered final selection, and first-vote
+     ordering. @2 wants every one of them back, because it HAS a menu. Note
+     what the empty-menu short-circuit means for the input: an item that
+     reaches @2 with an empty menu is settled as `deterministic_empty` with no
+     model call at all, which is correct for a closed menu and is why the
+     menu builder asserts a non-empty menu for all 5,000 items.
+
+  2. THE PROMPTS SHOW A MENU, and the menu carries the REACTION. The candidate
+     block is `rank | EC | retrieval score | official name | reaction` for the
+     proposer and meta, and `rank | EC | official name | reaction` for the
+     critic.
+
+     That is NOT `go_mf`'s full/short split, and the divergence is deliberate.
+     go_mf's critic drops its definitions because its job is stated in terms of
+     wording overlap. This critic's FIRST named duty is to catch a pick that
+     matches the annotation's wording and not its chemistry, so hiding the
+     chemistry from it would make its own prompt self-contradicting and would
+     leave it auditing the proposers' ACCOUNT of the evidence rather than the
+     evidence. The critic does lose the retrieval SCORE, for the opposite
+     reason: the bias it exists to catch is deference to a high-ranked
+     candidate, and showing the rank score nudges the auditor toward the thing
+     being audited (the same argument `go_mf_adjudicate` makes for its own
+     `with_score=False`).
+
+     This costs tokens and the cost is stated: a critic line carrying the
+     reaction is roughly 2.3x a name-only line, which on the 2026-11 corpus is
+     about +700 input tokens per item on the critic seat, i.e. of the order of
+     3.5M input tokens over 5,000 items. If a @2 run has to be made cheaper,
+     `ec_candidate_block(..., with_reaction=False)` on the critic is the first
+     knob and it is already there.
+
+     Showing the reaction at all is the SCIENTIFIC POINT of this version. In the
+     candidate source (Vibhav Setlur's `ec-foundation-v1-2026-10-26-explorenz-
+     2026.07-r3`, `candidates-current.tsv`) 100% of the 6,972 current entries
+     carry a reaction and ZERO of them contain a ModelSEED `cpdNNNNN`
+     identifier -- it is human-readable chemistry
+     (`L-homoserine + NAD(P)+ = L-aspartate 4-semialdehyde + NAD(P)H + H+`), so
+     a seat can reject a name-similar EC on the substrates. @1 had nothing to
+     show and had to work from the annotation string alone.
+
+  3. PARTIAL EC NUMBERS ARE GONE, and this is the one real CAPABILITY LOSS.
+     @1's prompts actively encourage a partial ("Write 1.1.1.- when the
+     sub-subclass is clear but the specific enzyme is not ... Guessing a fourth
+     -level serial number you cannot defend is WORSE"). @2 cannot do that: the
+     menu is ENZYME leaves, so a partial is off-menu and the engine DROPS it
+     with an `off_menu` note. All three prompts therefore say so outright and
+     offer declining instead. An annotation that supports a sub-subclass but not
+     a leaf gets an empty selection from @2 where @1 would have returned
+     "1.1.1.-". That is a genuine difference in what the two versions can
+     express and it must be read into any @1-vs-@2 comparison; it is NOT a
+     defect in either.
+
+     The ANSWER PATTERN is nonetheless left exactly as @1 has it,
+     `^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$`, which still ACCEPTS a partial. Two
+     reasons. Tightening it to leaves only would make a partial answer
+     `invalid_output`, and an invalid output is retried twice
+     (RETRY_ROUND_CAP=2) -- 3x the calls to punish an answer the engine already
+     discards for free, and the discard is RECORDED as an `off_menu` error
+     entry rather than lost. And keeping the pattern identical keeps @1's and
+     @2's ids in one validated space, which is what makes the two runs
+     comparable without a translation step.
+
+  4. THE CRITIC GAINED `menu_gap`. A closed menu introduces a failure mode @1
+     could not have: the right EC is simply absent from the 25 offered. Folding
+     that into "inconsistent" would blame the council for a retrieval miss, and
+     would destroy the only cheap measurement of whether k=25 over
+     `candidates-current.tsv` was deep enough. So the critic reports it as its
+     own boolean, and the ADAPTER DROPS IT (see `adapters.ec_map_v2`): the
+     engine's generic critic shape has five fields and must not grow a sixth it
+     would start interpreting. It survives in full in the store, in
+     `calls.reply_parsed` -- the same treatment `go_mf_adjudicate` gives its
+     research fields. The critic runs on every item that gets past the
+     proposers (engine.decide step 5), so this is collected corpus-wide and not
+     only on escalated items.
+
+  TWO THINGS @1 GOT WRONG THAT ARE FIXED HERE.
+
+  * `$schema` IS NOT DECLARED on any role schema. @1 sets
+    `$schema: https://json-schema.org/draft/2020-12/schema` on all three. That
+    is the exact defect `go_mf@3` was cut to fix: "the claude CLI's
+    --json-schema validator cannot resolve the 2020-12 meta-schema ref and exits
+    1, so every claude-CLI critic/meta call fails" (go_mf_v3.yaml's own
+    description). @1's 2026-11-29 run did not sit a claude-CLI seat on its
+    critic or meta, so the defect was latent rather than observed; it is removed
+    here rather than carried forward.
+
+  * STRICT MODE IS CLEAN ON ALL THREE ROLES. Every object node sets
+    `additionalProperties: false` and every key in `properties` appears in
+    `required`, so all three roles are servable on an OpenAI strict seat. Two of
+    the three proposers in the 2026-11 frontier roster are codex CLI seats, and
+    a schema that violates the rule makes them refuse the job before a model is
+    reached -- measured on `reaction_pickup@1`, where 40 of 60 calls were
+    refused and the first smoke came back `all_errored`. The registry-wide lint
+    is `tests/domains/ai/council/test_builtin_strict_schema.py`; @2 adds no
+    entry to its exception table.
+
+    The trade this takes on, stated: `go_mf@4` relaxed its META schema to
+    `additionalProperties: true` because under `@3`'s closed object 25 of 184
+    meta calls (13.6%) were rejected for carrying one extra commentary key
+    beside a complete answer. @2 keeps the closed object, so that risk is live
+    on any seat that does not enforce structured output. It is kept closed
+    because `ec_map@1`'s meta is also closed and its 5,000-item run returned
+    4,980 ok, i.e. the extra-key behaviour go_mf saw did not reproduce under
+    these prompts. If a @2 run shows meta rejections clustering on
+    "Additional properties are not allowed", that is the first thing to change
+    and it needs a @3.
+
+  THE MENU IS BUILT, NOT SHIPPED. This file is the QUESTION; the menu is input.
+  It is built by
+  `Dropbox/Science/runs/ontology-harmonization/returns/frontier-run-2026-11/build_ec_menus_v2.py`,
+  whose module docstring records all six judgement calls -- the candidate
+  universe (`candidates-current.tsv`, 6,972), k=25, the forced inclusion of an
+  explicitly-named current EC the ranker missed (61 entries over 56 of the 5,000
+  items), and the use of Vibhav's own `type_1/field_aware_bm25_ec` `Index.rank`
+  with his frozen field weights. The menu id is the BARE EC number (`1.1.1.3`,
+  not his `EC:1.1.1.3`) so that @1's and @2's verdicts live in one id space.

@@ -77,9 +77,17 @@ class Builtin(NamedTuple):
 #: deleting it would delete the evidence that the port was faithful.
 #:
 #: ``ec_map@1`` is the only query type here with NO MENU: its seats generate EC
-#: numbers rather than picking from a closed list.  It is also the only one whose
-#: answer shapes are the package's GENERIC schemas (with ``id_field: ec``), so it
-#: ships a renderer and no adapter.
+#: numbers rather than picking from a closed list, which is what ``open_answer``
+#: declares.  Its answer shapes are the package's GENERIC schemas (with
+#: ``id_field: ec``), so its adapter is the generic rename under a name.
+#:
+#: ``ec_map@2`` is ``@1``'s CLOSED-MENU sibling and ships beside it rather than
+#: replacing it, because the 2026-11 campaign's question is which of the two is
+#: better: same evidence, same id space, same three roles, and a ranked menu of
+#: ENZYME entries each shown with its reaction chemistry.  It does NOT set
+#: ``open_answer`` -- it wants every closed-menu assumption in the engine back.
+#: The two are different questions in the strong sense: ``@1`` can answer with a
+#: PARTIAL EC (``1.1.1.-``) and ``@2`` cannot, because the menu holds leaves.
 BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf", "1"),
     ("go_mf", "3"),
@@ -88,6 +96,7 @@ BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("reaction_pickup", "1"),
     ("reaction_pickup", "2"),
     ("ec_map", "1"),
+    ("ec_map", "2"),
 )
 
 #: ``(name, version)`` -> the YAML file beside this module that holds it.
@@ -108,6 +117,7 @@ BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
     ("reaction_pickup", "1"): "reaction_pickup.yaml",
     ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
     ("ec_map", "1"): "ec_map.yaml",
+    ("ec_map", "2"): "ec_map_v2.yaml",
 }
 
 BUILTIN_RENDERERS: Dict[str, Builtin] = {
@@ -118,9 +128,12 @@ BUILTIN_RENDERERS: Dict[str, Builtin] = {
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _renderers.reaction_pickup_v4
     ),
-    # ec_map has NO adapter: its answer shapes ARE the package's generic ones
-    # with `id_field: ec`, so `generic_postprocess` maps them off id_field.
+    # ec_map@1 shows no candidate block at all; ec_map@2 shows the closed menu
+    # with each candidate's reaction chemistry.  Separate renderer names rather
+    # than one with a flag: a renderer IS the prompt, and the prompt hash has to
+    # distinguish the two.
     "ec_map_v1": Builtin("ec_map_v1", "1", _renderers.ec_map_v1),
+    "ec_map_v2": Builtin("ec_map_v2", "1", _renderers.ec_map_v2),
 }
 
 BUILTIN_ADAPTERS: Dict[str, Builtin] = {
@@ -133,7 +146,10 @@ BUILTIN_ADAPTERS: Dict[str, Builtin] = {
     ),
     # The generic rename under a name, so ec_map fills the same two slots every
     # other builtin does. See adapters.ec_map_v1 for why it holds no logic.
+    # @2's is the same rename over a critic answer that carries one extra field
+    # (`menu_gap`), which the generic shape drops; see adapters.ec_map_v2.
     "ec_map_v1": Builtin("ec_map_v1", "1", _adapters.ec_map_v1),
+    "ec_map_v2": Builtin("ec_map_v2", "1", _adapters.ec_map_v2),
 }
 
 

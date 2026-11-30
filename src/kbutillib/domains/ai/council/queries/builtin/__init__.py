@@ -88,6 +88,18 @@ class Builtin(NamedTuple):
 #: ``open_answer`` -- it wants every closed-menu assumption in the engine back.
 #: The two are different questions in the strong sense: ``@1`` can answer with a
 #: PARTIAL EC (``1.1.1.-``) and ``@2`` cannot, because the menu holds leaves.
+#:
+#: ``ec_map@3`` is ``@2``'s menu plus SELECTABLE PARTIAL-EC ROLL-UPS at the
+#: sub-subclass (``1.1.1.-``) and subclass (``1.1.-.-``) levels.  So the three
+#: ship as three ARMS of one comparison and all three stay registered:
+#:
+#:   ``@1``  open answer, no menu            -- generates ECs, partials allowed
+#:   ``@2``  closed menu, ENZYME leaves only -- no partial is selectable
+#:   ``@3``  closed menu, leaves + roll-ups  -- a partial IS a menu entry
+#:
+#: ``@2`` is NOT superseded by ``@3`` and must not be removed: it is the
+#: leaves-only arm, a pilot was run against exactly its bytes, and the entire
+#: purpose of ``@3`` is to be measured against it.
 BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf", "1"),
     ("go_mf", "3"),
@@ -97,6 +109,7 @@ BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("reaction_pickup", "2"),
     ("ec_map", "1"),
     ("ec_map", "2"),
+    ("ec_map", "3"),
 )
 
 #: ``(name, version)`` -> the YAML file beside this module that holds it.
@@ -118,6 +131,7 @@ BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
     ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
     ("ec_map", "1"): "ec_map.yaml",
     ("ec_map", "2"): "ec_map_v2.yaml",
+    ("ec_map", "3"): "ec_map_v3.yaml",
 }
 
 BUILTIN_RENDERERS: Dict[str, Builtin] = {
@@ -128,12 +142,14 @@ BUILTIN_RENDERERS: Dict[str, Builtin] = {
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _renderers.reaction_pickup_v4
     ),
-    # ec_map@1 shows no candidate block at all; ec_map@2 shows the closed menu
-    # with each candidate's reaction chemistry.  Separate renderer names rather
-    # than one with a flag: a renderer IS the prompt, and the prompt hash has to
-    # distinguish the two.
+    # ec_map@1 shows no candidate block at all; @2 shows the closed menu with
+    # each candidate's reaction chemistry; @3 shows that menu in THREE sections
+    # -- leaves, sub-subclass roll-ups, subclass roll-ups.  Three renderer names
+    # rather than one with flags: a renderer IS the prompt, and the prompt hash
+    # has to distinguish them.
     "ec_map_v1": Builtin("ec_map_v1", "1", _renderers.ec_map_v1),
     "ec_map_v2": Builtin("ec_map_v2", "1", _renderers.ec_map_v2),
+    "ec_map_v3": Builtin("ec_map_v3", "1", _renderers.ec_map_v3),
 }
 
 BUILTIN_ADAPTERS: Dict[str, Builtin] = {
@@ -148,8 +164,11 @@ BUILTIN_ADAPTERS: Dict[str, Builtin] = {
     # other builtin does. See adapters.ec_map_v1 for why it holds no logic.
     # @2's is the same rename over a critic answer that carries one extra field
     # (`menu_gap`), which the generic shape drops; see adapters.ec_map_v2.
+    # @3's is @2's with a SECOND research field dropped (`rollup_misuse` beside
+    # `menu_gap`); see adapters.ec_map_v3.
     "ec_map_v1": Builtin("ec_map_v1", "1", _adapters.ec_map_v1),
     "ec_map_v2": Builtin("ec_map_v2", "1", _adapters.ec_map_v2),
+    "ec_map_v3": Builtin("ec_map_v3", "1", _adapters.ec_map_v3),
 }
 
 

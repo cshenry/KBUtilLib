@@ -54,14 +54,26 @@ roles:
         - Pick a candidate ONLY if you would defend it to a curator from the
           annotation text itself. Do not infer an activity the string does not
           support.
-        - A NON-ENZYME is a decline, not a guess. Transporters, structural
-          proteins, regulators, ribosomal proteins, "hypothetical protein" and
-          DUF-only strings have no EC. The list ALWAYS offers candidates --
-          it is retrieval output, not a claim that any of them is right -- so an
-          EMPTY pick list is a normal and frequent correct answer. Set
-          no_functional_content true when the string names no catalytic activity
-          at all. A transporter HAS functional content but no EC: return an
-          empty list with no_functional_content FALSE, and say why in notes.
+        - A NON-ENZYME is a decline, not a guess. Structural proteins,
+          regulators, ribosomal proteins, "hypothetical protein" and DUF-only
+          strings have no EC. The list ALWAYS offers candidates -- it is
+          retrieval output, not a claim that any of them is right -- so an EMPTY
+          pick list is a normal and frequent correct answer. Set
+          no_functional_content true when the string names no catalytic
+          activity at all; a protein with a clear function but no EC gets an
+          empty list with no_functional_content FALSE, and a note saying why.
+        - TRANSPORT IS NOT AUTOMATICALLY A DECLINE. EC class 7, translocases,
+          covers catalysed transmembrane movement and has existed since 2018,
+          and the list may offer one (e.g. "ABC-type maltose transporter"). So:
+          pick a class-7 candidate when the annotation names that transport
+          activity and the candidate's reaction matches it, including the energy
+          source -- an ATP-driven ABC transporter, a proton- or ion-gradient
+          symporter and a PTS component are different mechanisms and are not
+          interchangeable. Decline when the annotation names a transport
+          COMPONENT rather than the transport activity: a substrate-binding
+          subunit, a permease or IIC component of a PTS, a porin or a channel
+          is not the translocase, and class 7 is not a synonym for
+          "membrane protein".
         - For EACH pick give a one-sentence rationale grounded in the annotation
           text AND the candidate's reaction, and a confidence in
           {"high","medium","low"}.
@@ -149,9 +161,10 @@ roles:
              - "consistent": defensible; minor reservations.
              - "ambiguous": the evidence genuinely does not settle it.
              - "inconsistent": the set is wrong -- an EC whose reaction is the
-               wrong chemistry for the annotation, an EC for a transporter or
-               structural protein, or a clearly correct menu entry the council
-               overlooked.
+               wrong chemistry for the annotation, an EC for a structural
+               protein or a bare transport COMPONENT, a class-7 translocase
+               whose energy source the annotation contradicts, or a clearly
+               correct menu entry the council overlooked.
            Give a reason in one or two sentences, grounded in the annotation text
            and in the candidates' reactions.
 
@@ -262,8 +275,13 @@ roles:
         - An empty list is a valid and often correct answer, including when the
           menu simply does not contain the right EC. Set no_functional_content
           true only when the annotation names no functional content at all; a
-          transporter or structural protein gets an empty list with
-          no_functional_content FALSE.
+          structural protein or a bare transport component gets an empty list
+          with no_functional_content FALSE.
+        - Transport is not automatically a decline: EC class 7 covers catalysed
+          transmembrane movement. A class-7 candidate is right when the
+          annotation names that transport activity and the mechanism and energy
+          source agree, and wrong when the annotation names only a component of
+          a transport system.
         - Give final_confidence in {"high","medium","low"} and a reasoning that
           names the decisive evidence -- the annotation text and the reaction --
           not the vote count.
@@ -453,7 +471,34 @@ attribution: |
      proposers (engine.decide step 5), so this is collected corpus-wide and not
      only on escalated items.
 
-  TWO THINGS @1 GOT WRONG THAT ARE FIXED HERE.
+  THREE THINGS @1 GOT WRONG THAT ARE FIXED HERE.
+
+  * @1 TELLS THE COUNCIL THAT TRANSPORTERS HAVE NO EC, AND SINCE 2018 THEY DO.
+    @1's proposer prompt lists "Transporters" first among the non-enzymes and
+    says "A transporter HAS functional content but no EC"; its meta prompt
+    repeats it. EC class 7, translocases, was added in 2018 and covers
+    catalysed transmembrane movement -- and @1's own answer PATTERN accepts
+    class 7 (`^[1-7]\.`), with its test file asserting "translocases: class 7
+    exists since 2018". So @1's schema permits an answer its prompt forbids.
+
+    On a closed menu that is no longer latent, because the menu OFFERS them.
+    Measured on the 2026-11 corpus, 2026-11-30: `candidates-current.tsv` holds
+    98 class-7 entries; 1,597 of the 5,000 menus (31.9%) contain at least one,
+    11,805 class-7 entries in all; 29 of the 5,000 annotations NAME a class-7
+    EC outright (`heme exporter protein A [EC:7.6.2.5]`); and 501 of the 5,000
+    strings read as transport. A council told to decline on transporters while
+    being handed `7.5.2.1 ABC-type maltose transporter` at rank 2 is being set
+    up to contradict either its instructions or its evidence.
+
+    So all three @2 prompts now say transport is NOT automatically a decline,
+    and draw the line where ENZYME draws it: the translocase ACTIVITY is
+    class-7 when the mechanism and energy source agree, and a transport
+    COMPONENT -- a substrate-binding subunit, a PTS IIC component, a permease,
+    a porin, a channel -- is not. **@1's wording is unchanged and still wrong**;
+    it cannot be edited (immutable, finished run) and the defect is worth
+    knowing when reading @1's 1,494 `no_candidate_matched` items.
+
+  AND TWO SCHEMA DEFECTS.
 
   * `$schema` IS NOT DECLARED on any role schema. @1 sets
     `$schema: https://json-schema.org/draft/2020-12/schema` on all three. That

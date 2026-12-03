@@ -31,6 +31,12 @@ dependencies = [
 
 
 [project.optional-dependencies]
+# Read the KBase login cookie from a local browser (`kbu token`,
+# kbutillib.domains.kbase.kbase_token.from_browser). Imported lazily, so
+# everything else in that module works without it.
+browser = [
+  "browser_cookie3 >=0.19",
+]
 # Test/dev dependencies, duplicated from [dependency-groups].dev below.
 # BOTH are required and neither is redundant: PEP 735 dependency-groups are
 # reachable by `uv sync --group dev` but NOT by pip extras, and .github/

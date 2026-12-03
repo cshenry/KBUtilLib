@@ -42,6 +42,7 @@ from .scaffold import new_capability_cmd
 from .session import session_cmd
 from .set_cmd import set_cmd
 from .subproject import subproject_cmd
+from .token import token_cmd
 from .update import update_command
 from .verab import verab_cmd
 
@@ -92,6 +93,7 @@ main.add_command(ontomap_cmd, name="ontomap")
 main.add_command(session_cmd, name="session")
 main.add_command(set_cmd, name="set")
 main.add_command(subproject_cmd, name="subproject")
+main.add_command(token_cmd, name="token")
 main.add_command(update_command, name="update")
 # WP6: capability registry introspection + scaffolder
 main.add_command(cap_cmd, name="cap")

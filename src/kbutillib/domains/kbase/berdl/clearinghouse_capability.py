@@ -4173,12 +4173,15 @@ class ClearinghouseCapability:
           (``TABLE_OR_VIEW_NOT_FOUND`` / ``NoSuchTableException`` / "table or
           view not found"), or ``DESCRIBE`` failed some other way and a
           ``SHOW TABLES IN <namespace>`` listing that DID answer does not
-          contain the table (or ``DESCRIBE`` answered with no columns);
+          contain the table (a listing is only trusted when non-empty and
+          every row parses; see :meth:`_table_absent_per_listing`);
         - :class:`ClearinghouseCatalogUnavailableError` -- the catalog did not
           answer: ``DESCRIBE`` failed for any other reason and the listing
           could not confirm absence, on every one of
           :attr:`_CATALOG_PROBE_ATTEMPTS` attempts. This is transient and
-          retryable, and it is NOT a schema finding: callers must not render
+          retryable, and it is NOT a schema finding. A ``DESCRIBE`` that
+          SUCCEEDS with no usable columns is also this outcome: a real table
+          always has columns, so it is a degraded answer, not absence: callers must not render
           it as "table does not exist" (a 4h36m Polaris HTTP-500 outage on
           2026-12-02 did exactly that and marked 40 re-runnable genomes
           fatal).
@@ -4208,7 +4211,18 @@ class ClearinghouseCapability:
                     value = next(iter(row.values()), None)
                 if isinstance(value, str) and value and not value.startswith("#"):
                     columns.add(value)
-            return columns or None
+            if columns:
+                return columns
+            # DESCRIBE answered but yielded no columns. A real Iceberg table
+            # always has columns, so this is a degraded answer, not absence:
+            # retry, then raise ClearinghouseCatalogUnavailableError.
+            last = RuntimeError(
+                "DESCRIBE answered with no readable columns "
+                f"({len(rows) if hasattr(rows, '__len__') else '?'} row(s))"
+            )
+            if attempt + 1 < self._CATALOG_PROBE_ATTEMPTS:
+                delays = self._CATALOG_PROBE_BACKOFF_S
+                self._catalog_sleep(delays[min(attempt, len(delays) - 1)])
         raise ClearinghouseCatalogUnavailableError(
             f"the BERDL catalog did not answer for table {name!r} in namespace "
             f"{_FQN_PREFIX!r} after {self._CATALOG_PROBE_ATTEMPTS} attempts "
@@ -4218,23 +4232,54 @@ class ClearinghouseCapability:
             "the operation is safe to retry; nothing has been written."
         ) from last
 
+    #: Column names under which a ``SHOW TABLES`` row carries the table name.
+    #: Spark (and Spark's Iceberg catalog) return ``namespace, tableName,
+    #: isTemporary``; ``table_name`` / ``name`` are the snake-case spellings
+    #: other Spark Connect / REST shims use. Matched case-insensitively. There
+    #: is deliberately NO positional fallback: a row we cannot read is not
+    #: evidence of absence.
+    _LISTING_NAME_KEYS = ("tablename", "table_name", "name")
+
+    @staticmethod
+    def _norm_identifier(value: str) -> str:
+        """Spark identifiers are case-insensitive; backtick quoting is cosmetic."""
+        return value.strip().strip("`").casefold()
+
     def _table_absent_per_listing(self, name: str) -> bool:
-        """True only if ``SHOW TABLES IN <namespace>`` answered and omits ``name``."""
+        """True only if ``SHOW TABLES IN <namespace>`` was POSITIVELY readable
+        and omits ``name``.
+
+        Positively readable means: the listing is non-empty AND every row
+        parses to a table name via :attr:`_LISTING_NAME_KEYS`. An empty
+        listing, a row of unrecognised shape, or a failed query is "did not
+        answer" (returns False, so the probe retries and finally raises
+        ``ClearinghouseCatalogUnavailableError``). Trade-off: a genuinely
+        empty namespace reads as "catalog unavailable", not "does not exist";
+        that fails safe (nothing is written either way) and these preflights
+        only run against bootstrapped namespaces.
+
+        The namespace is ``_FQN_PREFIX``, the same one ``DESCRIBE`` targets.
+        """
         namespace = _quote_fqn(_FQN_PREFIX, "spark")
         try:
             rows = self._run(f"SHOW TABLES IN {namespace}", params=None, engine="spark")
         except Exception:  # noqa: BLE001 - a listing that fails is "did not answer"
             return False
+        if not rows:
+            return False
         listed: set[str] = set()
         for row in rows:
             if not isinstance(row, dict):
-                continue
-            value = row.get("tableName", row.get("table_name", row.get("name")))
-            if value is None and len(row) > 1:
-                value = list(row.values())[1]  # (namespace, tableName, isTemporary)
-            if isinstance(value, str):
-                listed.add(value)
-        return name not in listed
+                return False
+            value = None
+            for key, candidate in row.items():
+                if isinstance(key, str) and key.casefold() in self._LISTING_NAME_KEYS:
+                    value = candidate
+                    break
+            if not isinstance(value, str) or not self._norm_identifier(value):
+                return False
+            listed.add(self._norm_identifier(value))
+        return self._norm_identifier(name) not in listed
 
     # -- reconcile -------------------------------------------------------
 

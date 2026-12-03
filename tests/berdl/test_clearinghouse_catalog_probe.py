@@ -38,10 +38,12 @@ class _ProbeFake(_FakeWriteCapability):
     ``listing`` is the table names SHOW TABLES returns, or an exception to raise.
     """
 
-    def __init__(self, *, describe_errors=(), listing=None, **kw):
+    def __init__(self, *, describe_errors=(), listing=None, raw_listing=None, describe_rows=None, **kw):
         super().__init__(**kw)
         self.describe_errors = list(describe_errors)
         self.listing = listing
+        self.raw_listing = raw_listing
+        self.describe_rows = describe_rows
         self.describe_calls = 0
         self.listing_calls = 0
 
@@ -51,12 +53,16 @@ class _ProbeFake(_FakeWriteCapability):
             self.listing_calls += 1
             if isinstance(self.listing, Exception):
                 raise self.listing
+            if self.raw_listing is not None:
+                return self.raw_listing
             return [{"namespace": NAMESPACE, "tableName": t, "isTemporary": False} for t in (self.listing or [])]
         if flat.startswith("DESCRIBE"):
             self.describe_calls += 1
             err = self.describe_errors.pop(0) if self.describe_errors else None
             if err is not None:
                 raise err
+            if self.describe_rows is not None:
+                return self.describe_rows
             name = flat.split(".")[-1].strip("`\"")
             return [{"col_name": c} for c in _columns_of(name)]
         raise AssertionError(f"unexpected query: {flat[:60]}")
@@ -165,3 +171,65 @@ def test_a_table_not_found_error_class_is_absence_without_a_listing_or_retry(err
     assert fake.listing_calls == 0 and fake.describe_calls == 1 and sleeps == []
     with pytest.raises(ClearinghouseSchemaPreflightError, match="does not exist"):
         _cap(describe_errors=[error])[0]._assert_tables_exist(["method"], "a test")
+
+
+# -- retry 1: a listing we cannot read is not evidence of absence ------------
+
+
+def _unavailable(cap, name="gene_x_protein"):
+    with pytest.raises(ClearinghouseCatalogUnavailableError):
+        cap._live_columns(name)
+
+
+def test_a_single_column_row_of_unknown_shape_with_the_table_present_is_unavailable_not_absent():
+    cap, fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=[{"tab": "gene_x_protein"}])
+    _unavailable(cap)
+    assert fake.describe_calls == cap._CATALOG_PROBE_ATTEMPTS
+
+
+def test_one_unparseable_row_among_good_ones_makes_the_listing_unreadable():
+    rows = [{"namespace": NAMESPACE, "tableName": "other", "isTemporary": False}, {"weird": 1}]
+    cap, _fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=rows)
+    _unavailable(cap)
+
+
+def test_an_empty_listing_is_unavailable_not_absent():
+    cap, _fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=[])
+    _unavailable(cap)
+
+
+def test_a_non_dict_row_makes_the_listing_unreadable():
+    cap, _fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=["gene_x_protein"])
+    _unavailable(cap)
+
+
+def test_a_case_different_table_name_is_present_so_describe_is_retried_and_read():
+    cap, fake, _ = _cap(describe_errors=[_outage()], raw_listing=[{"namespace": NAMESPACE, "tableName": "GENE_X_PROTEIN"}])
+    assert cap._live_columns("gene_x_protein")
+    assert fake.describe_calls == 2
+
+
+def test_a_case_different_table_name_is_not_absence_when_describe_keeps_failing():
+    cap, _fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=[{"namespace": NAMESPACE, "tableName": "GENE_X_PROTEIN"}])
+    _unavailable(cap)
+
+
+def test_a_backticked_listed_name_matches():
+    cap, _fake, _ = _cap(describe_errors=[_outage()] * 50, raw_listing=[{"tableName": "`gene_x_protein`"}])
+    _unavailable(cap)
+
+
+def test_a_readable_listing_of_other_tables_is_still_absence_whatever_its_case_or_quoting():
+    cap, _fake, sleeps = _cap(describe_errors=[_outage()] * 50, raw_listing=[{"tableName": "`OTHER`"}, {"table_name": "Third"}])
+    assert cap._live_columns("gene_x_protein") is None
+    assert sleeps == []
+
+
+@pytest.mark.parametrize("rows", [[], [{"col_name": "# col_name"}], [{"col_name": ""}]])
+def test_describe_succeeding_with_no_columns_is_unavailable_not_absent(rows):
+    cap, fake, sleeps = _cap(describe_rows=rows)
+    _unavailable(cap)
+    assert fake.describe_calls == cap._CATALOG_PROBE_ATTEMPTS and fake.listing_calls == 0
+    assert len(sleeps) == cap._CATALOG_PROBE_ATTEMPTS - 1
+    with pytest.raises(ClearinghouseCatalogUnavailableError):
+        _cap(describe_rows=rows)[0]._assert_tables_exist(["method"], "a test")

@@ -94,6 +94,7 @@ from .capability import (
 )
 from .clearinghouse_capability import (
     ClearinghouseCapability,
+    ClearinghouseCatalogUnavailableError,
     ClearinghouseLedgerAmbiguousError,
     ClearinghouseLoadPostflightError,
     ClearinghousePartialWriteError,
@@ -170,6 +171,7 @@ __all__ = [
     "ClearinghousePartialWriteError",
     "ClearinghouseReconcileMismatchError",
     "ClearinghouseSchemaPreflightError",
+    "ClearinghouseCatalogUnavailableError",
     "ClearinghouseRegistryOrderError",
     "ClearinghouseBatchIntegrityError",
     "ClearinghouseExecutionBindingError",

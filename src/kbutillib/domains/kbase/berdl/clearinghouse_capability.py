@@ -106,6 +106,7 @@ from __future__ import annotations
 import json
 import re
 import textwrap
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -387,6 +388,18 @@ class ClearinghouseSchemaPreflightError(RuntimeError):
     record of which parameters produced each result. This check is therefore
     the only mechanical guard that the operator's rebuild actually happened,
     and it refuses with ``load()`` called exactly zero times.
+    """
+
+
+class ClearinghouseCatalogUnavailableError(RuntimeError):
+    """Raised when the BERDL catalog did not answer a schema probe.
+
+    Distinct from :class:`ClearinghouseSchemaPreflightError` on purpose and NOT
+    a subclass of it: a preflight error means the namespace was read and is
+    wrong (fatal until an operator rebuilds it), whereas this means the
+    namespace could not be read at all (transient; safe to retry; nothing has
+    been written). Handlers that treat the preflight error as fatal must not
+    catch this one.
     """
 
 
@@ -4137,28 +4150,91 @@ class ClearinghouseCapability:
                 "zero times."
             )
 
+    #: Bounded retry for the schema probe. Four attempts with 1 s, 2 s and 4 s
+    #: between them: 7 s of sleeping in the worst case, so a probe that never
+    #: gets an answer gives up in well under a minute of its own making (plus
+    #: whatever each call takes). Long enough to ride out the one-off
+    #: catalog 500 seen 2026-12-02 (a retry a minute later succeeded); short
+    #: enough that a real outage is reported, not waited on -- the driver
+    #: decides how long to keep retrying a run.
+    _CATALOG_PROBE_ATTEMPTS = 4
+    _CATALOG_PROBE_BACKOFF_S = (1.0, 2.0, 4.0)
+    #: Injectable so tests do not sleep.
+    _catalog_sleep = staticmethod(time.sleep)
+
     def _live_columns(self, name: str) -> set[str] | None:
         """The live column names of one clearinghouse table, or ``None``.
 
-        ``DESCRIBE`` on Spark, which is the schema probe available in-pod
-        without a write. ``None`` means the table could not be described --
-        the only reading of which that matters here is "it is not there",
-        which is itself a refusal, so the distinction between an absent table
-        and an unreadable one is not one this guard needs to draw.
+        The contract has THREE outcomes, and they must never be confused:
+
+        - a set of column names -- the catalog described the table;
+        - ``None`` -- the catalog POSITIVELY says the table is absent: either
+          ``DESCRIBE`` failed with Spark's table-not-found class
+          (``TABLE_OR_VIEW_NOT_FOUND`` / ``NoSuchTableException`` / "table or
+          view not found"), or ``DESCRIBE`` failed some other way and a
+          ``SHOW TABLES IN <namespace>`` listing that DID answer does not
+          contain the table (or ``DESCRIBE`` answered with no columns);
+        - :class:`ClearinghouseCatalogUnavailableError` -- the catalog did not
+          answer: ``DESCRIBE`` failed for any other reason and the listing
+          could not confirm absence, on every one of
+          :attr:`_CATALOG_PROBE_ATTEMPTS` attempts. This is transient and
+          retryable, and it is NOT a schema finding: callers must not render
+          it as "table does not exist" (a 4h36m Polaris HTTP-500 outage on
+          2026-12-02 did exactly that and marked 40 re-runnable genomes
+          fatal).
+
+        ``DESCRIBE`` on Spark is the schema probe available in-pod without a
+        write. Nothing is written by the probe.
         """
         fqn = _quote_fqn(f"{_FQN_PREFIX}.{name}", "spark")
+        last: Exception | None = None
+        for attempt in range(self._CATALOG_PROBE_ATTEMPTS):
+            try:
+                rows = self._run(f"DESCRIBE {fqn}", params=None, engine="spark")
+            except Exception as exc:  # noqa: BLE001 - classified below
+                if _is_table_not_found(exc):
+                    return None
+                last = exc
+                if self._table_absent_per_listing(name):
+                    return None
+                if attempt + 1 < self._CATALOG_PROBE_ATTEMPTS:
+                    delays = self._CATALOG_PROBE_BACKOFF_S
+                    self._catalog_sleep(delays[min(attempt, len(delays) - 1)])
+                continue
+            columns: set[str] = set()
+            for row in rows:
+                value = row.get("col_name") if isinstance(row, dict) else None
+                if value is None and isinstance(row, dict) and row:
+                    value = next(iter(row.values()), None)
+                if isinstance(value, str) and value and not value.startswith("#"):
+                    columns.add(value)
+            return columns or None
+        raise ClearinghouseCatalogUnavailableError(
+            f"the BERDL catalog did not answer for table {name!r} in namespace "
+            f"{_FQN_PREFIX!r} after {self._CATALOG_PROBE_ATTEMPTS} attempts "
+            f"(DESCRIBE failed with {type(last).__name__}: {last}; the namespace "
+            "listing could not confirm the table is absent). This is NOT a "
+            "finding that the table is missing. The condition is transient and "
+            "the operation is safe to retry; nothing has been written."
+        ) from last
+
+    def _table_absent_per_listing(self, name: str) -> bool:
+        """True only if ``SHOW TABLES IN <namespace>`` answered and omits ``name``."""
+        namespace = _quote_fqn(_FQN_PREFIX, "spark")
         try:
-            rows = self._run(f"DESCRIBE {fqn}", params=None, engine="spark")
-        except Exception:
-            return None
-        columns: set[str] = set()
+            rows = self._run(f"SHOW TABLES IN {namespace}", params=None, engine="spark")
+        except Exception:  # noqa: BLE001 - a listing that fails is "did not answer"
+            return False
+        listed: set[str] = set()
         for row in rows:
-            value = row.get("col_name") if isinstance(row, dict) else None
-            if value is None and isinstance(row, dict) and row:
-                value = next(iter(row.values()), None)
-            if isinstance(value, str) and value and not value.startswith("#"):
-                columns.add(value)
-        return columns or None
+            if not isinstance(row, dict):
+                continue
+            value = row.get("tableName", row.get("table_name", row.get("name")))
+            if value is None and len(row) > 1:
+                value = list(row.values())[1]  # (namespace, tableName, isTemporary)
+            if isinstance(value, str):
+                listed.add(value)
+        return name not in listed
 
     # -- reconcile -------------------------------------------------------
 
@@ -4600,6 +4676,17 @@ class ClearinghouseCapability:
 # --------------------------------------------------------------------------
 # Module-level pure helpers
 # --------------------------------------------------------------------------
+
+
+_TABLE_NOT_FOUND = re.compile(
+    r"TABLE_OR_VIEW_NOT_FOUND|NoSuchTableException|table or view not found|table not found",
+    re.IGNORECASE,
+)
+
+
+def _is_table_not_found(exc: BaseException) -> bool:
+    """True if ``exc`` is Spark's table-not-found class (positive absence)."""
+    return bool(_TABLE_NOT_FOUND.search(f"{type(exc).__name__} {exc}"))
 
 
 def _quote_fqn(fqn: str, engine: str = "spark") -> str:

@@ -1,0 +1,377 @@
+{
+  "rows": {
+    "genslm_esmc_300m": {
+      "repo": "genslm-test/genslm-esmc-300M-contrastive-2026-10-step-200000",
+      "revision": "1c0b373934bf0a406e32400303dc675adca5dc0c",
+      "smoke": {
+        "revision": "1c0b373934bf0a406e32400303dc675adca5dc0c",
+        "hidden_state_count": 30,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ],
+          "codon": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 960,
+        "status": "pass",
+        "files": {
+          "added_tokens.json": 835,
+          "config.json": 519,
+          "configuration.py": 3166,
+          "model.safetensors": 1348501680,
+          "modeling.py": 65877,
+          "special_tokens_map.json": 695,
+          "tokenizer_config.json": 11753,
+          "vocab.txt": 93
+        }
+      },
+      "code_sha256": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      }
+    },
+    "genslm_esmc_600m": {
+      "repo": "genslm-test/genslm-esmc-600M-contrastive-2026-10-step-200000",
+      "revision": "afd467a3b4561d03dfb57cf53391a5b1feb17ceb",
+      "smoke": {
+        "revision": "afd467a3b4561d03dfb57cf53391a5b1feb17ceb",
+        "hidden_state_count": 36,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ],
+          "codon": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 1152,
+        "status": "pass",
+        "files": {
+          "added_tokens.json": 835,
+          "config.json": 520,
+          "configuration.py": 3166,
+          "model.safetensors": 2323723504,
+          "modeling.py": 65877,
+          "special_tokens_map.json": 695,
+          "tokenizer_config.json": 11753,
+          "vocab.txt": 93
+        }
+      },
+      "code_sha256": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      }
+    },
+    "genslm_esmc_6b": {
+      "repo": "genslm-test/genslm-esmc-6B-contrastive-2026-10-step-200000",
+      "revision": "21cc210c4f0ea57ae35a1a954fd8f50ee74bc636",
+      "smoke": {
+        "revision": "21cc210c4f0ea57ae35a1a954fd8f50ee74bc636",
+        "hidden_state_count": 80,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ],
+          "codon": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 2560,
+        "status": "pass",
+        "files": {
+          "added_tokens.json": 835,
+          "config.json": 520,
+          "configuration.py": 3166,
+          "model-00001-of-00006.safetensors": 4864767504,
+          "model-00002-of-00006.safetensors": 4971211832,
+          "model-00003-of-00006.safetensors": 4863753496,
+          "model-00004-of-00006.safetensors": 4971211832,
+          "model-00005-of-00006.safetensors": 4863753496,
+          "model-00006-of-00006.safetensors": 986984432,
+          "model.safetensors.index.json": 79179,
+          "modeling.py": 65877,
+          "special_tokens_map.json": 695,
+          "tokenizer_config.json": 11753,
+          "vocab.txt": 93
+        }
+      },
+      "code_sha256": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      }
+    },
+    "esmc_300m": {
+      "repo": "biohub/ESMC-300M",
+      "revision": "96a2d8d61654ac0c08881be44da6c867686449b9",
+      "smoke": {
+        "revision": "96a2d8d61654ac0c08881be44da6c867686449b9",
+        "hidden_state_count": 31,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 960,
+        "status": "pass",
+        "files": {
+          "config.json": 1113,
+          "model.safetensors": 1332032536,
+          "modeling_esmc_remote.py": 5146,
+          "special_tokens_map.json": 171,
+          "tokenizer.json": 2879,
+          "tokenizer_config.json": 327
+        }
+      }
+    },
+    "esmc_600m": {
+      "repo": "biohub/ESMC-600M",
+      "revision": "5e366569e675ad5ae3512f66bf0b53ffe80ee83e",
+      "smoke": {
+        "revision": "5e366569e675ad5ae3512f66bf0b53ffe80ee83e",
+        "hidden_state_count": 37,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 1152,
+        "status": "pass",
+        "files": {
+          "config.json": 1114,
+          "model.safetensors": 2300201352,
+          "modeling_esmc_remote.py": 5146,
+          "special_tokens_map.json": 171,
+          "tokenizer.json": 2879,
+          "tokenizer_config.json": 327
+        }
+      }
+    },
+    "esmc_6b": {
+      "repo": "biohub/ESMC-6B",
+      "revision": "94605596759c3216963f6b7e5ff7adc1994c95f0",
+      "smoke": {
+        "revision": "94605596759c3216963f6b7e5ff7adc1994c95f0",
+        "hidden_state_count": 81,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 2560,
+        "status": "pass",
+        "files": {
+          "config.json": 1114,
+          "model-00001-of-00006.safetensors": 4935170376,
+          "model-00002-of-00006.safetensors": 4979100240,
+          "model-00003-of-00006.safetensors": 4997470904,
+          "model-00004-of-00006.safetensors": 4934515048,
+          "model-00005-of-00006.safetensors": 4979100240,
+          "model-00006-of-00006.safetensors": 582782360,
+          "model.safetensors.index.json": 85702,
+          "modeling_esmc_remote.py": 5146,
+          "special_tokens_map.json": 171,
+          "tokenizer.json": 2879,
+          "tokenizer_config.json": 327
+        }
+      }
+    },
+    "esm2_8m": {
+      "repo": "facebook/esm2_t6_8M_UR50D",
+      "revision": "c731040fcd8d73dceaa04b0a8e6329b345b0f5df",
+      "smoke": {
+        "revision": "c731040fcd8d73dceaa04b0a8e6329b345b0f5df",
+        "hidden_state_count": 7,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 320,
+        "status": "pass",
+        "files": {
+          "config.json": 775,
+          "model.safetensors": 31384292,
+          "special_tokens_map.json": 125,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "esm2_35m": {
+      "repo": "facebook/esm2_t12_35M_UR50D",
+      "revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+      "smoke": {
+        "revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+        "hidden_state_count": 13,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 480,
+        "status": "pass",
+        "files": {
+          "config.json": 778,
+          "model.safetensors": 136008798,
+          "special_tokens_map.json": 125,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "esm2_150m": {
+      "repo": "facebook/esm2_t30_150M_UR50D",
+      "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+      "smoke": {
+        "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+        "hidden_state_count": 31,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 640,
+        "status": "pass",
+        "files": {
+          "config.json": 779,
+          "model.safetensors": 595257706,
+          "special_tokens_map.json": 125,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "esm2_650m": {
+      "repo": "facebook/esm2_t33_650M_UR50D",
+      "revision": "08e4846e537177426273712802403f7ba8261b6c",
+      "smoke": {
+        "revision": "08e4846e537177426273712802403f7ba8261b6c",
+        "hidden_state_count": 34,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 1280,
+        "status": "pass",
+        "files": {
+          "config.json": 724,
+          "model.safetensors": 2609506392,
+          "special_tokens_map.json": 125,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "esm2_3b": {
+      "repo": "facebook/esm2_t36_3B_UR50D",
+      "revision": "476b639933c8baad5ad09a60ac1a87f987b656fc",
+      "smoke": {
+        "revision": "476b639933c8baad5ad09a60ac1a87f987b656fc",
+        "hidden_state_count": 37,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 2560,
+        "status": "pass",
+        "files": {
+          "config.json": 779,
+          "pytorch_model-00001-of-00002.bin": 9976735419,
+          "pytorch_model-00002-of-00002.bin": 1390347055,
+          "pytorch_model.bin.index.json": 55493,
+          "special_tokens_map.json": 125,
+          "tf_model.h5.index.json": 68328,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "esm2_15b": {
+      "repo": "facebook/esm2_t48_15B_UR50D",
+      "revision": "5fbca39631164edc1d402a5aa369f982f72ee282",
+      "smoke": {
+        "revision": "5fbca39631164edc1d402a5aa369f982f72ee282",
+        "hidden_state_count": 49,
+        "specials": {
+          "protein": [
+            "<cls>",
+            "<eos>"
+          ]
+        },
+        "width": 5120,
+        "status": "pass",
+        "files": {
+          "config.json": 725,
+          "pytorch_model-00001-of-00007.bin": 9670709951,
+          "pytorch_model-00002-of-00007.bin": 9648992689,
+          "pytorch_model-00003-of-00007.bin": 9963585505,
+          "pytorch_model-00004-of-00007.bin": 9963626223,
+          "pytorch_model-00005-of-00007.bin": 9963626845,
+          "pytorch_model-00006-of-00007.bin": 9963626993,
+          "pytorch_model-00007-of-00007.bin": 1364209044,
+          "pytorch_model.bin.index.json": 73709,
+          "special_tokens_map.json": 125,
+          "tokenizer_config.json": 95,
+          "vocab.txt": 93
+        }
+      }
+    },
+    "prott5": {
+      "repo": "Rostlab/prot_t5_xl_half_uniref50-enc",
+      "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+      "smoke": {
+        "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+        "hidden_state_count": 25,
+        "specials": {
+          "protein": [
+            "</s>"
+          ]
+        },
+        "width": 1024,
+        "status": "pass",
+        "files": {
+          "config.json": 656,
+          "pytorch_model.bin": 2416373051,
+          "special_tokens_map.json": 1787,
+          "spiece.model": 237990,
+          "tokenizer_config.json": 25
+        }
+      }
+    }
+  },
+  "horizyn1": {
+    "artifact": "artifacts/horizyn-1/horizyn_v1_0_inf.ckpt",
+    "sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+    "md5": "cf6775b775287462099ae0681485a6bc",
+    "bytes": 201402066,
+    "matches_source": true
+  },
+  "prott5_identity_attestation": {
+    "attested": true,
+    "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf"
+  },
+  "horizyn1_smoke": {
+    "sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+    "status": "pass",
+    "width": 512
+  },
+  "genslm_6b_peak_bytes": 32613073920
+}

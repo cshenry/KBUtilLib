@@ -1,0 +1,236 @@
+{
+  "$defs": {
+    "_Model": {
+      "properties": {
+        "checkpoint": {
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "compute_dtype": {
+          "title": "Compute Dtype",
+          "type": "string"
+        },
+        "distribution": {
+          "title": "Distribution",
+          "type": "string"
+        },
+        "embedding_dim": {
+          "minimum": 1,
+          "title": "Embedding Dim",
+          "type": "integer"
+        },
+        "family": {
+          "title": "Family",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Key",
+          "type": "string"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layer"
+        },
+        "layer_block": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Layer Block"
+        },
+        "layer_selector": {
+          "title": "Layer Selector",
+          "type": "string"
+        },
+        "model_input": {
+          "enum": [
+            "protein",
+            "codons",
+            "translated_protein"
+          ],
+          "title": "Model Input",
+          "type": "string"
+        },
+        "n_embedded": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N Embedded"
+        },
+        "n_skipped": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N Skipped"
+        },
+        "n_truncated": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N Truncated"
+        },
+        "pooling": {
+          "title": "Pooling",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        },
+        "skipped": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Skipped",
+          "type": "object"
+        },
+        "translation_table": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Translation Table"
+        },
+        "truncated": {
+          "additionalProperties": {
+            "$ref": "#/$defs/_Truncation"
+          },
+          "title": "Truncated",
+          "type": "object"
+        }
+      },
+      "required": [
+        "key",
+        "checkpoint",
+        "revision",
+        "distribution",
+        "family",
+        "layer",
+        "layer_block",
+        "layer_selector",
+        "pooling",
+        "embedding_dim",
+        "compute_dtype",
+        "model_input",
+        "translation_table",
+        "skipped",
+        "truncated"
+      ],
+      "title": "_Model",
+      "type": "object"
+    },
+    "_Truncation": {
+      "additionalProperties": false,
+      "description": "The reader also requires used < original.",
+      "properties": {
+        "original": {
+          "minimum": 1,
+          "title": "Original",
+          "type": "integer"
+        },
+        "used": {
+          "minimum": 1,
+          "title": "Used",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "original",
+        "used"
+      ],
+      "title": "_Truncation",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Manifest fields and types. The reader checks the cross-file invariants.",
+  "properties": {
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "modality": {
+      "enum": [
+        "protein",
+        "dna"
+      ],
+      "title": "Modality",
+      "type": "string"
+    },
+    "models": {
+      "additionalProperties": {
+        "$ref": "#/$defs/_Model"
+      },
+      "description": "Each inner key equals its map key. Skipped and truncated ids occur in ids.txt.",
+      "minProperties": 1,
+      "propertyNames": {
+        "not": {
+          "pattern": "[^a-z0-9_]"
+        },
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "title": "Models",
+      "type": "object"
+    },
+    "n_sequences": {
+      "description": "Equals the number of ids.txt lines and rows of each matrix.",
+      "minimum": 1,
+      "title": "N Sequences",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "created_at",
+    "modality",
+    "models",
+    "n_sequences"
+  ],
+  "title": "EmbeddingSetManifest",
+  "type": "object"
+}

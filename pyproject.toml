@@ -26,6 +26,8 @@ dependencies = [
 "tomli-w >=1.0",
 "tomli >=2.0 ; python_version < '3.11'",
 "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
 
 ]
 
@@ -109,6 +111,8 @@ api = [
 # gracefully instead of crashing when httpx is absent.
 ai = [
   "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
 ]
 # Store layer for the LLM council (domains/ai/council/store/*). SQLAlchemy
 # Core 2.x -- not the ORM -- is the only query layer the store uses, and it is
@@ -162,32 +166,10 @@ apidocs = [
   "mkdocs-material >=9.5",
   "mkdocstrings[python] >=0.24",
 ]
-# Heavy, GPU-oriented dependencies of ProtT5Utils (domains.ai.prott5_utils),
-# kept optional so `import kbutillib` and a core install never require torch.
-# prott5_utils imports torch/transformers lazily inside _load() and raises a
-# clean ImportError with an install hint when they are absent; this extra is the
-# supported way to satisfy that hint.
-#
-# sentencepiece is listed explicitly because ProtT5's T5Tokenizer requires it;
-# without it the failure surfaces as a confusing tokenizer error rather than a
-# clean ImportError, so it must be pulled in alongside torch/transformers.
-#
-# All three are intentionally UNPINNED (no lower bound). The sibling extras
-# carry floors (mcp >=1.27,<2; fastapi >=0.110; httpx[socks] >=0.28) because
-# those versions are exercised in CI; this extra is NEVER installed in CI, so
-# any floor written here would be invented rather than tested. torch also has a
-# version/build matrix (CUDA vs CPU, platform wheels) that a single floor cannot
-# express correctly. An unpinned extra installs the current release and fails
-# visibly if incompatible; an invented floor fails obscurely and constrains
-# users for years.
-#
-# CPU-only note: `pip install kbutillib[prott5]` pulls a CUDA-enabled torch on
-# Linux (several GB, pointless on a CPU-only box). CPU-only users should install
-# torch first from the PyTorch CPU index --
-#   pip install torch --index-url https://download.pytorch.org/whl/cpu
-# -- and then install the extra, which will find the torch requirement already
-# satisfied.
-prott5 = ["torch", "transformers", "sentencepiece"]
+# Heavy model runtime packages remain optional and unpinned here. The registry
+# declares constraints for each runtime. Keep prott5 as an alias of embeddings.
+embeddings = ["torch", "transformers", "sentencepiece", "huggingface_hub", "safetensors"]
+prott5 = ["torch", "transformers", "sentencepiece", "huggingface_hub", "safetensors"]
 # Community modeling stack (domains.modeling.ms_community_utils). The community
 # analysis + Escher-map rendering surface depends on the GitHub-only MSCommunity
 # and editEscher packages, which are resolved through dependencies.yaml rather
@@ -271,6 +253,8 @@ all = [
   "fastapi >=0.110",
   "uvicorn[standard] >=0.29",
   "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
   "mkdocs-material >=9.5",
   "mkdocstrings[python] >=0.24",
 ]
@@ -340,6 +324,7 @@ where = ["src"]
 # `pip install` (not just an editable install) still ships each bundle.json +
 # skill.md alongside the kbutillib package.
 kbutillib = [
+    "domains/ai/embeddings/*.json",
     "kind_app/*.json", "kind_app/*.md",
     "kind_app/verab/*.json", "kind_app/verab/*.md",
     "kind_app_wake/*.json", "kind_app_wake/*.md",

@@ -1,0 +1,3 @@
+# Keep the KBDL byte contract, including intentionally malformed ids.txt files.
+embedding_set_v1/** -text
+embedding_set_v1/**/ids.txt -diff

@@ -100,3 +100,13 @@ agent-io/verdict.json
 # tests/modeling/test_ms_fitness_utils.py (atp_safe=True) leaves one in the repo
 # root. A library artifact, not ours to suppress at the source.
 *-Testing-Infeasible.lp
+agent-io/**/*.safetensors
+agent-io/**/*.bin
+agent-io/**/*.pt
+agent-io/**/*.ckpt
+agent-io/**/*.pth
+tests/fixtures/**/*.safetensors
+tests/fixtures/**/*.bin
+tests/fixtures/**/*.pt
+tests/fixtures/**/*.ckpt
+tests/fixtures/**/*.pth

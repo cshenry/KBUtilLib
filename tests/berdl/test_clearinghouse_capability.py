@@ -37,6 +37,7 @@ from pathlib import Path
 
 import pytest
 
+from .fake_spark import FakeSpark
 from kbutillib.domains.identity import (
     DEFAULT_PARAMETER_SET_HASH,
     ParameterSetError,
@@ -699,6 +700,10 @@ class _FakeWriteCapability:
         self._fail_tables = set(fail_tables)
         self.load_calls: list[dict] = []
         self.queries: list[str] = []
+        self.spark = FakeSpark()
+
+    def spark_session(self):
+        return self.spark
 
     def locus(self):
         return self._locus

@@ -26,6 +26,7 @@ from kbutillib.domains.kbase.berdl.capability import BerdlLoadRefusedError
 from kbutillib.domains.kbase.berdl.clearinghouse_capability import ClearinghouseCapability
 
 from . import delivery_fixture as fx
+from .fake_spark import FakeSpark
 
 FIXTURE = Path(__file__).parent / "fixtures" / "delivery_v1"
 SKANI = Path(__file__).parent / "fixtures" / "skani_distances_live.json"
@@ -40,9 +41,11 @@ def _isolated(tmp_path, monkeypatch):
 
 
 class StrictLake:
-    spark_session = None
+    def spark_session(self):
+        return self._spark
 
     def __init__(self, rows=None, fail=None, locus="in_pod"):
+        self._spark = FakeSpark()
         self.rows = {t: [dict(r) for r in rs] for t, rs in (rows or {}).items()}
         self.load_calls = []
         self.fail = fail  # (table, rows_that_land_first) -> raise on that load

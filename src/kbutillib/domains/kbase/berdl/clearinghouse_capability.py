@@ -147,6 +147,7 @@ __all__ = [
     "ClearinghouseCapability",
     "ClearinghouseWriteTargetMismatchError",
     "ClearinghouseLoadPostflightError",
+    "ClearinghouseIngestFailedError",
     "ClearinghouseLedgerAmbiguousError",
     "ClearinghousePartialWriteError",
     "ClearinghouseReconcileMismatchError",
@@ -325,6 +326,22 @@ class ClearinghouseLoadPostflightError(RuntimeError):
     """
 
 
+class ClearinghouseIngestFailedError(RuntimeError):
+    """The wrapped ``ingest`` reported failure, or reported no table written.
+
+    lw-15 F1: ``BerdlCapability.load()`` RETURNS (does not raise) whatever
+    ``data_lakehouse_ingest.ingest`` returned, as ``{'ingest_result': <ingest
+    result>, 'tables': <per-table PREFLIGHT reports>}`` (capability.py,
+    ``load()``'s final ``return``). A payload the ingest rejects (a list where
+    it wants a Spark DataFrame) came back as ``ingest_result = {'success':
+    False, 'tables': [...empty...]}`` while the outer ``tables`` -- built
+    BEFORE the ingest ran -- still named every table, so a check on the outer
+    list alone passed a load that wrote nothing. A load whose ingest did not
+    report success is a failed load, and unlike
+    :class:`ClearinghouseLoadPostflightError` the rows did NOT land.
+    """
+
+
 class AliasAmbiguousError(RuntimeError):
     """One ``(alias_source, alias_id)`` maps to more than one live entity.
 
@@ -430,6 +447,97 @@ class ClearinghousePartialWriteError(RuntimeError):
     to the same canonical text, and a retry looks the already-written hashes
     up and skips them. The original failure is chained as ``__cause__``.
     """
+
+
+_TIMESTAMP_TYPE_NAMES = frozenset({"timestamp", "timestamp_ntz", "timestamptype", "timestampntztype"})
+
+
+def _is_timestamp_type(data_type: Any) -> bool:
+    """True for a Spark TIMESTAMP / TIMESTAMP_NTZ type, without importing pyspark.
+
+    pyspark is a pod-only dependency, so the type is recognised by the name it
+    reports: ``DataType.typeName()`` is ``'timestamp'`` / ``'timestamp_ntz'``
+    on real pyspark; the class name is the fallback for a stand-in.
+    """
+    name_of = getattr(data_type, "typeName", None)
+    if callable(name_of):
+        try:
+            if str(name_of()).lower() in _TIMESTAMP_TYPE_NAMES:
+                return True
+        except TypeError:  # pragma: no cover - unbound typeName on a class
+            pass
+    return type(data_type).__name__.lower() in _TIMESTAMP_TYPE_NAMES
+
+
+def _coerce_timestamp(value: Any) -> Any:
+    """ISO text -> ``datetime``; a ``datetime`` or ``None`` passes unchanged."""
+    if value is None or isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return value
+
+
+def rows_to_spark_dataframe(spark: Any, fqn: str, rows: Any) -> Any:
+    """Build a Spark DataFrame from ``rows`` using ``fqn``'s OWN declared schema.
+
+    lw-15 F1. ``data_lakehouse_ingest`` accepts only ``dict[str,
+    pyspark.sql.DataFrame]`` and answers anything else with ``success=False``,
+    so a list of dicts must be converted before ``load()``. The schema is read
+    from the table being written (``spark.table(fqn).schema``), NEVER inferred:
+    inference turns an all-NULL column into ``void``, which an append refuses.
+
+    * Already a DataFrame (anything with a ``schema`` attribute) -> returned
+      unchanged.
+    * Column order comes from the schema. A schema column absent from a row is
+      ``None``. A row key NOT in the schema raises ``ValueError`` naming the
+      key, the row index and the table -- it is never dropped silently.
+    * A TIMESTAMP column given an ISO string (the F2 shape) is parsed to a
+      ``datetime``, so a caller cannot re-introduce pyspark's
+      ``assert isinstance(value, datetime)``.
+
+    All Spark interaction goes through ``spark``; pyspark is never imported.
+
+    Raises:
+        ValueError: An unknown row key, or a non-mapping row.
+        RuntimeError: ``rows`` is a list and there is no session to convert it
+            with (a list can never reach the ingest; refusing beats a silent
+            no-op).
+    """
+    if hasattr(rows, "schema"):
+        return rows
+    if spark is None:
+        raise RuntimeError(
+            f"cannot convert the rows for {fqn!r} to a Spark DataFrame: the "
+            "wrapped capability exposes no Spark session. A list-of-dicts "
+            "payload is rejected by data_lakehouse_ingest, so nothing is "
+            "written."
+        )
+    schema = spark.table(fqn).schema
+    fields = list(schema.fields)
+    names = [f.name for f in fields]
+    known = set(names)
+    timestamp_columns = {f.name for f in fields if _is_timestamp_type(f.dataType)}
+    tuples = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, Mapping):
+            raise ValueError(
+                f"{fqn}: row {index} is a {type(row).__name__}, not a mapping"
+            )
+        unknown = [key for key in row if key not in known]
+        if unknown:
+            raise ValueError(
+                f"{fqn}: row {index} has key(s) {unknown!r} that are not "
+                f"columns of the table (columns: {names!r}). Refusing rather "
+                "than dropping them silently."
+            )
+        tuples.append(
+            tuple(
+                _coerce_timestamp(row.get(name)) if name in timestamp_columns else row.get(name)
+                for name in names
+            )
+        )
+    return spark.createDataFrame(tuples, schema=schema)
 
 
 class ClearinghouseCapability:
@@ -2020,8 +2128,112 @@ class ClearinghouseCapability:
             )
         return write_ns
 
+    def _dataframe_payload(self, table: str, payload: Any, *, write_ns: str) -> Any:
+        """Turn a list-of-dicts payload into a Spark DataFrame (lw-15 F1).
+
+        THE TARGET FQN IS ``f"{write_ns}.{table}"``, where ``write_ns`` is the
+        value :meth:`_assert_write_target` returned -- the namespace
+        ``BerdlCapability.load()`` itself derives its write target and
+        existence probe from (``_write_target_namespace(dataset, tenant)``, the
+        one function ``resolve_write_namespace`` returns). It is NOT
+        ``_FQN_PREFIX``: that constant is hard-wired at import and only the
+        READS use it, so under a redirected ``dataset`` it names a different
+        table than the one being written (see agent-io lw-11 ns_redirect).
+        Because :meth:`_load_rows` hands the same ``write_ns`` to this method
+        and to ``load()``, the schema read and the write cannot disagree.
+        """
+        spark = self._spark_session()
+        return rows_to_spark_dataframe(spark, f"{write_ns}.{table}", payload)
+
+    def _load_rows(
+        self,
+        table: str,
+        payload: Any,
+        *,
+        tenant: str,
+        dataset: str,
+        write_ns: str,
+        capability: Any = None,
+    ) -> dict[str, Any]:
+        """Convert ``payload``, ``load()`` it as an append, and VERIFY the ingest.
+
+        The one place every ``register_*`` verb writes through, so conversion,
+        namespace and the ingest-result check cannot be skipped by a verb.
+        Returns the checked ``load()`` result; raises
+        :class:`ClearinghouseIngestFailedError` /
+        :class:`ClearinghouseLoadPostflightError` rather than returning a
+        result for a write that did not happen.
+        """
+        capability = capability if capability is not None else self._get_capability()
+        frame = self._dataframe_payload(table, payload, write_ns=write_ns)
+        result = capability.load(
+            dataset=dataset,
+            tables=[{"name": table, "mode": "append"}],
+            tenant=tenant,
+            namespace=write_ns,
+            dataframes={table: frame},
+        )
+        return self._check_postflight(result, [table])
+
     @staticmethod
-    def _check_postflight(load_result: dict[str, Any]) -> dict[str, Any]:
+    def _check_ingest_result(
+        load_result: dict[str, Any], expected_tables: Sequence[str] = ()
+    ) -> None:
+        """Raise unless the ingest itself reports success for ``expected_tables``.
+
+        ``load_result['ingest_result']`` is what ``data_lakehouse_ingest.ingest``
+        returned (see :class:`ClearinghouseIngestFailedError`). Two checks, both
+        only when it is a mapping (a test double that returns a bare string such
+        as ``"ok"`` says nothing either way and is not judged):
+
+        * ``success`` present and falsy -> failure;
+        * a ``tables`` key present, and either empty, or its entries name
+          tables (a ``name``/``table``/``table_name`` string) and none of them
+          is an expected table -> "no table reported". An entry shape this
+          cannot read is not held against the ingest: only the measured
+          failure (``tables: []``) and an unambiguous naming mismatch refuse.
+        """
+        ingest = load_result.get("ingest_result") if isinstance(load_result, dict) else None
+        if not isinstance(ingest, dict):
+            return
+        if "success" in ingest and not ingest["success"]:
+            raise ClearinghouseIngestFailedError(
+                "ClearinghouseCapability: the ingest reported success=False "
+                f"(tables={ingest.get('tables')!r}, "
+                f"error={ingest.get('error') or ingest.get('errors') or ingest.get('phase')!r}). "
+                f"Nothing was written to {list(expected_tables)!r}; the verb "
+                "refuses to report these rows as written."
+            )
+        if expected_tables and "tables" in ingest:
+            reported = ingest["tables"] or []
+            if not reported:
+                raise ClearinghouseIngestFailedError(
+                    "ClearinghouseCapability: the ingest reported no table at "
+                    f"all (tables=[]), but was asked to write "
+                    f"{list(expected_tables)!r}. Nothing was written; the verb "
+                    "refuses to report these rows as written."
+                )
+            names: set[str] = set()
+            for entry in reported:
+                if isinstance(entry, str):
+                    names.add(entry.split(".")[-1].strip("`"))
+                elif isinstance(entry, dict):
+                    for key in ("name", "table", "table_name"):
+                        if isinstance(entry.get(key), str):
+                            names.add(entry[key].split(".")[-1].strip("`"))
+            if names:
+                missing = [t for t in expected_tables if t not in names]
+                if missing:
+                    raise ClearinghouseIngestFailedError(
+                        "ClearinghouseCapability: the ingest reported tables "
+                        f"{sorted(names)!r} but not {missing!r}, which it was "
+                        "asked to write. Treating those as unwritten."
+                    )
+
+    @staticmethod
+    def _check_postflight(
+        load_result: dict[str, Any], expected_tables: Sequence[str] = ()
+    ) -> dict[str, Any]:
         """Treat a null postflight row_count as a FAILED load (dev 1194).
 
         ``BerdlCapability.load()`` returns ``success=true`` with per-table
@@ -2033,15 +2245,23 @@ class ClearinghouseCapability:
         rows landed is a failed load, regardless of the transport's
         ``success`` flag.
 
+        FIRST, and before the row-count scan, it refuses a load whose INGEST
+        did not report success or reported none of ``expected_tables``
+        (:meth:`_check_ingest_result`; lw-15 F1) -- the outer per-table
+        reports are built before the ingest runs and say nothing about it.
+
         Returns:
             ``load_result`` unchanged when every table postflight is non-null.
 
         Raises:
+            ClearinghouseIngestFailedError: The ingest reported failure, or no
+                table for one of ``expected_tables``. Nothing was written.
             ClearinghouseLoadPostflightError: Any table reports a ``None``
                 ``row_count``. NOTE this may fire AFTER the rows actually
                 landed -- the correct direction to be wrong in (reconcile, do
                 not blindly re-run).
         """
+        ClearinghouseCapability._check_ingest_result(load_result, expected_tables)
         bad: list[str] = []
         for report in load_result.get("tables", []):
             if report.get("row_count") is None:
@@ -2166,14 +2386,14 @@ class ClearinghouseCapability:
             )
 
         try:
-            result = capability.load(
-                dataset=dataset,
-                tables=[{"name": name, "mode": "append"}],
+            result = self._load_rows(
+                name,
+                prepared,
                 tenant=tenant,
-                namespace=write_ns,
-                dataframes={name: prepared},
+                dataset=dataset,
+                write_ns=write_ns,
+                capability=capability,
             )
-            result = self._check_postflight(result)
         except Exception as exc:
             # Only a registry append that actually HAPPENED makes this call
             # partially committed. If every hash was already registered no
@@ -2322,14 +2542,9 @@ class ClearinghouseCapability:
                 "ingest_batch_id": batch_id,
             }
             rows.append({column: full.get(column) for column in columns})
-        load_result = self._get_capability().load(
-            dataset=dataset,
-            tables=[{"name": name, "mode": "append"}],
-            tenant=tenant,
-            namespace=write_ns,
-            dataframes={name: rows},
+        return self._load_rows(
+            name, rows, tenant=tenant, dataset=dataset, write_ns=write_ns
         )
-        return self._check_postflight(load_result)
 
     def _existing_alias_tuples(
         self, name: str, tuples: Sequence[tuple[str, str, str, str, str]]
@@ -2619,14 +2834,9 @@ class ClearinghouseCapability:
             }
             for m in new
         ]
-        load_result = self._get_capability().load(
-            dataset=dataset,
-            tables=[{"name": METHOD_TABLE, "mode": "append"}],
-            tenant=tenant,
-            namespace=write_ns,
-            dataframes={METHOD_TABLE: payload},
+        report["load_result"] = self._load_rows(
+            METHOD_TABLE, payload, tenant=tenant, dataset=dataset, write_ns=write_ns
         )
-        report["load_result"] = self._check_postflight(load_result)
         report["written"] = [m["method_name"] for m in new]
         return report
 
@@ -2753,14 +2963,9 @@ class ClearinghouseCapability:
             {c: {**r, "observed_at": observed_at, "ingest_batch_id": batch_id}.get(c) for c in columns}
             for r in fresh
         ]
-        load_result = self._get_capability().load(
-            dataset=dataset,
-            tables=[{"name": table, "mode": "append"}],
-            tenant=tenant,
-            namespace=write_ns,
-            dataframes={table: payload},
+        report["load_result"] = self._load_rows(
+            table, payload, tenant=tenant, dataset=dataset, write_ns=write_ns
         )
-        report["load_result"] = self._check_postflight(load_result)
         report["written"] = len(fresh)
         return report
 
@@ -2994,19 +3199,13 @@ class ClearinghouseCapability:
         if not new_rows:
             return report
         columns = parameter_set_column_names()
-        load_result = self._get_capability().load(
-            dataset=dataset,
-            tables=[{"name": PARAMETER_SET_TABLE, "mode": "append"}],
+        report["load_result"] = self._load_rows(
+            PARAMETER_SET_TABLE,
+            [{column: row.get(column) for column in columns} for row in new_rows],
             tenant=tenant,
-            namespace=write_ns,
-            dataframes={
-                PARAMETER_SET_TABLE: [
-                    {column: row.get(column) for column in columns}
-                    for row in new_rows
-                ]
-            },
+            dataset=dataset,
+            write_ns=write_ns,
         )
-        report["load_result"] = self._check_postflight(load_result)
         return report
 
     def ingest_shards(
@@ -3734,6 +3933,12 @@ class ClearinghouseCapability:
             }
         )
         try:
+            # lw-15 audit: ``survivors`` is already a Spark DataFrame whenever a
+            # session exists (``_fill_only_payload`` builds it with
+            # ``spark.createDataFrame``), which is the only case a real pod
+            # produces -- so it is NOT passed through ``_dataframe_payload``.
+            # The list-of-dicts form exists only for a collaborator with no
+            # session (a test seam); ``load()`` could never run against one.
             result = self._get_capability().load(
                 dataset=dataset,
                 tables=[{"name": table, "mode": "append"}],
@@ -3741,7 +3946,7 @@ class ClearinghouseCapability:
                 namespace=write_ns,
                 dataframes={table: survivors},
             )
-            result = self._check_postflight(result)
+            result = self._check_postflight(result, [table])
         except Exception as exc:
             ledger.append(
                 {
@@ -4048,8 +4253,8 @@ class ClearinghouseCapability:
             ``(payload, row_count)`` where ``payload`` is what goes to
             ``load(dataframes={table: payload})``: a cached Spark DataFrame
             when a session is available, otherwise the survivor rows as a
-            list of dicts -- the same DataFrame-mode payload shape
-            :meth:`_write_parameter_set_registry` already uses.
+            list of dicts (a no-session test seam only; a real ``load()``
+            rejects a list, see :func:`rows_to_spark_dataframe`).
         """
         key_columns = ci.key_columns_for_table(str(entry["table"]))
         existing = self._existing_keys(entry, write_ns=write_ns)

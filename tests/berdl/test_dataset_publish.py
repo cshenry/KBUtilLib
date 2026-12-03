@@ -1353,8 +1353,18 @@ pinned to the Iceberg snapshot id recorded in `MANIFEST.json` (`source.snapshot_
 - `released` (boolean). `true` means the genome is part of the released genome inventory.
   1,634,825 SPIRE metagenome bins that SPIRE itself did not release are kept in the table with `released = false`;
   they were flagged, not deleted, so nothing is lost. Count genomes with `released = true`.
-- `gtdb_release` (string). For a genome drawn from GTDB, the GTDB release it came from (`r220` or `r232`).
+- `source_catalog` (string). The collection the genome comes from.
+- `gtdb_release` (string). For a genome drawn from GTDB, the GTDB release it came from (`r214`, `r220` or `r232`).
   It is not set for genomes from other sources.
+- `model` (string). The method behind a genome's completeness and contamination values.
+  GTDB genomes from `r220` and `r232` carry CheckM2 values (`gtdb_metadata_checkm2`).
+  GTDB genomes from `r214` carry CheckM1 values (`gtdb_metadata_checkm1`), because GTDB published no CheckM2 values for that release.
+
+## Units and known gaps
+
+- `gc_content` is a fraction between 0 and 1, not a percent.
+- SPIRE genomes have no `gc_content`: the column is null for every SPIRE row.
+- `quality_score` can be negative for a heavily contaminated genome.
 
 ## Provenance and verification
 
@@ -1366,7 +1376,7 @@ EXPECTED_SKANI_DISTANCES_README = """DRAFT -- not approved for publication
 
 # genome_clearhouse.skani_distances
 
-skani average-nucleotide-identity results for the genomes in `genome_clearhouse.genome_quality`.
+skani average-nucleotide-identity results for the genomes in the KBase genome clearinghouse.
 This file set is a full snapshot of the lakehouse table `kbaseincubator.genome_clearhouse.skani_distances`,
 pinned to the Iceberg snapshot id recorded in `MANIFEST.json` (`source.snapshot_id`).
 
@@ -1378,7 +1388,12 @@ To get pairs, parse `distances`.
 
 ## Relationship to genome_quality
 
-Join on `genome_id`, which both tables carry. SPIRE bins with `released = false` in `genome_quality` may have no row here.
+Join on `genome_id`, which both tables carry. Not every genome appears in both tables:
+
+- SPIRE bins with `released = false` in `genome_quality` may have no row here.
+- 17 released BV-BRC genomes have no row here, because BV-BRC holds no sequence for them.
+- 2 released ANME_genesis genomes have no row here.
+- Genomes from the GeorgeWells, MUCC and Salterns collections have rows here but no row in `genome_quality`.
 
 ## Provenance and verification
 

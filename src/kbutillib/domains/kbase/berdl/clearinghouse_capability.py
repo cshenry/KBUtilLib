@@ -2285,6 +2285,7 @@ class ClearinghouseCapability:
         kind: str,
         tenant: str = TENANT,
         dataset: str = NAMESPACE,
+        fill_only: bool = False,
     ) -> dict[str, Any]:
         """Append ``rows`` to ``<type>_<kind>`` through ``BerdlCapability.load()``.
 
@@ -2332,6 +2333,18 @@ class ClearinghouseCapability:
         :class:`ClearinghousePartialWriteError`, which says so and says the
         call is safe to retry.
 
+        FILL-ONLY (lw-15 F4). By default this is a PLAIN APPEND: calling it
+        twice with the same entity/content rows writes them twice. With
+        ``fill_only=True`` (``kind`` ``"entity"`` or ``"content"`` only) rows
+        whose ``entity_hash`` the table already holds are dropped first, using
+        the same :meth:`_held_values` filter ``load_kbdl_genomes`` applies, and
+        the result gains ``'written'`` / ``'already_present'`` row counts. When
+        nothing is left to write no ``load()`` is made at all. W1 callers
+        (``clearinghouse_ontology_wave``) should pass it so a re-run is free.
+        It is a keyword, off by default, so existing callers are unchanged.
+        Within-batch duplicates are NOT collapsed (the filter reads the lake,
+        as the genome loader's does).
+
         Args:
             entity_type: One of :data:`ENTITY_TYPES`.
             rows: The DataFrame-mode rows for this one table. For
@@ -2341,6 +2354,7 @@ class ClearinghouseCapability:
                 (default :data:`TENANT`).
             dataset: The ``load()`` dataset / namespace (default
                 :data:`NAMESPACE`).
+            fill_only: Skip rows already held (entity/content only).
 
         Returns:
             The wrapped ``load()`` result for the ROWS (postflight-verified).
@@ -2364,6 +2378,11 @@ class ClearinghouseCapability:
         """
         self._require_in_pod("register")
         name = table_name(entity_type, kind)  # Rule 2: raises on bad type/kind
+        if fill_only and kind not in ("entity", "content"):
+            raise ValueError(
+                f"register(fill_only=True) applies to kind 'entity' or "
+                f"'content' (keyed by entity_hash), not {kind!r}"
+            )
 
         # Validate EVERY row before anything is written. This runs before the
         # dev 1206 assertion too: both refuse with nothing written, and the
@@ -2375,6 +2394,21 @@ class ClearinghouseCapability:
 
         write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
         capability = self._get_capability()
+
+        if fill_only:
+            wanted = [str(row.get("entity_hash")) for row in prepared]
+            held = self._held_values(name, "entity_hash", wanted) if wanted else set()
+            fresh = [row for row in prepared if str(row.get("entity_hash")) not in held]
+            already = len(prepared) - len(fresh)
+            if not fresh:
+                return {
+                    "ingest_result": None,
+                    "tables": [],
+                    "load_called": False,
+                    "written": 0,
+                    "already_present": already,
+                }
+            prepared = fresh
 
         registry_report: dict[str, Any] | None = None
         if registry_rows:
@@ -2412,6 +2446,10 @@ class ClearinghouseCapability:
                 "looks the written hashes up and skips them."
             ) from exc
 
+        if fill_only:
+            result = dict(result)
+            result["written"] = len(prepared)
+            result["already_present"] = already
         if kind == "result":
             result = dict(result)
             result["parameter_set_registry"] = registry_report or {

@@ -3,8 +3,12 @@
 Reads the CDM ontology store (``kbase.ontology_source.statements``, a triple
 store) at ONE pinned Iceberg snapshot, plus a pinned KEGG KO list and a pinned
 NCBI COG definitions file, and PRODUCES ROWS. It writes NOTHING to the lake: a
-caller hands the rows to ``register('ontology_term', ...)``,
-``register('function', ...)``, ``register_methods`` and ``register_links``.
+caller hands the rows to ``register('ontology_term', ..., fill_only=True)``,
+``register('function', ..., fill_only=True)``, ``register_methods`` and
+``register_links``. PASS ``fill_only=True`` to the two ``register`` calls
+(lw-15 F4): ``register()`` is a plain append by default, so without it a second
+run of W1 duplicates every entity and content row. ``register_methods`` and
+``register_links`` are fill-only already.
 (:func:`write_term_function_map` writes one local TSV, the persisted
 term -> function-text map; that is a run artifact, not a lake write.)
 

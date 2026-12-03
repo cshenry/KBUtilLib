@@ -799,3 +799,92 @@ def test_load_kbdl_genomes_is_exported_from_the_package():
 
     assert berdl.load_kbdl_genomes is gl.load_kbdl_genomes
     assert "load_kbdl_genomes" in berdl.__all__ and "KBDL_ANNOTATOR_METHODS" in berdl.__all__
+
+
+# ---------------------------------------------------------------------------
+# lw-14 F8: the KBDL dict-form location, and an all-malformed genome is a failure
+# ---------------------------------------------------------------------------
+
+
+def _dict_form(gen):
+    """The same genome with each location element as the KBDL CanonicalGenome dict."""
+    gen = copy.deepcopy(gen)
+    for feature in gen["features"]:
+        feature["location"] = [
+            {"contig_id": c, "start": s, "strand": st, "length": ln} for c, s, st, ln in feature["location"]
+        ]
+    return gen
+
+
+def _row_sets(rows):
+    def canon(items):
+        return sorted(json.dumps(i, sort_keys=True, default=str) for i in items)
+
+    return {
+        "entity": {t: canon(v) for t, v in rows.entity_rows.items()},
+        "content": {t: canon(v) for t, v in rows.content_rows.items()},
+        "alias": canon(rows.alias_rows),
+        "links": {t: canon(v) for t, v in rows.links.items()},
+    }
+
+
+def test_a_dict_form_genome_loads_the_same_rows_as_the_list_form():
+    listed = genome()
+    dicted = _dict_form(listed)
+    assert isinstance(dicted["features"][0]["location"][0], dict)
+    before = copy.deepcopy(dicted)
+    assert _row_sets(build(gen=dicted)) == _row_sets(build(gen=listed))
+    assert dicted == before, "the caller's object must not be mutated"
+    assert build(gen=dicted).report.skips.get("malformed_location", 0) == 0
+
+
+@pytest.mark.parametrize("drop", ["contig_id", "start", "strand", "length"])
+def test_a_dict_location_missing_a_key_is_malformed_location(drop):
+    gen = _dict_form(genome())
+    del gen["features"][1]["location"][0][drop]
+    rows = build(gen=gen)
+    assert rows.report.skips["malformed_location"] == 1
+    assert rows.report.skipped_features["malformed_location"] == ["82eef07a1eadf57a_4"]
+    assert rows.report.genes_loaded == 2
+
+
+def test_a_dict_location_with_an_extra_key_or_wrong_type_is_malformed_location():
+    gen = _dict_form(genome())
+    gen["features"][0]["location"][0]["extra"] = 1
+    gen["features"][1]["location"][0]["start"] = "12"
+    assert build(gen=gen).report.skips["malformed_location"] == 2
+
+
+def test_an_all_malformed_genome_is_failed_and_writes_nothing():
+    gen = _dict_form(genome())
+    for feature in gen["features"]:
+        del feature["location"][0]["strand"]
+    with pytest.raises(gl.GenomeObjectError, match="none of the 3 features"):
+        build(gen=gen)
+    lake = _MiniLake()
+    cap = ClearinghouseCapability(capability=lake)
+    report = gl.load_kbdl_genomes(
+        [OBJECT_ID],
+        external_ids=EXTERNAL,
+        term_function_map=FIX / "term_function_map.tsv",
+        genome_objects={OBJECT_ID: gen},
+        archive_dirs=[],
+        capability=cap,
+    )
+    assert report.genomes == []
+    assert "malformed_location" in report.failed[OBJECT_ID] and "3" in report.failed[OBJECT_ID]
+    assert lake.load_calls == [] and not any(lake.rows.values())
+
+
+def test_a_mixed_genome_is_ok_with_the_right_skip_count():
+    gen = _dict_form(genome())
+    del gen["features"][2]["location"][0]["length"]
+    rows = build(gen=gen)
+    assert rows.report.skips["malformed_location"] == 1
+    assert rows.report.genes_loaded == 2
+
+
+def test_a_genome_with_zero_features_is_not_failed_by_the_all_dropped_rule():
+    gen = genome()
+    gen["features"] = []
+    assert build(gen=gen).report.features == 0

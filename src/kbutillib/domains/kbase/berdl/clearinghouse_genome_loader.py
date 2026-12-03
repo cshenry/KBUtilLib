@@ -508,6 +508,34 @@ def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+_STRUCTURAL_SKIPS = (
+    "feature_not_an_object",
+    "feature_without_id",
+    "feature_without_location",
+    "malformed_location",
+    "unknown_contig",
+    "multi_location_feature",
+)
+
+_LOCATION_KEYS = frozenset({"contig_id", "start", "strand", "length"})
+
+
+def _location_as_list(loc: Any) -> Any:
+    """One location element as the Workspace 4-list ``[contig_id, start, strand, length]``.
+
+    Accepts the list form unchanged and the KBDL CanonicalGenome dict form
+    ``{"contig_id", "start", "strand", "length"}``. A dict must carry exactly
+    those four keys: a missing or extra key is returned as ``None`` (so the
+    caller counts ``malformed_location``) rather than guessed at. Returns a
+    new list; the caller's object is never mutated.
+    """
+    if isinstance(loc, Mapping):
+        if set(loc) != _LOCATION_KEYS:
+            return None
+        return [loc["contig_id"], loc["start"], loc["strand"], loc["length"]]
+    return loc
+
+
 def _parse_object(genome: Any) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
     if not isinstance(genome, Mapping):
         raise GenomeObjectError("a genome object is a JSON object")
@@ -613,7 +641,7 @@ def build_genome_rows(
             report.skips["multi_location_feature"] += 1
             report.skipped_features.setdefault("multi_location_feature", []).append(fid)
             continue
-        loc = locations[0]
+        loc = _location_as_list(locations[0])
         if not (isinstance(loc, list) and len(loc) == 4 and isinstance(loc[0], str) and _is_int(loc[1]) and _is_int(loc[3])):
             report.skips["malformed_location"] += 1
             report.skipped_features.setdefault("malformed_location", []).append(fid)
@@ -634,6 +662,15 @@ def build_genome_rows(
             report.skipped_features.setdefault("malformed_location", []).append(fid)
             continue
         single.append((contig_index[contig_id], begin, end, fid, {"feature": feature, "strand": strand}))
+    if features and not single:
+        # Every feature was dropped for a structural reason (no feature reaches
+        # ``single`` otherwise). That is a wrong-shaped object, not a genome with
+        # nothing to load, so it must not read as a success (lw-14 F8).
+        structural = {k: v for k, v in report.skips.items() if k in _STRUCTURAL_SKIPS}
+        raise GenomeObjectError(
+            f"none of the {len(features)} features could be parsed ({json.dumps(structural, sort_keys=True)}); "
+            "nothing was written for this genome"
+        )
     ordinals: dict[str, tuple[int, int]] = {}
     counters: Counter = Counter()
     for cidx, begin, end, fid, _parsed in sorted(single, key=lambda t: (t[0], t[1], t[2], t[3])):

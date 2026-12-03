@@ -675,7 +675,7 @@ def test_resume_after_an_interrupted_shard_leaves_no_duplicates(tmp_path, ko_map
     assert after_resume == _lake_counts(lake2)
     assert after_resume["protein_x_function"] == 10  # bakta 3 + rast2 3 + kofam 2 + cdm-rast 2
     for table, rows in lake.rows.items():
-        keys = [json.dumps(r, sort_keys=True) for r in rows if "observed_at" in r]
+        keys = [json.dumps(r, sort_keys=True, default=str) for r in rows if "observed_at" in r]
         stripped = [json.dumps({k: v for k, v in r.items() if k not in ("observed_at", "ingest_batch_id")}, sort_keys=True)
                     for r in rows]
         assert len(stripped) == len(set(stripped)), f"duplicate rows in {table}"

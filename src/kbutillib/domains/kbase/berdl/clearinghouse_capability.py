@@ -2204,12 +2204,17 @@ class ClearinghouseCapability:
     # -- alias writes ------------------------------------------------------
 
     @staticmethod
-    def _alias_clock() -> tuple[str, str]:
-        """A fresh non-null UTC ``observed_at`` and a fresh ULID batch id."""
+    def _alias_clock() -> tuple[datetime, str]:
+        """A fresh non-null UTC ``observed_at`` and a fresh ULID batch id.
+
+        ``observed_at`` is a timezone-AWARE ``datetime``, not a string (lw-15
+        F2): every ``observed_at`` column is TIMESTAMP, and pyspark asserts
+        ``isinstance(value, datetime)`` when it converts a row (an ISO string
+        raised ``AssertionError`` at pyspark/sql/conversion.py:299).
+        """
         from .clearinghouse_shard import new_ulid  # noqa: PLC0415
 
-        observed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-        return observed_at, new_ulid()
+        return datetime.now(timezone.utc), new_ulid()
 
     @staticmethod
     def _validate_alias_rows(

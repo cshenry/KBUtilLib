@@ -7,6 +7,7 @@ answers the existence probe and the fill-only lookup from an in-memory store.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -225,7 +226,10 @@ def test_clock_is_generated_utc_and_fresh_ulid_per_call():
     a, b, c = fake.stored
     assert a["ingest_batch_id"] == b["ingest_batch_id"] != c["ingest_batch_id"]
     assert re.fullmatch(r"[0-9A-Z]{26}", a["ingest_batch_id"])
-    assert re.fullmatch(r"\d{4}-\d\d-\d\dT[\d:.]+Z", a["observed_at"])
+    # lw-15 F2: an aware UTC datetime (TIMESTAMP column), never an ISO string.
+    assert isinstance(a["observed_at"], datetime)
+    assert a["observed_at"].tzinfo is not None
+    assert a["observed_at"].utcoffset() == timedelta(0)
 
 
 def test_row_entity_type_disagreeing_with_argument_refused():

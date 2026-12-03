@@ -1378,7 +1378,7 @@ To get pairs, parse `distances`.
 
 ## Relationship to genome_quality
 
-Join on the genome identifier. SPIRE bins with `released = false` in `genome_quality` may have no row here.
+Join on `genome_id`, which both tables carry. SPIRE bins with `released = false` in `genome_quality` may have no row here.
 
 ## Provenance and verification
 

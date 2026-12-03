@@ -1,5 +1,5 @@
 {
-  "status": "blocked: crash policy",
+  "status": "pass under child rules",
   "versions": {
     "venv_450": {
       "interpreter": "/scratch1/chenry/embed-smoke/venv-450/bin/python",
@@ -30,22 +30,247 @@
     }
   },
   "genslm_esmc": {
-    "status": "blocked: crash policy",
+    "status": "pass",
     "interpreter": "venv_450",
-    "n_hidden_states": null,
-    "specials_protein": null,
-    "specials_codon": null,
-    "codon_text_pattern": null,
-    "codon_examples": null,
+    "n_hidden_states": 30,
+    "specials_protein": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ],
+    "specials_codon": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ],
+    "codon_text_pattern": "contiguous or space-separated uppercase triplets",
+    "codon_examples": [
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "ATGAAAGTG",
+        "text_spaced": "ATG AAA GTG"
+      },
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            79,
+            55,
+            83,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "TTT",
+            "GCT",
+            "TGG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            79,
+            55,
+            83,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "TTT",
+            "GCT",
+            "TGG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "TTTGCTTGG",
+        "text_spaced": "TTT GCT TGG"
+      },
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            36,
+            81,
+            63,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "GAC",
+            "CCT",
+            "TAC",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            36,
+            81,
+            63,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "GAC",
+            "CCT",
+            "TAC",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "GACCCTTAC",
+        "text_spaced": "GAC CCT TAC"
+      }
+    ],
     "input_keys": {
-      "protein": null,
-      "codon": null
+      "protein": [
+        "aminoacid_input_ids",
+        "aminoacid_attention_mask"
+      ],
+      "codon": [
+        "codon_input_ids",
+        "codon_attention_mask"
+      ]
     },
-    "width_layer24": null,
-    "codon_vs_aa_cosines": null,
-    "loads_under_5x": null,
-    "nan_under_5x": null,
-    "venv_5x_status": "blocked: crash policy",
+    "width_layer24": 960,
+    "codon_vs_aa_cosines": {
+      "thrA": {
+        "matched": 0.9947948455810547,
+        "best_other": 0.8425065279006958,
+        "finite": true
+      },
+      "thrB": {
+        "matched": 0.9993978142738342,
+        "best_other": 0.8425065279006958,
+        "finite": true
+      },
+      "thrC": {
+        "matched": 0.9966297149658203,
+        "best_other": 0.839584231376648,
+        "finite": true
+      }
+    },
+    "loads_under_5x": true,
+    "nan_under_5x": false,
+    "venv_5x_status": "pass",
     "code_sha256": {
       "300m": {
         "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
@@ -59,6 +284,45 @@
         "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
         "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
       }
+    },
+    "codons_require_spaces": false,
+    "rejects_output_hidden_states": true,
+    "blocks_match_hidden_states_in_order": true,
+    "block_output_matching_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "nan_by_mode_under_5x": {
+      "protein": false,
+      "codon": false
     }
   },
   "esmc": {
@@ -141,17 +405,34 @@
     "expected_sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31"
   },
   "genslm_esmc_6b_gpu": {
-    "status": "blocked: crash policy",
+    "status": "pass",
     "interpreter": "venv_450",
-    "peak_bytes": null,
-    "seqs_per_s": null,
-    "device": null,
+    "peak_bytes": {
+      "1024": 27547491328,
+      "2048": 29236626432,
+      "4096": 32613073920,
+      "peak_bytes_at_recommended": 32613073920
+    },
+    "seqs_per_s": {
+      "1024": 7.792152451248897,
+      "2048": 8.269990034388725,
+      "4096": 8.403011944836313
+    },
+    "device": {
+      "index": 0,
+      "name": "NVIDIA H100 NVL"
+    },
     "batch_units": [
       1024,
       2048,
       4096
     ],
-    "recommended_max_batch_units_under_40GiB": null
+    "recommended_max_batch_units_under_40GiB": 4096,
+    "free_bytes": {
+      "0": 80779018240,
+      "1": 76727386112
+    },
+    "median_residues": 299.0
   },
   "cores": {
     "interpreter": "venv_450",
@@ -160,14 +441,23 @@
     "core_written": false,
     "child_returncode": -6,
     "probe_exit_code": 0,
-    "status": "blocked: crash policy",
+    "status": "pass under child rules",
     "cwd_core_files": 0,
     "systemd_coredump_files": 0,
     "coredumpctl": "unavailable",
     "inherited_rlimit_core": {
       "soft": 0,
       "hard": "unlimited"
-    }
+    },
+    "child_rules": {
+      "rlimit_core": [
+        0,
+        0
+      ],
+      "dumpable": 0,
+      "cwd_root": "private-local"
+    },
+    "policy": "pass under child rules"
   },
   "rows": {
     "genslm_esmc_300m": {
@@ -208,12 +498,102 @@
         }
       ],
       "interpreter": "venv_450",
-      "hidden_state_count": null,
-      "specials": null,
-      "width": null,
+      "hidden_state_count": 30,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 960,
       "max_input_length": null,
-      "status": "blocked: crash policy",
-      "pass": null
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 30,
+      "codon_width": 960,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
     },
     "genslm_esmc_600m": {
       "repo": "genslm-test/genslm-esmc-600M-contrastive-2026-10-step-200000",
@@ -253,12 +633,102 @@
         }
       ],
       "interpreter": "venv_450",
-      "hidden_state_count": null,
-      "specials": null,
-      "width": null,
+      "hidden_state_count": 36,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 1152,
       "max_input_length": null,
-      "status": "blocked: crash policy",
-      "pass": null
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 36,
+      "codon_width": 1152,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
     },
     "genslm_esmc_6b": {
       "repo": "genslm-test/genslm-esmc-6B-contrastive-2026-10-step-200000",
@@ -322,12 +792,102 @@
         }
       ],
       "interpreter": "venv_450",
-      "hidden_state_count": null,
-      "specials": null,
-      "width": null,
+      "hidden_state_count": 80,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 2560,
       "max_input_length": null,
-      "status": "blocked: crash policy",
-      "pass": null
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 80,
+      "codon_width": 2560,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
     },
     "esmc_300m": {
       "repo": "biohub/ESMC-300M",
@@ -1091,14 +1651,14 @@
     }
   },
   "hypotheses": {
-    "GenSLM-ESMC 300M loads offline in Transformers 4.50.3": "UNTESTED",
-    "GenSLM forward accepts mode-specific IDs and masks and rejects output_hidden_states": "UNTESTED",
-    "GenSLM codons are uppercase triplets with IDs 33\u201396": "UNTESTED",
-    "GenSLM places <cls> first and <eos> last in both modes": "UNTESTED",
-    "GenSLM has 30 hidden states with block k at index k\u22121 and no embedding-layer entry": "UNTESTED",
-    "GenSLM real-gene vectors are finite and every matched pair is closer than any cross-gene pair": "UNTESTED",
-    "GenSLM 300M produces all-NaN output under Transformers 5.16.0": "UNTESTED",
-    "GenSLM 6B activation memory scales with layers and tokens": "UNTESTED",
+    "GenSLM-ESMC 300M loads offline in Transformers 4.50.3": "AGREES",
+    "GenSLM forward accepts mode-specific IDs and masks and rejects output_hidden_states": "AGREES",
+    "GenSLM codons are uppercase triplets with IDs 33\u201396": "AGREES",
+    "GenSLM places <cls> first and <eos> last in both modes": "AGREES",
+    "GenSLM has 30 hidden states with block k at index k\u22121 and no embedding-layer entry": "AGREES",
+    "GenSLM real-gene vectors are finite and every matched pair is closer than any cross-gene pair": "AGREES",
+    "GenSLM 300M fails to load or produces all-NaN output under Transformers 5.16.0": "DISAGREES",
+    "GenSLM 6B activation memory scales with layers and tokens": "AGREES",
     "ESM-C 300m config width and layer count equal (960, 30)": "AGREES",
     "ESM-C 600m config width and layer count equal (1152, 36)": "AGREES",
     "ESM-C 6b config width and layer count equal (2560, 80)": "AGREES",

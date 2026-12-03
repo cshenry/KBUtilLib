@@ -96,7 +96,7 @@ def fetch_genome_objects(
     """
     dest = Path(dest_dir).expanduser()
     if client is None:
-        from ..external.kbdl_service_utils import KBDLServiceUtils  # noqa: PLC0415
+        from ...external.kbdl_service_utils import KBDLServiceUtils  # noqa: PLC0415
 
         client = KBDLServiceUtils()
     out: dict[str, Path] = {}
@@ -289,7 +289,7 @@ def live_results_for_prefix(
     if not wanted:
         return []
     if client is None:
-        from ..external.kbdl_service_utils import KBDLServiceUtils  # noqa: PLC0415
+        from ...external.kbdl_service_utils import KBDLServiceUtils  # noqa: PLC0415
 
         client = KBDLServiceUtils()
     out: list[tuple[str, dict[str, Any]]] = []

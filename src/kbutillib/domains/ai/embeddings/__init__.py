@@ -4,6 +4,7 @@ from importlib import import_module
 
 _EXPORTS = {
     "BLOCKED_MODELS": "registry",
+    "compute_embeddings": "driver",
     "EmbeddingModelSpec": "registry",
     "MODEL_REGISTRY": "registry",
     "SpecStatus": "registry",

@@ -1,0 +1,304 @@
+"""In-process sequence embedding through offline encoders."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import tempfile
+from collections.abc import Mapping, Sequence
+from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from threading import Lock
+
+import numpy as np
+from packaging.specifiers import SpecifierSet
+
+from kbutillib import __version__
+
+from .backends import esmc, hf_encoder
+from .embedding_set import EmbeddingSet
+from .guards import PrivateCacheGuard, sha256_file
+from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status
+from .sequences import Modality, prepare_sequence, validate_sequence_map
+from .translate import SequenceSkip, TranslationTable, _validate_table
+
+_LOADERS = {"hf_encoder": hf_encoder.load, "esmc": esmc.load}
+_MODEL_LOCK = Lock()
+_RESIDENT = None
+
+
+def _check_private(spec, private_cache_dir):
+    message = f"{spec.key} is serve_only; use run_compute_embeddings"
+    modules = os.environ.get("HF_MODULES_CACHE")
+    if os.environ.get("KBDL_EMBEDDING_CHILD") != "1" or not modules or not private_cache_dir:
+        raise PermissionError(message)
+    try:
+        guard = PrivateCacheGuard(private_cache_dir)
+        verified = guard.check(modules)
+        if verified == guard.root or not verified.is_dir():
+            raise PermissionError("expected a module cache directory inside the private root")
+    except (OSError, RuntimeError, ValueError):
+        raise PermissionError(message) from None
+
+
+def _check_runtime(spec):
+    for package, constraint in spec.requires.items():
+        try:
+            installed = version(package)
+        except PackageNotFoundError:
+            installed = None
+        if installed is None or (constraint and installed not in SpecifierSet(constraint)):
+            requirement = f"{package}{constraint}"
+            raise RuntimeError(
+                f"{spec.key} requires {requirement} (installed: {installed or 'missing'}); "
+                f"use runtime {spec.runtime}"
+            )
+
+
+def _device(torch, requested):
+    if requested is not None:
+        device = torch.device(requested)
+        if device.type != "cuda":
+            return device
+        count = torch.cuda.device_count()
+        index = device.index if device.index is not None else torch.cuda.current_device() if count else 0
+        if not 0 <= index < count:
+            raise ValueError(f"{requested} is outside the visible CUDA devices")
+        return torch.device("cuda", index)
+    if not torch.cuda.is_available():
+        return torch.device("cpu")
+    index = max(range(torch.cuda.device_count()), key=lambda i: torch.cuda.mem_get_info(i)[0])
+    return torch.device("cuda", index)
+
+
+def _override_revision(checkpoint):
+    weights = sorted(
+        path for path in checkpoint.iterdir()
+        if path.is_file() and path.suffix in (".bin", ".safetensors")
+    )
+    config = checkpoint / "config.json"
+    if not weights or not config.is_file():
+        raise ValueError("checkpoint_override must contain config.json and model weights")
+    indexes = sorted(checkpoint.glob("*.index.json"))
+    digest = hashlib.sha256()
+    for path in (config, *indexes, *weights):
+        digest.update(path.name.encode() + b"\0" + bytes.fromhex(sha256_file(path)))
+    return digest.hexdigest()
+
+
+def _loaded(torch, spec, checkpoint, revision, hub, device, dtype):
+    global _RESIDENT
+    loader = _LOADERS[spec.family]
+    # Compare the full immutable spec as well as the effective load context.
+    key = checkpoint, revision, device, dtype, spec, hub, loader
+    if _RESIDENT is not None and _RESIDENT[0] != key:
+        evicted_device = _RESIDENT[0][2]
+        _RESIDENT = None
+        if evicted_device.type == "cuda":
+            torch.cuda.empty_cache()
+    if _RESIDENT is None:
+        loaded = loader(
+            spec, checkpoint=checkpoint, revision=revision, cache_dir=hub, device=device, dtype=dtype,
+        )
+        _RESIDENT = key, loaded
+    return _RESIDENT[1]
+
+
+def _batches(rows, budget, specials):
+    batch, tokens = [], 0
+    for row in rows:
+        cost = row[1].used + specials
+        if cost > budget:
+            raise ValueError(f"{row[0]!r} needs {cost} tokens, exceeding max_batch_units {budget}")
+        if tokens + cost > budget:
+            yield batch
+            batch, tokens = [], 0
+        batch.append(row)
+        tokens += cost
+    if batch:
+        yield batch
+
+
+def _select_hidden(outputs, spec, block, selector):
+    if selector == "last_hidden_state":
+        return outputs.last_hidden_state
+    return outputs.hidden_states[spec.hidden_state_index(block)]
+
+
+def _infer(torch, spec, loaded, batch, device, mode, block, selector):
+    tokenizer, model = loaded
+    texts = [hf_encoder.pre_tokenise(spec, prepared.text) for _, prepared in batch]
+    with torch.no_grad():
+        encoded = tokenizer(texts, padding=True, return_tensors="pt")
+        inputs = {key: tensor.to(device) for key, tensor in encoded.items()}
+        outputs = model(**inputs, output_hidden_states=selector == "hidden_states")
+        hidden = _select_hidden(outputs, spec, block, selector)
+        if hidden.shape[-1] != spec.embedding_dim:
+            raise ValueError(f"{spec.key}: expected embedding_dim {spec.embedding_dim}, got {hidden.shape[-1]}")
+        return [
+            hidden[i, spec.biological_span(mode, prepared.used)].mean(dim=0, dtype=torch.float32).cpu().numpy()
+            for i, (_, prepared) in enumerate(batch)
+        ]
+
+
+def _infer_with_backoff(torch, spec, loaded, batch, device, mode, block, selector):
+    try:
+        return _infer(torch, spec, loaded, batch, device, mode, block, selector)
+    except torch.cuda.OutOfMemoryError:
+        if len(batch) == 1:
+            raise
+    # Leave the exception scope before retrying so its traceback releases tensors.
+    torch.cuda.empty_cache()
+    middle = len(batch) // 2
+    return (
+        _infer_with_backoff(torch, spec, loaded, batch[:middle], device, mode, block, selector)
+        + _infer_with_backoff(torch, spec, loaded, batch[middle:], device, mode, block, selector)
+    )
+
+
+def _compute_model(torch, transformers_version, spec, sequences, modality, translation_table,
+                   max_residues, max_batch_units, block, selector, hub, device, override):
+    mode = "codon" if modality == "dna" and "codon" in spec.max_units else "protein"
+    model_input = (
+        "codons" if mode == "codon" else "translated_protein" if modality == "dna" else "protein"
+    )
+    rows, skipped, truncated = [], {}, {}
+    for identifier, sequence in sequences.items():
+        try:
+            prepared = prepare_sequence(
+                sequence, modality=modality, max_units=min(max_residues, spec.max_units[mode]),
+                codon_mode=mode == "codon", translation_table=translation_table,
+            )
+        except SequenceSkip as exc:
+            skipped[identifier] = str(exc)
+            continue
+        rows.append((identifier, prepared))
+        if prepared.truncated:
+            truncated[identifier] = prepared.truncated
+
+    checkpoint, revision = override or (spec.checkpoint, spec.revision)
+    dtype_name = spec.compute_dtype_gpu if device.type == "cuda" else "fp32"
+    dtype = {"fp16": torch.float16, "bf16": torch.bfloat16, "fp32": torch.float32}[dtype_name]
+    matrix = np.full((len(sequences), spec.embedding_dim), np.nan, dtype=np.float32)
+    if rows:
+        budget = min(max_batch_units, spec.max_batch_units or max_batch_units)
+        batches = list(_batches(rows, budget, len(spec.specials[mode])))
+        positions = {identifier: i for i, identifier in enumerate(sequences)}
+        loaded = _loaded(torch, spec, checkpoint, revision, hub, device, dtype)
+        for batch in batches:
+            vectors = _infer_with_backoff(torch, spec, loaded, batch, device, mode, block, selector)
+            for (identifier, _), vector in zip(batch, vectors, strict=True):
+                if not np.isfinite(vector).all():
+                    raise ValueError(
+                        f"{spec.key}: non-finite embedding for {identifier!r} "
+                        f"with transformers {transformers_version}"
+                    )
+                matrix[positions[identifier]] = vector
+
+    metadata = {
+        "key": spec.key, "family": spec.family, "distribution": spec.distribution,
+        "checkpoint": spec.checkpoint, "revision": revision, "license": spec.license,
+        "runtime": spec.runtime, "device": str(device), "compute_dtype": str(dtype).removeprefix("torch."),
+        "torch_version": str(torch.__version__), "transformers_version": transformers_version,
+        "storage_dtype": "float32", "embedding_dim": spec.embedding_dim,
+        "layer": "final" if selector == "last_hidden_state" else block,
+        "layer_block": block, "layer_selector": selector, "pooling": "mean_biological_tokens",
+        "model_input": model_input, "translation_table": translation_table if modality == "dna" else None,
+        "native_normalised": spec.native_normalised, "skipped": skipped, "truncated": truncated,
+        "n_embedded": len(rows), "n_skipped": len(skipped), "n_truncated": len(truncated),
+    }
+    return metadata, matrix
+
+
+def compute_embeddings(
+    sequences: Mapping[str, str],
+    *,
+    models: Sequence[str],
+    modality: Modality,
+    layers: Mapping[str, int | str] | None = None,
+    translation_table: TranslationTable = 11,
+    max_residues: int = 5000,
+    cache_dir: str | None = None,
+    private_cache_dir: str | None = None,
+    artifacts_dir: str | None = None,
+    device: str | None = None,
+    max_batch_units: int = 4096,
+    checkpoint_override: str | None = None,
+) -> EmbeddingSet:
+    """Compute an opened embedding set in a temporary directory owned by the caller."""
+    validate_sequence_map(sequences)
+    sequences = dict(sequences)
+    if modality not in ("protein", "dna"):
+        raise ValueError("modality must be protein or dna")
+    _validate_table(translation_table)
+    for name, value in (("max_residues", max_residues), ("max_batch_units", max_batch_units)):
+        if type(value) is not int or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    if isinstance(models, (str, bytes)) or not models or any(not isinstance(key, str) for key in models):
+        raise ValueError("models must be a non-empty sequence of keys")
+    keys = list(dict.fromkeys(models))
+    if checkpoint_override is not None and keys != ["prott5"]:
+        raise ValueError("checkpoint_override requires exactly one distinct model, prott5")
+    if layers is None:
+        layers = {}
+    if not isinstance(layers, Mapping) or layers.keys() - set(keys):
+        raise ValueError("layers must map requested model keys to layer selectors")
+    if any(type(value) not in (int, str) for value in layers.values()):
+        raise ValueError("layer selectors must be integers or strings")
+
+    specs = []
+    for key in keys:
+        if key in BLOCKED_MODELS:
+            raise ValueError(f"{key} is unavailable: {BLOCKED_MODELS[key]}")
+        if key not in MODEL_REGISTRY:
+            raise ValueError(f"unknown embedding model {key!r}")
+        spec = MODEL_REGISTRY[key]
+        if spec.distribution == "serve_only":
+            _check_private(spec, private_cache_dir)
+            raise NotImplementedError(f"{key}: backend arrives in kbu-backend-genslm-esmc")
+        if spec.family not in _LOADERS:
+            raise NotImplementedError(f"{key}: {spec.family} backend is unavailable")
+        if modality not in spec.modalities:
+            raise ValueError(f"{key} does not accept {modality}")
+        _check_runtime(spec)
+        specs.append((spec, *resolve_layer(key, layers.get(key))))
+
+    import torch
+    import transformers
+
+    root = cache_dir if cache_dir is not None else os.environ.get("KBDL_EMBEDDING_MODEL_CACHE")
+    hub = str(Path(root).resolve() / "hf-hub") if root is not None else None
+    override = None
+    if checkpoint_override is not None:
+        checkpoint = Path(checkpoint_override).resolve(strict=True)
+        override = str(checkpoint), _override_revision(checkpoint)
+    elif root is not None:
+        for spec, _, _ in specs:
+            status = spec_status(spec.key, cache_dir=root, artifacts_dir=artifacts_dir)
+            if not status.loadable:
+                raise FileNotFoundError(status.reason)
+
+    manifest = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "modality": modality, "source_kind": "sequences", "kbutillib_version": __version__, "models": {},
+    }
+    matrices = {}
+    with _MODEL_LOCK:
+        selected_device = _device(torch, device)
+        torch.set_num_threads(int(os.environ.get("KBDL_EMBEDDING_TORCH_THREADS", "4")))
+        for spec, block, selector in specs:
+            metadata, matrix = _compute_model(
+                torch, transformers.__version__, spec, sequences, modality, translation_table,
+                max_residues, max_batch_units, block, selector, hub, selected_device, override,
+            )
+            manifest["models"][spec.key] = metadata
+            matrices[spec.key] = matrix
+
+    directory = Path(tempfile.mkdtemp(prefix="kbutillib-embeddings-"))
+    try:
+        return EmbeddingSet.write(directory / "set", manifest, tuple(sequences), matrices)
+    except BaseException:
+        shutil.rmtree(directory, ignore_errors=True)
+        raise

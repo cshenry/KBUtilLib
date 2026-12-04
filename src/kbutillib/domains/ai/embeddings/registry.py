@@ -49,6 +49,7 @@ class EmbeddingModelSpec:
     reserve_gib: int
     reserve_basis: str
     artifact_md5: str | None = None
+    max_batch_units: int | None = None
 
     def biological_span(self, mode: str, n_units: int) -> slice:
         layout = self.specials[mode]
@@ -138,7 +139,7 @@ def _build_registry(evidence: Mapping) -> tuple[dict[str, EmbeddingModelSpec], d
         if key in blocked:
             return
 
-        requires = {"torch": "", "transformers": ">=4.44.2", "huggingface_hub": "", "safetensors": ""}
+        requires = {"torch": "", "transformers": "", "huggingface_hub": "", "safetensors": ""}
         selectors = ("final",)
         if private:
             requires["transformers"] = ">=4.50,<4.51"

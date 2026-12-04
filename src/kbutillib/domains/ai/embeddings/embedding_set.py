@@ -132,6 +132,7 @@ class EmbeddingSet:
         self.ids = ids
         self._positions = positions
         self._matrices = matrices
+        self._temporary_directory: tempfile.TemporaryDirectory | None = None
         self._skipped = {key: model["skipped"].copy() for key, model in manifest["models"].items()}
 
     @classmethod
@@ -206,6 +207,19 @@ class EmbeddingSet:
             staged.rename(root)
             result.path = root
         return result
+
+    def close(self) -> None:
+        """Release this set's matrices and clean up an owned download directory."""
+        self._matrices.clear()
+        if self._temporary_directory is not None:
+            self._temporary_directory.cleanup()
+            self._temporary_directory = None
+
+    def __enter__(self) -> EmbeddingSet:
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
 
     def vectors(self, key: str) -> np.ndarray:
         return self._matrices[key]

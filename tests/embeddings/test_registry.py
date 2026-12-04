@@ -108,11 +108,14 @@ def test_esmc_and_horizyn_layer_resolution():
     ("esm2_8m", "failed", "smoke gate: non-finite"),
     ("genslm_esmc_300m", "code_sha256", "code_sha256 not measured"),
     ("horizyn1", "attestation", "prott5 identity not attested"),
+    ("horizyn1", "attestation_revision", "prott5 identity not attested"),
 ])
 def test_registry_blocks_missing_evidence(key, change, reason):
     evidence = json.loads(Path(registry.__file__).with_name("registry_evidence.json").read_text())
     if change == "attestation":
         del evidence["prott5_identity_attestation"]
+    elif change == "attestation_revision":
+        evidence["prott5_identity_attestation"]["revision"] = "0" * 40
     elif change == "failed":
         evidence["rows"][key]["smoke"]["status"] = "non-finite"
     else:

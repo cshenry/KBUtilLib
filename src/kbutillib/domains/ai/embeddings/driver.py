@@ -17,10 +17,10 @@ from packaging.specifiers import SpecifierSet
 
 from kbutillib import __version__
 
-from .backends import esmc, genslm_esmc, hf_encoder
+from .backends import esmc, genslm_esmc, hf_encoder, horizyn
 from .embedding_set import EmbeddingSet
 from .guards import sha256_file
-from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status
+from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status, verify_staging
 from .sequences import Modality, prepare_sequence, validate_sequence_map
 from .translate import SequenceSkip, TranslationTable, _validate_table
 
@@ -74,16 +74,22 @@ def _override_revision(checkpoint):
     return digest.hexdigest()
 
 
+def _evict(torch):
+    global _RESIDENT
+    if _RESIDENT is not None:
+        evicted_device = _RESIDENT[0][2]
+        _RESIDENT = None
+        if evicted_device.type == "cuda":
+            torch.cuda.empty_cache()
+
+
 def _loaded(torch, spec, checkpoint, revision, hub, device, dtype):
     global _RESIDENT
     loader = _LOADERS[spec.family]
     # Compare the full immutable spec as well as the effective load context.
     key = checkpoint, revision, device, dtype, spec, hub, loader
     if _RESIDENT is not None and _RESIDENT[0] != key:
-        evicted_device = _RESIDENT[0][2]
-        _RESIDENT = None
-        if evicted_device.type == "cuda":
-            torch.cuda.empty_cache()
+        _evict(torch)
     if _RESIDENT is None:
         loaded = loader(
             spec, checkpoint=checkpoint, revision=revision, cache_dir=hub, device=device, dtype=dtype,
@@ -148,7 +154,35 @@ def _infer_with_backoff(torch, spec, loaded, batch, device, mode, block, selecto
 
 
 def _compute_model(torch, transformers_version, spec, sequences, modality, translation_table,
-                   max_residues, max_batch_units, block, selector, hub, device, override):
+                   max_residues, max_batch_units, block, selector, hub, device, override,
+                   artifact=None):
+    if artifact is not None:
+        prott5 = MODEL_REGISTRY[spec.depends_on[0]]
+        try:
+            upstream, intermediate = _compute_model(
+                torch, transformers_version, prott5, sequences, modality, translation_table,
+                max_residues, max_batch_units, *resolve_layer(prott5.key), hub, device, None,
+            )
+        finally:
+            _evict(torch)
+        matrix = horizyn.encode(spec, artifact, intermediate, device, upstream["n_embedded"])
+        metadata = dict(
+            upstream,
+            key=spec.key, family=spec.family, distribution=spec.distribution,
+            checkpoint=spec.checkpoint, revision=spec.revision, license=spec.license,
+            runtime=spec.runtime, compute_dtype="float32", embedding_dim=spec.embedding_dim,
+            layer=block, layer_block=block, layer_selector=selector, pooling="target_encoder",
+            native_normalised=spec.native_normalised,
+            stages={
+                "prott5": {
+                    field: upstream[field]
+                    for field in ("revision", "layer", "layer_block", "layer_selector", "compute_dtype")
+                },
+                "target_encoder": {"sha256": spec.revision, "compute_dtype": "float32"},
+            },
+        )
+        return metadata, matrix
+
     mode = "codon" if modality == "dna" and "codon" in spec.max_units else "protein"
     model_input = (
         "codons" if mode == "codon" else "translated_protein" if modality == "dna" else "protein"
@@ -247,29 +281,41 @@ def compute_embeddings(
         spec = MODEL_REGISTRY[key]
         if spec.distribution == "serve_only":
             private_hubs[key] = genslm_esmc.verify(spec, private_cache_dir)
-        if spec.family not in _LOADERS:
+        if spec.family not in _LOADERS and spec.family != "horizyn":
             raise NotImplementedError(f"{key}: {spec.family} backend is unavailable")
         if modality not in spec.modalities:
             raise ValueError(f"{key} does not accept {modality}")
-        _check_runtime(spec)
         specs.append((spec, *resolve_layer(key, layers.get(key))))
+        _check_runtime(spec)
+        for dependency in spec.depends_on:
+            if dependency in BLOCKED_MODELS:
+                raise ValueError(f"{key} depends on {dependency}: {BLOCKED_MODELS[dependency]}")
+            _check_runtime(MODEL_REGISTRY[dependency])
 
     import torch
     import transformers
 
     root = cache_dir if cache_dir is not None else os.environ.get("KBDL_EMBEDDING_MODEL_CACHE")
     hub = str(Path(root).resolve() / "hf-hub") if root is not None else None
+    artifacts = {}
     override = None
     if checkpoint_override is not None:
         checkpoint = Path(checkpoint_override).resolve(strict=True)
         override = str(checkpoint), _override_revision(checkpoint)
-    elif root is not None:
+    else:
         for spec, _, _ in specs:
             if spec.key in private_hubs:
                 continue
-            status = spec_status(spec.key, cache_dir=root, artifacts_dir=artifacts_dir)
-            if not status.loadable:
-                raise FileNotFoundError(status.reason)
+            if spec.family == "horizyn":
+                for dependency in spec.depends_on:
+                    status = spec_status(dependency, cache_dir=root)
+                    if not status.loadable:
+                        raise FileNotFoundError(f"{spec.key} depends on {dependency}: {status.reason}")
+                artifacts[spec.key] = verify_staging(spec, cache_dir=root, artifacts_dir=artifacts_dir)
+            elif root is not None:
+                status = spec_status(spec.key, cache_dir=root, artifacts_dir=artifacts_dir)
+                if not status.loadable:
+                    raise FileNotFoundError(status.reason)
 
     manifest = {
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -283,7 +329,7 @@ def compute_embeddings(
             metadata, matrix = _compute_model(
                 torch, transformers.__version__, spec, sequences, modality, translation_table,
                 max_residues, max_batch_units, block, selector, private_hubs.get(spec.key, hub),
-                selected_device, override,
+                selected_device, override, artifacts.get(spec.key),
             )
             manifest["models"][spec.key] = metadata
             matrices[spec.key] = matrix

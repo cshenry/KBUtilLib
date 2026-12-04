@@ -1,3 +1,5 @@
+import hashlib
+import sys
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -240,6 +242,113 @@ def test_real_output_width_and_finiteness(fake):
     fake.nonfinite = True
     with pytest.raises(ValueError, match=f"{key}.*'first'.*transformers {transformers.__version__}"):
         compute_embeddings({"skip": "", "first": "A", "second": "C"}, **options)
+
+
+@pytest.fixture
+def fake_horizyn(fake, monkeypatch, tmp_path):
+    prott5 = replace(MODEL_REGISTRY["prott5"], required_files={})
+    monkeypatch.setitem(MODEL_REGISTRY, "prott5", prott5)
+    spec = MODEL_REGISTRY["horizyn1"]
+    artifacts = tmp_path / "artifacts"
+    checkpoint = artifacts / "horizyn-1" / spec.checkpoint
+    checkpoint.parent.mkdir(parents=True)
+    content = b"synthetic checkpoint"
+    checkpoint.write_bytes(content)
+    digest = hashlib.sha256(content).hexdigest()
+    monkeypatch.setitem(MODEL_REGISTRY, spec.key, replace(
+        spec, revision=digest, required_files={spec.checkpoint: len(content)}, requires={},
+    ))
+    state = SimpleNamespace(
+        options=dict(modality="protein", cache_dir=str(tmp_path / "public"),
+                     artifacts_dir=str(artifacts), device="cpu"),
+        checkpoint=checkpoint, digest=digest, loads=[], batches=[], width=512,
+    )
+
+    class Encoder(torch.nn.Module):
+        def forward(self, inputs):
+            assert not torch.is_grad_enabled()
+            assert not self.training
+            assert inputs.device.type == "cpu" and inputs.dtype == torch.float32
+            assert torch.isfinite(inputs).all()
+            state.batches.append(inputs.clone())
+            # Deliberately return unnormalised vectors to catch added normalisation.
+            return inputs[:, :1].expand(-1, state.width) * 2
+
+    class Checkpoint(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.hparams = {"embedding_dim": 512}
+            self.model = torch.nn.Module()
+            self.model.target_encoder = Encoder()
+
+        @classmethod
+        def load_from_checkpoint(cls, path, *, map_location):
+            assert driver._RESIDENT is None
+            assert path == str(checkpoint) and map_location == "cpu"
+            state.loads.append(path)
+            return cls()
+
+    monkeypatch.setitem(sys.modules, "horizyn", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "horizyn.lightning_module",
+                        SimpleNamespace(HorizynLitModule=Checkpoint))
+    return state
+
+
+@pytest.mark.parametrize("models", [["horizyn1"], ["horizyn1", "prott5"]])
+def test_horizyn_composition_and_manifest(fake_horizyn, models):
+    state = fake_horizyn
+    sequences = {"a": "ACD", "empty": "", "b": "C", "invalid": "?"}
+    result = compute_embeddings(sequences, models=models, max_residues=2, **state.options)
+    assert set(result.manifest["models"]) == set(models)
+    assert result.ids == tuple(sequences)
+    np.testing.assert_array_equal(result.get("horizyn1", "a"), np.full(512, 481))
+    np.testing.assert_array_equal(result.get("horizyn1", "b"), np.full(512, 480))
+    assert np.isnan(result.vectors("horizyn1")[[1, 3]]).all()
+    metadata = result.manifest["models"]["horizyn1"]
+    assert metadata["skipped"] == {"empty": "empty", "invalid": "invalid_protein_alphabet"}
+    assert metadata["truncated"] == {"a": {"original": 3, "used": 2}}
+    assert metadata["native_normalised"] is True
+    assert metadata["layer_block"] is None and metadata["layer_selector"] == "target_encoder"
+    assert metadata["stages"] == {
+        "prott5": {"revision": MODEL_REGISTRY["prott5"].revision, "layer": 24, "layer_block": 24,
+                   "layer_selector": "hidden_states", "compute_dtype": "float32"},
+        "target_encoder": {"sha256": state.digest, "compute_dtype": "float32"},
+    }
+    if "prott5" in models:
+        np.testing.assert_array_equal(state.batches[0], result.vectors("prott5")[[0, 2]])
+        assert metadata["skipped"] == result.manifest["models"]["prott5"]["skipped"]
+
+
+def test_horizyn_batches_and_all_skipped(fake_horizyn):
+    state = fake_horizyn
+    options = dict(models=["horizyn1"], **state.options)
+    result = compute_embeddings({"empty": ""}, **options)
+    assert np.isnan(result.vectors("horizyn1")).all()
+    assert not state.loads
+    sequences = {str(i): "A" for i in range(4098)}
+    sequences["4096"] = ""
+    result = compute_embeddings(sequences, **options)
+    assert [len(batch) for batch in state.batches] == [4096, 1]
+    assert np.isnan(result.vectors("horizyn1")[4096]).all()
+    assert np.isfinite(result.vectors("horizyn1")[4097]).all()
+
+
+def test_horizyn_refuses_layer_and_bad_digest_before_loading(fake_horizyn, fake):
+    state = fake_horizyn
+    options = dict(models=["horizyn1"], **state.options)
+    with pytest.raises(ValueError, match="does not accept a layer override"):
+        compute_embeddings({"a": "A"}, layers={"horizyn1": "final"}, **options)
+    state.checkpoint.write_bytes(b"z" * state.checkpoint.stat().st_size)
+    with pytest.raises(PermissionError, match="artifact SHA-256 mismatch"):
+        compute_embeddings({"a": "A"}, **options)
+    assert not state.loads and not fake.loads
+
+
+def test_horizyn_refuses_wrong_target_width(fake_horizyn):
+    state = fake_horizyn
+    state.width = 511
+    with pytest.raises(ValueError, match=r"expected target encoder output shape \(1, 512\)"):
+        compute_embeddings({"a": "A"}, models=["horizyn1"], **state.options)
 
 
 @pytest.mark.parametrize("key, backend, tokenizer_class", [

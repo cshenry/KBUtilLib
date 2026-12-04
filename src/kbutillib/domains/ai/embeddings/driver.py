@@ -7,22 +7,26 @@ import os
 import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 from threading import Lock
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from kbutillib import __version__
 
 from .backends import esmc, genslm_esmc, hf_encoder, horizyn
-from .embedding_set import EmbeddingSet
 from .guards import sha256_file
 from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status, verify_staging
 from .runtime import requirement_error
 from .sequences import Modality, prepare_sequence, validate_sequence_map
 from .translate import SequenceSkip, TranslationTable, _validate_table
+
+if TYPE_CHECKING:
+    from .embedding_set import EmbeddingSet
 
 _LOADERS = {"hf_encoder": hf_encoder.load, "esmc": esmc.load, "genslm_esmc": genslm_esmc.load}
 _MODEL_LOCK = Lock()
@@ -65,6 +69,11 @@ def _override_revision(checkpoint):
     for path in (config, *indexes, *weights):
         digest.update(path.name.encode() + b"\0" + bytes.fromhex(sha256_file(path)))
     return digest.hexdigest()
+
+
+def _checkpoint_override(path):
+    checkpoint = Path(path).resolve(strict=True)
+    return str(checkpoint), _override_revision(checkpoint)
 
 
 def _evict(torch):
@@ -112,38 +121,96 @@ def _select_hidden(outputs, spec, block, selector):
     return outputs.hidden_states[spec.hidden_state_index(block)]
 
 
-def _infer(torch, spec, loaded, batch, device, mode, block, selector):
+def _infer(torch, spec, loaded, batch, device, mode, block, selector, *, legacy=False):
     tokenizer, model = loaded
-    texts = [hf_encoder.pre_tokenise(spec, prepared.text) for _, prepared in batch]
-    with torch.no_grad():
-        encoded = tokenizer(texts, padding=True, return_tensors="pt")
+    with torch.no_grad() if torch is not None else nullcontext():
+        if legacy:
+            texts = [text for _, text in batch]
+            lengths = [len(text.split()) for text in texts]
+            encoded = tokenizer.batch_encode_plus(
+                texts, add_special_tokens=True, padding="longest", return_tensors="pt",
+            )
+        else:
+            texts = [hf_encoder.pre_tokenise(spec, prepared.text) for _, prepared in batch]
+            lengths = [prepared.used for _, prepared in batch]
+            encoded = tokenizer(texts, padding=True, return_tensors="pt")
         if spec.family == "genslm_esmc":
             outputs = genslm_esmc.forward(model, encoded, device, mode)
         else:
-            inputs = {key: tensor.to(device) for key, tensor in encoded.items()}
-            outputs = model(**inputs, output_hidden_states=selector == "hidden_states")
+            if legacy:
+                inputs = {key: encoded[key].to(device) for key in ("input_ids", "attention_mask")}
+            else:
+                inputs = {key: tensor.to(device) for key, tensor in encoded.items()}
+                inputs["output_hidden_states"] = selector == "hidden_states"
+            outputs = model(**inputs)
         hidden = _select_hidden(outputs, spec, block, selector)
-        if hidden.shape[-1] != spec.embedding_dim:
+        if not legacy and hidden.shape[-1] != spec.embedding_dim:
             raise ValueError(f"{spec.key}: expected embedding_dim {spec.embedding_dim}, got {hidden.shape[-1]}")
-        return [
-            hidden[i, spec.biological_span(mode, prepared.used)].mean(dim=0, dtype=torch.float32).cpu().numpy()
-            for i, (_, prepared) in enumerate(batch)
-        ]
+        vectors = []
+        for i, length in enumerate(lengths):
+            if length == 0:  # Legacy empty sequences get a zero vector.
+                vectors.append(np.zeros(spec.embedding_dim, dtype=np.float32))
+                continue
+            residues = hidden[i, spec.biological_span(mode, length)]
+            if legacy:
+                vector = residues.float().mean(dim=0).detach().cpu().numpy().copy()
+            else:
+                vector = residues.mean(dim=0, dtype=torch.float32).cpu().numpy()
+            vectors.append(vector)
+        return vectors
 
 
-def _infer_with_backoff(torch, spec, loaded, batch, device, mode, block, selector):
+def _infer_with_backoff(torch, spec, loaded, batch, device, mode, block, selector, *, legacy=False):
     try:
-        return _infer(torch, spec, loaded, batch, device, mode, block, selector)
-    except torch.cuda.OutOfMemoryError:
-        if len(batch) == 1:
+        return _infer(torch, spec, loaded, batch, device, mode, block, selector, legacy=legacy)
+    except RuntimeError as exc:
+        oom = (
+            "out of memory" in str(exc).lower() if legacy
+            else isinstance(exc, torch.cuda.OutOfMemoryError)
+        )
+        if not oom or len(batch) == 1:
             raise
     # Leave the exception scope before retrying so its traceback releases tensors.
-    torch.cuda.empty_cache()
+    if torch is not None and (not legacy or str(device).startswith("cuda")):
+        torch.cuda.empty_cache()
     middle = len(batch) // 2
     return (
-        _infer_with_backoff(torch, spec, loaded, batch[:middle], device, mode, block, selector)
-        + _infer_with_backoff(torch, spec, loaded, batch[middle:], device, mode, block, selector)
+        _infer_with_backoff(torch, spec, loaded, batch[:middle], device, mode, block, selector, legacy=legacy)
+        + _infer_with_backoff(torch, spec, loaded, batch[middle:], device, mode, block, selector, legacy=legacy)
     )
+
+
+def _compute_legacy_prott5(batches, device, cache_dir, checkpoint_override, model_path, loaded):
+    spec = MODEL_REGISTRY["prott5"]
+    try:
+        import torch
+    except ImportError:
+        if loaded is None:
+            raise
+        torch = None
+    # The legacy API reads T5EncoderModel.last_hidden_state directly.
+    results = {}
+    with _MODEL_LOCK:
+        if loaded is None:
+            _check_runtime(spec)
+            if checkpoint_override is not None:
+                checkpoint, revision = _checkpoint_override(checkpoint_override)
+            elif model_path != spec.checkpoint:
+                # The legacy constructor also accepts a custom Hub id.
+                checkpoint, revision = model_path, None
+            else:
+                checkpoint, revision = spec.checkpoint, spec.revision
+            root = cache_dir if cache_dir is not None else os.environ.get("KBDL_EMBEDDING_MODEL_CACHE")
+            hub = str(Path(root).resolve() / "hf-hub") if root is not None else None
+            dtype = torch.float16 if device == "cuda" else torch.float32
+            device = _device(torch, device)
+            loaded = _loaded(torch, spec, checkpoint, revision, hub, device, dtype)
+        for batch in batches:
+            vectors = _infer_with_backoff(
+                torch, spec, loaded, batch, device, "protein", None, "last_hidden_state", legacy=True,
+            )
+            results.update((identifier, vector) for (identifier, _), vector in zip(batch, vectors, strict=True))
+    return results
 
 
 def _compute_model(torch, transformers_version, spec, sequences, modality, translation_table,
@@ -244,8 +311,19 @@ def compute_embeddings(
     checkpoint_override: str | None = None,
     _out_dir: Path | None = None,
     _source_kind: str = "sequences",
-) -> EmbeddingSet:
+    _prott5_batches=None,
+    _prott5_checkpoint=None,
+    _prott5_loaded=None,
+) -> EmbeddingSet | dict:
     """Compute an opened embedding set in a temporary directory owned by the caller."""
+    if _prott5_batches is not None:
+        if list(models) != ["prott5"] or modality != "protein":
+            raise ValueError("legacy ProtT5 preparation requires only prott5 and protein input")
+        return _compute_legacy_prott5(
+            _prott5_batches, device, cache_dir, checkpoint_override, _prott5_checkpoint, _prott5_loaded,
+        )
+    from .embedding_set import EmbeddingSet
+
     validate_sequence_map(sequences)
     sequences = dict(sequences)
     if modality not in ("protein", "dna"):
@@ -295,8 +373,7 @@ def compute_embeddings(
     artifacts = {}
     override = None
     if checkpoint_override is not None:
-        checkpoint = Path(checkpoint_override).resolve(strict=True)
-        override = str(checkpoint), _override_revision(checkpoint)
+        override = _checkpoint_override(checkpoint_override)
     else:
         for spec, _, _ in specs:
             if spec.key in private_hubs:

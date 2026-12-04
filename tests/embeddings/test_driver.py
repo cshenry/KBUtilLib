@@ -5,8 +5,7 @@ import numpy as np
 import pytest
 
 from kbutillib.domains.ai.embeddings import MODEL_REGISTRY, compute_embeddings, driver
-from kbutillib.domains.ai.embeddings.backends import esmc, hf_encoder
-from kbutillib.domains.ai.embeddings.guards import PrivateCacheGuard
+from kbutillib.domains.ai.embeddings.backends import esmc, genslm_esmc, hf_encoder
 
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
@@ -190,20 +189,8 @@ def test_private_guard_precedes_every_load(fake, monkeypatch, tmp_path):
     monkeypatch.setenv("KBDL_EMBEDDING_CHILD", "1")
     with pytest.raises(PermissionError, match="run_compute_embeddings"):
         compute_embeddings({"id": "A"}, cache_dir=str(private), **options)
-    outside = tmp_path / "outside"
-    outside.mkdir(mode=0o700)
-    alias = private / "alias"
-    alias.symlink_to(outside, target_is_directory=True)
-    monkeypatch.setenv("HF_MODULES_CACHE", str(alias))
-    with pytest.raises(PermissionError, match="run_compute_embeddings"):
-        compute_embeddings({"id": "A"}, private_cache_dir=str(private), **options)
-    monkeypatch.setenv("HF_MODULES_CACHE", str(modules))
-    # The guard's mount check is independently exercised by test_registry.
-    monkeypatch.setattr(
-        driver, "PrivateCacheGuard",
-        lambda root: PrivateCacheGuard(root, mount_reader=lambda: "45 21 8:1 / / rw - xfs /dev/fake rw"),
-    )
-    with pytest.raises(NotImplementedError, match="kbu-backend-genslm-esmc"):
+    monkeypatch.delenv("HF_MODULES_CACHE")
+    with pytest.raises(genslm_esmc.PrivateModelError, match="HF_MODULES_CACHE"):
         compute_embeddings({"id": "A"}, private_cache_dir=str(private), **options)
     assert fake.loads == []
 

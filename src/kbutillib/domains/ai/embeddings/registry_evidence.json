@@ -373,5 +373,6 @@
     "status": "pass",
     "width": 512
   },
-  "genslm_6b_peak_bytes": 32613073920
+  "genslm_6b_peak_bytes": 32613073920,
+  "genslm_6b_max_batch_units": 4096
 }

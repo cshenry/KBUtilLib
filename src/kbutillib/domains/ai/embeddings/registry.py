@@ -179,6 +179,7 @@ def _build_registry(evidence: Mapping) -> tuple[dict[str, EmbeddingModelSpec], d
             reserve_basis=("fp32 smoke peak, conservative for bf16" if private else
                            "GPU dtype weights + 3 GiB activations + 1 GiB context"),
             artifact_md5=staged.get("md5") if artifact else None,
+            max_batch_units=evidence["genslm_6b_max_batch_units"] if private else None,
         )
 
     if any(evidence.get("rows", {}).get(f"genslm_esmc_{size}", {}).get("revision")

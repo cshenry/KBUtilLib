@@ -8,8 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from kbutillib.domains.ai.embeddings import MODEL_REGISTRY, resolve_layer, spec_status
-from kbutillib.domains.ai.embeddings import guards, registry
+from kbutillib.domains.ai.embeddings import (
+    MODEL_REGISTRY,
+    guards,
+    registry,
+    resolve_layer,
+    spec_status,
+)
 
 _RESEARCH = Path(__file__).resolve().parents[2] / "agent-io/research"
 
@@ -56,6 +61,7 @@ def test_pins_inventory_reserves_and_accessors():
             assert spec.reserve_basis == "fp32 smoke peak, conservative for bf16"
             assert spec.hidden_state_index(1) == 0
             assert spec.max_units == {"protein": 2046, "codon": 1022}
+            assert spec.max_batch_units == smoke["genslm_esmc_6b_gpu"]["recommended_max_batch_units_under_40GiB"]
         elif key != "horizyn1":
             assert spec.hidden_state_index(1) == 1
     assert MODEL_REGISTRY["horizyn1"].artifact_md5 == staging["horizyn1"]["md5"]

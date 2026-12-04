@@ -17,30 +17,16 @@ from packaging.specifiers import SpecifierSet
 
 from kbutillib import __version__
 
-from .backends import esmc, hf_encoder
+from .backends import esmc, genslm_esmc, hf_encoder
 from .embedding_set import EmbeddingSet
-from .guards import PrivateCacheGuard, sha256_file
+from .guards import sha256_file
 from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status
 from .sequences import Modality, prepare_sequence, validate_sequence_map
 from .translate import SequenceSkip, TranslationTable, _validate_table
 
-_LOADERS = {"hf_encoder": hf_encoder.load, "esmc": esmc.load}
+_LOADERS = {"hf_encoder": hf_encoder.load, "esmc": esmc.load, "genslm_esmc": genslm_esmc.load}
 _MODEL_LOCK = Lock()
 _RESIDENT = None
-
-
-def _check_private(spec, private_cache_dir):
-    message = f"{spec.key} is serve_only; use run_compute_embeddings"
-    modules = os.environ.get("HF_MODULES_CACHE")
-    if os.environ.get("KBDL_EMBEDDING_CHILD") != "1" or not modules or not private_cache_dir:
-        raise PermissionError(message)
-    try:
-        guard = PrivateCacheGuard(private_cache_dir)
-        verified = guard.check(modules)
-        if verified == guard.root or not verified.is_dir():
-            raise PermissionError("expected a module cache directory inside the private root")
-    except (OSError, RuntimeError, ValueError):
-        raise PermissionError(message) from None
 
 
 def _check_runtime(spec):
@@ -132,8 +118,11 @@ def _infer(torch, spec, loaded, batch, device, mode, block, selector):
     texts = [hf_encoder.pre_tokenise(spec, prepared.text) for _, prepared in batch]
     with torch.no_grad():
         encoded = tokenizer(texts, padding=True, return_tensors="pt")
-        inputs = {key: tensor.to(device) for key, tensor in encoded.items()}
-        outputs = model(**inputs, output_hidden_states=selector == "hidden_states")
+        if spec.family == "genslm_esmc":
+            outputs = genslm_esmc.forward(model, encoded, device, mode)
+        else:
+            inputs = {key: tensor.to(device) for key, tensor in encoded.items()}
+            outputs = model(**inputs, output_hidden_states=selector == "hidden_states")
         hidden = _select_hidden(outputs, spec, block, selector)
         if hidden.shape[-1] != spec.embedding_dim:
             raise ValueError(f"{spec.key}: expected embedding_dim {spec.embedding_dim}, got {hidden.shape[-1]}")
@@ -249,6 +238,7 @@ def compute_embeddings(
         raise ValueError("layer selectors must be integers or strings")
 
     specs = []
+    private_hubs = {}
     for key in keys:
         if key in BLOCKED_MODELS:
             raise ValueError(f"{key} is unavailable: {BLOCKED_MODELS[key]}")
@@ -256,8 +246,7 @@ def compute_embeddings(
             raise ValueError(f"unknown embedding model {key!r}")
         spec = MODEL_REGISTRY[key]
         if spec.distribution == "serve_only":
-            _check_private(spec, private_cache_dir)
-            raise NotImplementedError(f"{key}: backend arrives in kbu-backend-genslm-esmc")
+            private_hubs[key] = genslm_esmc.verify(spec, private_cache_dir)
         if spec.family not in _LOADERS:
             raise NotImplementedError(f"{key}: {spec.family} backend is unavailable")
         if modality not in spec.modalities:
@@ -276,6 +265,8 @@ def compute_embeddings(
         override = str(checkpoint), _override_revision(checkpoint)
     elif root is not None:
         for spec, _, _ in specs:
+            if spec.key in private_hubs:
+                continue
             status = spec_status(spec.key, cache_dir=root, artifacts_dir=artifacts_dir)
             if not status.loadable:
                 raise FileNotFoundError(status.reason)
@@ -291,7 +282,8 @@ def compute_embeddings(
         for spec, block, selector in specs:
             metadata, matrix = _compute_model(
                 torch, transformers.__version__, spec, sequences, modality, translation_table,
-                max_residues, max_batch_units, block, selector, hub, selected_device, override,
+                max_residues, max_batch_units, block, selector, private_hubs.get(spec.key, hub),
+                selected_device, override,
             )
             manifest["models"][spec.key] = metadata
             matrices[spec.key] = matrix

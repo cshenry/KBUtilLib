@@ -1,5 +1,3 @@
-DRAFT -- not approved for publication
-
 # genome_clearhouse.skani_distances
 
 skani average-nucleotide-identity results for the genomes in the KBase genome clearinghouse.

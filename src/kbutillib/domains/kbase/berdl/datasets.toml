@@ -24,8 +24,8 @@ namespace = "genome_clearhouse"
 table = "genome_quality"
 target_file_bytes = 268435456
 readme_file = "genome_quality.md"
-readme_approved_by = ""
-readme_approved_on = ""
+readme_approved_by = "Chris Henry"
+readme_approved_on = "2026-12-03"
 
 [datasets."genome_clearhouse.skani_distances"]
 tenant = "kbaseincubator"
@@ -33,5 +33,5 @@ namespace = "genome_clearhouse"
 table = "skani_distances"
 target_file_bytes = 268435456
 readme_file = "skani_distances.md"
-readme_approved_by = ""
-readme_approved_on = ""
+readme_approved_by = "Chris Henry"
+readme_approved_on = "2026-12-03"

@@ -1318,14 +1318,14 @@ def test_the_shipped_catalog_ships_both_v1_datasets(tmp_path: Path) -> None:
         assert entry.readme_file == f"{entry.table}.md"
 
 
-def test_the_shipped_catalog_ships_both_approval_fields_empty(tmp_path: Path) -> None:
+def test_the_shipped_catalog_ships_both_approval_fields_filled(tmp_path: Path) -> None:
     """And carries NO other approval-shaped field: the gate is these two."""
     raw = dp._tomllib().loads(dp.CATALOG_PATH.read_text(encoding="utf-8"))
     assert sorted(raw) == ["datasets"]
     for name, body in raw["datasets"].items():
         assert set(body) == SHIPPED_ENTRY_KEYS, name
         for field in APPROVAL_FIELDS:
-            assert body[field] == "", f"{name}.{field} must ship EMPTY"
+            assert body[field].strip(), f"{name}.{field} must be filled (approved by Chris Henry 2026-12-03)"
         extra = [
             key
             for key in body
@@ -1337,12 +1337,10 @@ def test_the_shipped_catalog_ships_both_approval_fields_empty(tmp_path: Path) ->
         ]
         assert extra == [], f"{name} carries an unexpected authorisation field: {extra}"
     for entry in dp.load_catalog().values():
-        assert entry.readme_approved is False
+        assert entry.readme_approved is True
 
 
-EXPECTED_GENOME_QUALITY_README = """DRAFT -- not approved for publication
-
-# genome_clearhouse.genome_quality
+EXPECTED_GENOME_QUALITY_README = """# genome_clearhouse.genome_quality
 
 One row per genome in the KBase genome clearinghouse, with its genome quality metrics.
 This file set is a full snapshot of the lakehouse table `kbaseincubator.genome_clearhouse.genome_quality`,
@@ -1372,9 +1370,7 @@ The manifest lists every file with its SHA-256 (equal to its KBDL object id), si
 and records the row count checked three ways at export time.
 """
 
-EXPECTED_SKANI_DISTANCES_README = """DRAFT -- not approved for publication
-
-# genome_clearhouse.skani_distances
+EXPECTED_SKANI_DISTANCES_README = """# genome_clearhouse.skani_distances
 
 skani average-nucleotide-identity results for the genomes in the KBase genome clearinghouse.
 This file set is a full snapshot of the lakehouse table `kbaseincubator.genome_clearhouse.skani_distances`,
@@ -1420,13 +1416,13 @@ def test_the_shipped_readmes_are_byte_for_byte_as_specified(
     """
     path = dp.CATALOG_DIR / filename
     assert path.read_bytes() == expected.encode("utf-8")
-    assert expected.startswith("DRAFT -- not approved for publication\n")
+    assert "DRAFT" not in expected  # approved 2026-12-03: the banner is gone
 
 
 def test_every_shipped_readme_is_readable_through_the_catalog() -> None:
     for entry in dp.load_catalog().values():
         text = dp.read_readme(entry)
-        assert text.startswith("DRAFT -- not approved for publication")
+        assert "DRAFT" not in text  # approved 2026-12-03: the banner is gone
         assert len(text) <= dp.MAX_README_CHARS
 
 

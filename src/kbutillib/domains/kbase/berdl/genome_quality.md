@@ -1,5 +1,3 @@
-DRAFT -- not approved for publication
-
 # genome_clearhouse.genome_quality
 
 One row per genome in the KBase genome clearinghouse, with its genome quality metrics.

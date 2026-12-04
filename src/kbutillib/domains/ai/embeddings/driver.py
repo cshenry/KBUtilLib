@@ -8,12 +8,11 @@ import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import version
 from pathlib import Path
 from threading import Lock
 
 import numpy as np
-from packaging.specifiers import SpecifierSet
 
 from kbutillib import __version__
 
@@ -21,6 +20,7 @@ from .backends import esmc, genslm_esmc, hf_encoder, horizyn
 from .embedding_set import EmbeddingSet
 from .guards import sha256_file
 from .registry import BLOCKED_MODELS, MODEL_REGISTRY, resolve_layer, spec_status, verify_staging
+from .runtime import requirement_error
 from .sequences import Modality, prepare_sequence, validate_sequence_map
 from .translate import SequenceSkip, TranslationTable, _validate_table
 
@@ -31,16 +31,9 @@ _RESIDENT = None
 
 def _check_runtime(spec):
     for package, constraint in spec.requires.items():
-        try:
-            installed = version(package)
-        except PackageNotFoundError:
-            installed = None
-        if installed is None or (constraint and installed not in SpecifierSet(constraint)):
-            requirement = f"{package}{constraint}"
-            raise RuntimeError(
-                f"{spec.key} requires {requirement} (installed: {installed or 'missing'}); "
-                f"use runtime {spec.runtime}"
-            )
+        error = requirement_error(spec, package, constraint, version)
+        if error is not None:
+            raise RuntimeError(error)
 
 
 def _device(torch, requested):
@@ -249,6 +242,8 @@ def compute_embeddings(
     device: str | None = None,
     max_batch_units: int = 4096,
     checkpoint_override: str | None = None,
+    _out_dir: Path | None = None,
+    _source_kind: str = "sequences",
 ) -> EmbeddingSet:
     """Compute an opened embedding set in a temporary directory owned by the caller."""
     validate_sequence_map(sequences)
@@ -319,7 +314,7 @@ def compute_embeddings(
 
     manifest = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "modality": modality, "source_kind": "sequences", "kbutillib_version": __version__, "models": {},
+        "modality": modality, "source_kind": _source_kind, "kbutillib_version": __version__, "models": {},
     }
     matrices = {}
     with _MODEL_LOCK:
@@ -333,6 +328,9 @@ def compute_embeddings(
             )
             manifest["models"][spec.key] = metadata
             matrices[spec.key] = matrix
+
+    if _out_dir is not None:
+        return EmbeddingSet.write(_out_dir, manifest, tuple(sequences), matrices)
 
     directory = Path(tempfile.mkdtemp(prefix="kbutillib-embeddings-"))
     try:

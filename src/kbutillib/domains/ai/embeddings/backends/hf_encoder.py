@@ -12,7 +12,7 @@ def load(spec, *, checkpoint, revision, cache_dir, device, dtype):
         model_class, tokenizer_class = T5EncoderModel, T5Tokenizer
     else:
         raise ValueError(f"{spec.key}: unknown encoder class {spec.model_class}")
-    options = dict(local_files_only=True, revision=revision, cache_dir=cache_dir)
+    options = dict(local_files_only=True, revision=revision, cache_dir=cache_dir, trust_remote_code=False)
     tokenizer = tokenizer_class.from_pretrained(checkpoint, padding_side="right", **options)
     model = model_class.from_pretrained(checkpoint, torch_dtype=dtype, **options)
     return tokenizer, model.to(device).eval()

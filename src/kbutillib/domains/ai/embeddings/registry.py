@@ -269,6 +269,16 @@ def verify_staging(
     return location
 
 
+def ensure_command(key, cache_dir=None, private_cache_dir=None, artifacts_dir=None):
+    command = f"python -m kbutillib.domains.ai.embeddings ensure --models {key}"
+    command += f" --cache-dir {shlex.quote(str(cache_dir)) if cache_dir is not None else 'ROOT'}"
+    if private_cache_dir is not None:
+        command += f" --private-cache-dir {shlex.quote(str(private_cache_dir))}"
+    if artifacts_dir is not None:
+        command += f" --artifacts-dir {shlex.quote(str(artifacts_dir))}"
+    return command
+
+
 def _spec_status(key, cache_dir, private_cache_dir, artifacts_dir) -> SpecStatus:
     if key in BLOCKED_MODELS:
         return SpecStatus(False, reason=BLOCKED_MODELS[key])
@@ -278,7 +288,7 @@ def _spec_status(key, cache_dir, private_cache_dir, artifacts_dir) -> SpecStatus
     private = spec.distribution == "serve_only"
     if private and private_cache_dir is None:
         name = "KBDL_EMBEDDING_PRIVATE_CACHE"
-        return SpecStatus(False, name, f"{key} requires {name}")
+        return SpecStatus(False, name, f"{key} requires {name}. Run {ensure_command(key, cache_dir, 'ROOT')}")
     for dependency in spec.depends_on:
         status = _spec_status(dependency, cache_dir, private_cache_dir, artifacts_dir)
         if not status.loadable:
@@ -287,12 +297,8 @@ def _spec_status(key, cache_dir, private_cache_dir, artifacts_dir) -> SpecStatus
     root = private_cache_dir if private else cache_dir
     if spec.family == "horizyn":
         root = artifacts_dir if artifacts_dir is not None else cache_dir
-    command = f"python -m kbutillib.domains.ai.embeddings ensure --models {key}"
-    command += f" --cache-dir {shlex.quote(str(cache_dir)) if cache_dir is not None else 'ROOT'}"
-    if private_cache_dir is not None and private:
-        command += f" --private-cache-dir {shlex.quote(str(private_cache_dir))}"
-    if artifacts_dir is not None and spec.family == "horizyn":
-        command += f" --artifacts-dir {shlex.quote(str(artifacts_dir))}"
+    command = ensure_command(key, cache_dir, private_cache_dir if private else None,
+                             artifacts_dir if spec.family == "horizyn" else None)
     if root is None:
         return SpecStatus(False, "staging", f"{key} is not staged. Run {command}")
     try:

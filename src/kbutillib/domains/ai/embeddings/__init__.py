@@ -5,6 +5,11 @@ from importlib import import_module
 _EXPORTS = {
     "BLOCKED_MODELS": "registry",
     "compute_embeddings": "driver",
+    "run_compute_embeddings": "runner",
+    "ensure_models_downloaded": "staging",
+    "EmbeddingRequest": "request",
+    "check_runtime": "runtime",
+    "DownloadReport": "staging",
     "EmbeddingModelSpec": "registry",
     "MODEL_REGISTRY": "registry",
     "SpecStatus": "registry",

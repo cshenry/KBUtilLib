@@ -148,17 +148,17 @@ def _committed(cap: ClearinghouseCapability, table: str, columns: Sequence[str],
     return out
 
 
-def _assert_tables(cap: ClearinghouseCapability, tables: Sequence[str]) -> None:
+def _assert_tables(cap: ClearinghouseCapability, tables: Sequence[str], *, write_ns: str) -> None:
     special = [t for t in tables if t in (schema.METHOD_TABLE, schema.PARAMETER_SET_TABLE) or t in schema.JOIN_TABLES]
     if special:
-        cap._assert_tables_exist(special, "a delivery")
+        cap._assert_tables_exist(special, "a delivery", write_ns=write_ns)
     findings = []
     for t in tables:
         if t in special:
             continue
         kind = "entity" if t.endswith("_entity") else "alias"
         expected = schema.column_names(_etype(t), kind)
-        live = cap._live_columns(t)
+        live = cap._live_columns(t, write_ns=write_ns)
         if live is None:
             findings.append(f"{t}: table does not exist")
         elif [c for c in expected if c not in live]:
@@ -240,9 +240,9 @@ def _link_state(cap: ClearinghouseCapability, table: str, rows: Sequence[Mapping
 # -- prevalidation -------------------------------------------------------------
 
 
-def _prevalidate(cap: ClearinghouseCapability, manifest: Mapping[str, Any], tables: Mapping[str, list[dict[str, Any]]]) -> dict[str, Any]:
+def _prevalidate(cap: ClearinghouseCapability, manifest: Mapping[str, Any], tables: Mapping[str, list[dict[str, Any]]], *, write_ns: str) -> dict[str, Any]:
     """Validate the whole delivery against delivery-union-target. Writes nothing."""
-    _assert_tables(cap, list(tables))
+    _assert_tables(cap, list(tables), write_ns=write_ns)
     plan: dict[str, Any] = {"methods": [], "registry": [], "entities": {}, "aliases": {}, "links": {}}
     # methods + registry
     method_rows = [_strip(r) for r in tables.get(schema.METHOD_TABLE, [])]
@@ -401,7 +401,7 @@ def consume_delivery(
     namespace = cap._assert_write_target(dataset=dataset, tenant=tenant)
     if dry_run:
         _check_binding_only(namespace, manifest, digest)
-        plan = _prevalidate(cap, manifest, tables)
+        plan = _prevalidate(cap, manifest, tables, write_ns=namespace)
         return _report(manifest, namespace, digest, True, [
             {"table": b["table"], "batch_id": b["batch_id"], "rows": b["rows"],
              "missing": _missing_count(plan, b["table"]), "written": 0, "action": "would_write"}
@@ -410,7 +410,7 @@ def consume_delivery(
     lock = cap._writer_lock(tenant=tenant, dataset=dataset)
     try:
         _check_binding_only(namespace, manifest, digest)
-        plan = _prevalidate(cap, manifest, tables)  # EVERYTHING checked before the first write
+        plan = _prevalidate(cap, manifest, tables, write_ns=namespace)  # EVERYTHING checked before the first write
         _state_dir, ledger = _bind(namespace, manifest, digest)
         records = ledger.records()
         reports = []
@@ -447,13 +447,13 @@ def _apply(cap, batch, tables, plan, ledger, prior, namespace, tenant, dataset) 
     was_started = bool(prior and prior.get("state") in (ci.LEDGER_STARTED, ci.LEDGER_FAILED))
     committed_before = bool(prior and prior.get("state") == ci.LEDGER_COMMITTED)
     # the lake, not the ledger, decides what is missing (full key + semantic equality)
-    missing = _fresh_missing(cap, table, plan, tables)
+    missing = _fresh_missing(cap, table, plan, tables, write_ns=namespace)
     if committed_before and not missing:
         return {**base, "missing": 0, "written": 0, "action": "skipped"}
     ledger.append({**base, "state": ci.LEDGER_STARTED, "expected_missing": len(missing), "resumed": was_started or committed_before})
     try:
         _write(cap, table, plan, tables, tenant, dataset)
-        left = _fresh_missing(cap, table, plan, tables)
+        left = _fresh_missing(cap, table, plan, tables, write_ns=namespace)
         if left:
             raise cl.LinkRefusedError(f"{table}: {len(left)} row(s) still missing after the write")
     except Exception as exc:
@@ -463,11 +463,11 @@ def _apply(cap, batch, tables, plan, ledger, prior, namespace, tenant, dataset) 
     return {**base, "missing": len(missing), "written": len(missing), "action": "committed", "reconciled": was_started}
 
 
-def _fresh_missing(cap, table, plan, tables) -> list[Any]:
+def _fresh_missing(cap, table, plan, tables, *, write_ns: str) -> list[Any]:
     """Re-read the lake and return this batch's rows it does not yet hold."""
     if table == schema.PARAMETER_SET_TABLE:
         want = [r["parameter_set_hash"] for r in plan["registry"]]
-        return sorted(set(want) - cap._registered_parameter_set_hashes(want))
+        return sorted(set(want) - cap._registered_parameter_set_hashes(want, write_ns=write_ns))
     if table == schema.METHOD_TABLE:
         return _method_state(cap, plan["methods"])[0]
     if table in schema.JOIN_TABLES:

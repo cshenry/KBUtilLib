@@ -1731,7 +1731,7 @@ class ClearinghouseCapability:
         try:
             method_rows = read(
                 "SELECT DISTINCT parameter_set_hash FROM "
-                + _quote_fqn(f"{_FQN_PREFIX}.{METHOD_TABLE}", resolved_engine)
+                + _quote_fqn(f"{namespace or _FQN_PREFIX}.{METHOD_TABLE}", resolved_engine)
             )
         except Exception:
             method_table_readable = False

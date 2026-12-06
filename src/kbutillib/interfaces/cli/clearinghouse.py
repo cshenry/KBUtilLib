@@ -282,6 +282,11 @@ def _render(envelope: dict[str, Any]) -> None:
             }
             for g in data.get("genomes") or []
         ]
+    elif verb == "vault-shard":
+        click.echo(f"prefix={data.get('prefix')} delivery_id={data.get('delivery_id')} out files={len(data.get('files') or {})}")
+        for reason, count in sorted((data.get("counts") or {}).items()):
+            click.echo(f"count {reason}: {count}")
+        rows = [{"table": t, "rows": n} for t, n in (data.get("rows_per_table") or {}).items()]
     elif verb == "backfill-list":
         rows = data.get("presets")
     elif verb in ("backfill-run", "backfill-shard"):
@@ -2074,6 +2079,69 @@ def load_kbdl_genomes_cmd(
     _emit(envelope, as_json=as_json)
     if report.failed:
         raise SystemExit(1)
+
+
+# ---------------------------------------------------------------------------
+# vault-shard (lw-17)
+# ---------------------------------------------------------------------------
+
+
+@clearinghouse_cmd.command(name="vault-shard")
+@click.option("--prefix", required=True, help="Two-hex hash prefix of the shard, '00'..'ff'.")
+@click.option(
+    "--term-map", "term_map", type=click.Path(exists=True, dir_okay=False), required=True,
+    help="W1's persisted term -> function-text TSV (KO, COG, EC, GO by-definition texts).",
+)
+@click.option(
+    "--out", "out_dir", type=click.Path(file_okay=False), required=True,
+    help="Output directory for the shard's delivery (must be empty or absent).",
+)
+@click.option(
+    "--vault-root", "vault_root", type=click.Path(file_okay=False), default=None,
+    help="The FuncFinder vault root (default: Filipe Liu's annotation_quality vault on poplar).",
+)
+@click.option(
+    "--observed-at", "observed_at", default=None,
+    help="ISO-8601 'Z' timestamp every row carries (default: now). Pass the SAME value for all 256 "
+    "shards of a run; a rerun with the same value is byte-identical.",
+)
+@click.option("--batch-proteins", "batch_proteins", type=click.IntRange(min=1), default=None, hidden=True)
+@click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
+def vault_shard_cmd(
+    prefix: str,
+    term_map: str,
+    out_dir: str,
+    vault_root: Optional[str],
+    observed_at: Optional[str],
+    batch_proteins: Optional[int],
+    as_json: bool,
+) -> None:
+    """Transform ONE hash-prefix shard of the FuncFinder vault into a delivery (W3a stage 1).
+
+    Runs on poplar, reads the vault's Parquet stacks with pyarrow and writes the
+    shard's protein, alias, function and protein_x_function rows, already hashed
+    and sorted by their fill-only keys, in the lw-1 delivery format. Touches no
+    lake, no network. Fails the whole shard if any sequence does not hash to its
+    key. Exits non-zero on any refusal.
+    """
+    from ...domains.kbase.berdl import clearinghouse_vault_delivery as vd
+
+    kwargs: dict[str, Any] = {}
+    if batch_proteins is not None:
+        kwargs["batch_proteins"] = batch_proteins
+    try:
+        report = vd.transform_vault_shard(
+            vault_root or vd.DEFAULT_VAULT_ROOT,
+            prefix,
+            term_map,
+            out_dir,
+            observed_at=observed_at or _now_iso(),
+            **kwargs,
+        )
+    except vd.VaultShardError as exc:
+        raise click.ClickException(str(exc)) from exc
+    envelope = _envelope("vault-shard", locus="n/a (reads the vault, writes a delivery)", data=report, warnings=[])
+    _emit(envelope, as_json=as_json)
 
 
 # ===========================================================================

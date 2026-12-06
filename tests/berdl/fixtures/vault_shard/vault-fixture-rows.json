@@ -1,0 +1,3323 @@
+{
+ "_provenance": {
+  "vault": "/scratch1/fliu/hub_scratch/fliu/data/vault/annotation_quality",
+  "generated": "2026-12-01",
+  "rule": "Every row below is copied verbatim from the Parquet files named in `_source_file`. Sequence strings are truncated to 60 characters with the untruncated length recorded in `_sequence_full_length`. Nothing is paraphrased or synthesised.",
+  "in_scope_definition": "hash present in proteins/ AND present in at least one of rast/ | kofam_stack/ (with a KO) | bakta/"
+ },
+ "proteins": [
+  {
+   "hash": "00000005c087b43e5f07b3e5dc966ee75c945f6dc47653ebbf9d2993a7dbcdf7",
+   "sequence": "MELDLALISLGERVLLGVYQNNFLCTSYTSKAKTSEALVEVFSQLFEDFKNPTLPAIKGV",
+   "_sequence_full_length": 157,
+   "_sequence_truncated_to": 60,
+   "size": 157,
+   "kind": "basic",
+   "md5": "7e55dcc1ba1442520cb51a43a1fff5da",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "0000002e7ebc816436825a32eddc95b45695a66bdbe7bb019224a026cae1521e",
+   "sequence": "MEAELLETIMGLIMYGGDAKGKAVEAIAAAKKFNFEVAEAKLKEANLSLSHAHKSQTALL",
+   "_sequence_full_length": 107,
+   "_sequence_truncated_to": 60,
+   "size": 107,
+   "kind": "basic",
+   "md5": "021baf77ef7824fba4653e3df80502ba",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "0000002febd56b8beb352ec40f7800d97b892a4b3a9a949ac08592bba289ea58",
+   "sequence": "MFKTLAIRGWMLLLLYFLAVPAHAEPPHNEQPYLVATEADDVVTRVLFDAIAYQFNIDIQ",
+   "_sequence_full_length": 674,
+   "_sequence_truncated_to": 60,
+   "size": 674,
+   "kind": "basic",
+   "md5": "20a0006650a33276b88e163d473f1944",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00000038c0722624bd7cc9ce896a86a8e39213a998a90e8a92af65bc26d3a922",
+   "sequence": "MESSYSNVHRGVYEVALKATMLYEEAHEKVAEFLNISNKQVVFTPQGTTTALHRAALLIY",
+   "_sequence_full_length": 346,
+   "_sequence_truncated_to": 60,
+   "size": 346,
+   "kind": "basic",
+   "md5": "9503f6a19ff626d0c0e05ccc6acd31a7",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00000056022b41db8f147e97b3c9480c6f4a051d999d9d1e4509e54021a9d229",
+   "sequence": "MTPFWIALQFLTVLPIELKTIPTAQQNGRAILFYPLVGLIIGGILFIAACLFAKLPVLLL",
+   "_sequence_full_length": 247,
+   "_sequence_truncated_to": 60,
+   "size": 247,
+   "kind": "basic",
+   "md5": "741db9122bfb8556396244a69a6bf292",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00000066952b745db7d43243e13549afd8eb626b008924c83d618db086d55561",
+   "sequence": "MKKIISIAVVGIFVLSGVGTVAGIATKNLLNGPYGPSEGYVGVEYTFFFDLPVNPNGDEY",
+   "_sequence_full_length": 225,
+   "_sequence_truncated_to": 60,
+   "size": 225,
+   "kind": "basic",
+   "md5": "8bd5228598dca4cc5bba02bbd4445e9b",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000000745c16b28f4cb95a8c86258bdc4c32ecb6ddaa14246333fd11ddf0e135",
+   "sequence": "MGKLXLLIILTIXISHLTVRAQTNXSCSIGYAMIAEXGDSLAVNDEEKFPMMSVFKLHQA",
+   "_sequence_full_length": 286,
+   "_sequence_truncated_to": 60,
+   "size": 286,
+   "kind": "ambiguous",
+   "md5": "cc70743e670a1ec3da146679175a33b8",
+   "n_ambiguous": 16,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000001f096e37760b28aabf386d70ee2b9f323707bdb56efabb47b55ad5ac14c",
+   "sequence": "MDGVYLTWLISALAIGVILMPLVKPPWAKVTSEGFIDFLRRYWLHIAIVLFIYNAKDFLD",
+   "_sequence_full_length": 803,
+   "_sequence_truncated_to": 60,
+   "size": 803,
+   "kind": "ambiguous",
+   "md5": "5881c2e8c2c174c396252483652dd17b",
+   "n_ambiguous": 128,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000002d2c600011d264c5982b58b1f78d35f7a67da12015a8f3d8cb904351e73",
+   "sequence": "MIVLDECGQGAASIYFFLVVLL*LR*QLY*FTVST*KQRIPLMWQVTSTVCGRT*KPV",
+   "_sequence_full_length": 58,
+   "size": 58,
+   "kind": "ambiguous",
+   "md5": "1b8e457482ec0c26072884e583706481",
+   "n_ambiguous": 0,
+   "n_stop": 5,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000011f8af12626b56ec517c14440bb5bd85519c256e33f2418b4798a41f400d",
+   "sequence": "MQPSADEIRDVQRATWAGLSAGWEKWDSIIMDQLGPVGAAIIERLDIAEDHQHLDIAAGT",
+   "_sequence_full_length": 286,
+   "_sequence_truncated_to": 60,
+   "size": 286,
+   "kind": "ambiguous",
+   "md5": "375d92fc79325da551d596f175e9c2d0",
+   "n_ambiguous": 1,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00036c7b09a569f600db12a542b90344dc7a90164cfb4fe958672001eb0af3d8",
+   "sequence": "-FHQIDAGKVLTHMQLAAWDHDVGSCMYTTEAQAVRELLEVPADFDLTAIVGFGYPTHEI",
+   "_sequence_full_length": 84,
+   "_sequence_truncated_to": 60,
+   "size": 84,
+   "kind": "other",
+   "md5": "ecd65e61e613919a34a3826fab987d2a",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00069e89947786d3f3f9a770ce0258ee28c70c4676ad4e932e9eb2d7efffef98",
+   "sequence": "-VKNVAYLPGIIKYSLAMPDMHWGYGFCIGGVAATDPDEGGVISPGGIGYDINC",
+   "_sequence_full_length": 54,
+   "size": 54,
+   "kind": "other",
+   "md5": "9a728c14c66ade7d573ed7cb03002abc",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000857c565148634e9dd2bc0accc489111da54c6cfa078af5a75ff976053422c",
+   "sequence": "-DGVRVRGDIHVLLIGDPGTAKSQLLRYVASIAPRGVYTSGKGSTAAGLTAAVVREKSTG",
+   "_sequence_full_length": 77,
+   "_sequence_truncated_to": 60,
+   "size": 77,
+   "kind": "other",
+   "md5": "fc822e9633d243c1549ac705921d3f8d",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000686721ec91d9ec6e3b254eebd827ef6306d6fdd8a1cfaa120fabacf0f27a8",
+   "sequence": "MGEAALLLEPKQSELVDKVRELLPEGGNLNMCLTCGACSAGCPATGMEDMDPRKFVRLAL",
+   "_sequence_full_length": 431,
+   "_sequence_truncated_to": 60,
+   "size": 431,
+   "kind": "extended",
+   "md5": "74c2299a8fb1985b25560282220c20ab",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "0022fb6f1e4b73ec6d47df823d2455d723983c5a7f1746a2ddfc71bcb12afff6",
+   "sequence": "MAILAGKKVIAVGDRDGVPGPAIAECAKSAGAEVVFATTECFVUTAAGTMDLQNQARIKE",
+   "_sequence_full_length": 156,
+   "_sequence_truncated_to": 60,
+   "size": 156,
+   "kind": "extended",
+   "md5": "4ffe742dfa3377b2a6bed7d4625f12b5",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "0000bc401c7987a441ead883adbf34720341c6eabdef3a86d0cc71c9ca23e070",
+   "sequence": "MAENLPAKNDSQILIYQTEGGKTKIEVLLMDETVWLTQKLIAELFQTTKQNISLHIRNIY",
+   "_sequence_full_length": 329,
+   "_sequence_truncated_to": 60,
+   "size": 329,
+   "kind": "ambiguous",
+   "md5": "9d53d2a002454f85492933a7a3009536",
+   "n_ambiguous": 0,
+   "n_stop": 2,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "000000f4562288c011e3258127d59243602d79dc6c6b06686dc2876282c6bf65",
+   "sequence": "KGLYLQSETEVLHRFLINELDKHNLFFDEIYYCVHHPDVGNCICRKPDSLFVEKALARFN",
+   "_sequence_full_length": 103,
+   "_sequence_truncated_to": 60,
+   "size": 103,
+   "kind": "basic",
+   "md5": "af6512bbbeb3eca042aff9abbc4d66f5",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "00000114c98b12f81efb0a9920264ac4c1a6c5a81beecfe5ae9eed6d87e073c5",
+   "sequence": "AACGAIREDADHKTRITPQAAPSGLRTHPIGLNDNQGRFFLTKKIIKDTQSNYQLCELL",
+   "_sequence_full_length": 59,
+   "size": 59,
+   "kind": "basic",
+   "md5": "2856962fc7c9b9b04ecf717aceb0addd",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "01b64d4b5a01f314502b6ef17faa03b40654266c8f56d2700794a43019b2cb37",
+   "sequence": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+   "_sequence_full_length": 31210,
+   "_sequence_truncated_to": 60,
+   "size": 31210,
+   "kind": "ambiguous",
+   "md5": "51cd5a006cc2ea2135e13eae3c288047",
+   "n_ambiguous": 31195,
+   "n_stop": 0,
+   "starts_with_m": false,
+   "_source_file": "proteins/proteins_00000.parquet"
+  },
+  {
+   "hash": "06101e170c22fd1e3eb5769d9ec67e9b76a226c73f20c30aa46e2436cb60abce",
+   "sequence": "MKV",
+   "_sequence_full_length": 3,
+   "size": 3,
+   "kind": "basic",
+   "md5": "bc5a0dfbf35ec22ac2c0f8c1e5534d8e",
+   "n_ambiguous": 0,
+   "n_stop": 0,
+   "starts_with_m": true,
+   "_source_file": "proteins/proteins_00000.parquet"
+  }
+ ],
+ "bakta": [
+  {
+   "hash": "000000366f7db365d54ce5a47b858dbf4da67f81b55bcabe1b2900ef6ff6c094",
+   "length": 494,
+   "aa_hexdigest": "2fe1dce0650a1d4b89356ff43c53694a",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "PFAM:PF00682.25",
+    "PFAM:PF02436.23"
+   ],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 54091.158700000036,
+    "isoelectric_point": 6.050306129455566
+   },
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_A0A6H9Y611",
+    "uniref50_id": "UniRef50_Q58628",
+    "product": "sodium-extruding oxaloacetate decarboxylase subunit alpha",
+    "gene": "oadA",
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": null,
+    "ec_ids": [
+     "7.2.4.2"
+    ],
+    "go_ids": [
+     "GO:0006814",
+     "GO:0008948",
+     "GO:0015081"
+    ],
+    "query_cov": 1.0,
+    "subject_cov": 0.801948051948052,
+    "identity": 0.818,
+    "score": 801.0,
+    "evalue": 5.1e-288,
+    "valid": false
+   },
+   "pscc": null,
+   "pfams": [
+    {
+     "id": "PF00682.25",
+     "name": "HMGL-like",
+     "length": 269,
+     "aa_cov": 0.5364372469635628,
+     "hmm_cov": 0.9553903345724907,
+     "evalue": 2.746088804768418e-19,
+     "score": 70.22683715820312,
+     "start": 3,
+     "stop": 267
+    },
+    {
+     "id": "PF02436.23",
+     "name": "PYC_OADA",
+     "length": 204,
+     "aa_cov": 0.3866396761133603,
+     "hmm_cov": 0.9754901960784313,
+     "evalue": 4.3960582778804664e-57,
+     "score": 193.7327117919922,
+     "start": 291,
+     "stop": 481
+    }
+   ],
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "eefa33287d8abc662ff6c48b0fadb556fdb034686fd0dcfec6f2d56ac1fd2a03",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "01a883a3a6dc7fa48ed8d8c17105251a97a77e0a3313411f0b6955a3f8449f08",
+   "length": 138,
+   "aa_hexdigest": "d4192abce73b2784c1e9d6490819fb44",
+   "type": "cds",
+   "description": "",
+   "product": "Hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "RefSeq:WP_247340056.1",
+    "SO:0001217",
+    "UniParc:UPI0006BE0ECC",
+    "UniRef:UniRef100_A0A0K1TUR2",
+    "UniRef:UniRef50_A0A0K1TVW5",
+    "UniRef:UniRef90_A0A0K1TVW5"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI0006BE0ECC",
+    "ncbi_nrp_id": "WP_247340056.1",
+    "uniref100_id": "UniRef100_A0A0K1TUR2",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI0006BE0ECC",
+     "RefSeq:WP_247340056.1",
+     "UniRef:UniRef100_A0A0K1TUR2"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_A0A0K1TUR2",
+    "uniref90_id": "UniRef90_A0A0K1TVW5",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0A0K1TVW5",
+    "uniref50_id": "UniRef50_A0A0K1TVW5",
+    "product": "Hypothetical 15.0 kDa protein",
+    "gene": null,
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_A0A0K1TVW5",
+    "product": "Hypothetical 15.0 kDa protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_A0A0K1TVW5"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_72",
+   "record_digest": "b5ed186e1240feff82c3fa670dc436d468a4a46a07b8c071978c7734cb20095c",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "000000cce1b7eb01285fd5a3a1c1e25de2979c953e58e9730929f5466051f0bf",
+   "length": 331,
+   "aa_hexdigest": "2d505c6fe61fe296b9e1c0f17838aec8",
+   "type": "cds",
+   "description": "",
+   "product": "sphingomyelinase C",
+   "gene": "sph",
+   "genes": [
+    "sph"
+   ],
+   "db_xrefs": [
+    "COG:COG3568",
+    "COG:R",
+    "EC:3.1.4.12",
+    "GO:0004767",
+    "GO:0005576",
+    "GO:0031640",
+    "KEGG:K01117",
+    "NCBIProtein:AAP24691.1",
+    "SO:0001217",
+    "UniRef:UniRef50_P11889",
+    "UniRef:UniRef90_P11889"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_P11889",
+    "uniref50_id": "UniRef50_P11889",
+    "product": "sphingomyelin phosphodiesterase",
+    "gene": "sph",
+    "cog_id": "COG3568",
+    "cog_category": "R",
+    "kegg_orthology_id": "K01117",
+    "ec_ids": [
+     "3.1.4.12"
+    ],
+    "go_ids": [
+     "GO:0004767",
+     "GO:0005576",
+     "GO:0031640"
+    ],
+    "query_cov": 0.945619335347432,
+    "subject_cov": 0.828042328042328,
+    "identity": 0.9840000000000001,
+    "score": 624.0,
+    "evalue": 1.32e-224,
+    "valid": true
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_P11889",
+    "product": "Sphingomyelinase C",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_P11889"
+    ]
+   },
+   "pfams": null,
+   "expert": [
+    {
+     "type": "amrfinder",
+     "rank": 95,
+     "gene": "sph",
+     "product": "sphingomyelinase C",
+     "method": "BLASTP",
+     "id": "AAP24691.1",
+     "source": null,
+     "identity": 0.9936,
+     "query_cov": 0.945619335347432,
+     "subject_cov": null,
+     "model_cov": 0.9259999999999999,
+     "evalue": null,
+     "score": null,
+     "db_xrefs": [
+      "NCBIProtein:AAP24691.1"
+     ]
+    }
+   ],
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "03f20349932ca09790cfc6eec3db8881795a1fb772a347542b356af3fea871f8",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "000002ec8c5f386b1e4937b23158cae2904ecccdefda0d8eb9c4b9009c1d0f4f",
+   "length": 724,
+   "aa_hexdigest": "bfa2618e96c120ca41bcf29b97cfe009",
+   "type": "cds",
+   "description": "",
+   "product": "siderophore salmochelin receptor IroN",
+   "gene": "iroN",
+   "genes": [
+    "fepA",
+    "iroN"
+   ],
+   "db_xrefs": [
+    "COG:COG4771",
+    "COG:P",
+    "NCBIProtein:AEG95593.1",
+    "RefSeq:WP_142426339.1",
+    "SO:0001217",
+    "UniParc:UPI001157ED54",
+    "UniRef:UniRef100_UPI001157ED54",
+    "UniRef:UniRef50_P05825",
+    "UniRef:UniRef90_A0AAJ5M1D2",
+    "VFDB:VFC0272",
+    "VFDB:VFG044334"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI001157ED54",
+    "ncbi_nrp_id": "WP_142426339.1",
+    "uniref100_id": "UniRef100_UPI001157ED54",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI001157ED54",
+     "RefSeq:WP_142426339.1",
+     "UniRef:UniRef100_UPI001157ED54"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_UPI001157ED54",
+    "uniref90_id": "UniRef90_A0AAJ5M1D2",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0AAJ5M1D2",
+    "uniref50_id": "UniRef50_P05825",
+    "product": "Siderophore salmochelin receptor IroN",
+    "gene": "FepA",
+    "cog_id": "COG4771",
+    "cog_category": "P",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_P05825",
+    "product": "Ferrienterobactin receptor",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_P05825"
+    ]
+   },
+   "pfams": null,
+   "expert": [
+    {
+     "type": "amrfinder",
+     "rank": 95,
+     "gene": "iroN",
+     "product": "siderophore salmochelin receptor IroN",
+     "method": "BLASTP",
+     "id": "AEG95593.1",
+     "source": null,
+     "identity": 0.9986,
+     "query_cov": 1.0,
+     "subject_cov": null,
+     "model_cov": 1.0,
+     "evalue": null,
+     "score": null,
+     "db_xrefs": [
+      "NCBIProtein:AEG95593.1"
+     ]
+    },
+    {
+     "type": "expert_proteins",
+     "rank": 75,
+     "gene": "iroN",
+     "product": "salmochelin receptor IroN",
+     "method": null,
+     "id": "VFG044334",
+     "source": "VFDB",
+     "identity": 0.9359999999999999,
+     "query_cov": 1.0,
+     "subject_cov": 1.0,
+     "model_cov": null,
+     "evalue": 0.0,
+     "score": 1366.0,
+     "db_xrefs": [
+      "VFDB:VFG044334",
+      "VFDB:VFC0272"
+     ]
+    }
+   ],
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke2_batch_161",
+   "record_digest": "190103a87cc3e7b0e27ff62d2b80f7cd9db6e78461022ef8348215d8c3514659",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "00000005c087b43e5f07b3e5dc966ee75c945f6dc47653ebbf9d2993a7dbcdf7",
+   "length": 157,
+   "aa_hexdigest": "7e55dcc1ba1442520cb51a43a1fff5da",
+   "type": "cds",
+   "description": "",
+   "product": "tRNA threonylcarbamoyladenosine biosynthesis protein TsaB",
+   "gene": "tsaB",
+   "genes": [
+    "tsaB"
+   ],
+   "db_xrefs": [
+    "COG:COG1214",
+    "COG:J",
+    "RefSeq:WP_231227173.1",
+    "SO:0001217",
+    "UniParc:UPI001E37D67F",
+    "UniRef:UniRef100_UPI001E37D67F",
+    "UniRef:UniRef50_O25691",
+    "UniRef:UniRef90_O25691"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI001E37D67F",
+    "ncbi_nrp_id": "WP_231227173.1",
+    "uniref100_id": "UniRef100_UPI001E37D67F",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI001E37D67F",
+     "RefSeq:WP_231227173.1",
+     "UniRef:UniRef100_UPI001E37D67F"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_UPI001E37D67F",
+    "uniref90_id": "UniRef90_O25691",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_O25691",
+    "uniref50_id": "UniRef50_O25691",
+    "product": "tRNA threonylcarbamoyladenosine biosynthesis protein TsaB",
+    "gene": "TsaB",
+    "cog_id": "COG1214",
+    "cog_category": "J",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_O25691",
+    "product": "tRNA threonylcarbamoyladenosine biosynthesis protein TsaB",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_O25691"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke2_batch_124",
+   "record_digest": "63747263b2ac375ea4b4db67f441cada4fa3f5e27098061b85fff1be81051bc2",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "00000009ba423c2c0a75cecfaaeac1eb11b2768d94e00e6683f84a4df8e7221d",
+   "length": 226,
+   "aa_hexdigest": "cf4e2f31837160a24f8e009d1bccdfb8",
+   "type": "cds",
+   "description": "",
+   "product": "ABC transporter ATP-binding protein",
+   "gene": "lolD",
+   "genes": [
+    "lolD"
+   ],
+   "db_xrefs": [
+    "COG:COG1136",
+    "COG:M",
+    "RefSeq:WP_115720038.1",
+    "SO:0001217",
+    "UniParc:UPI000E20BDED",
+    "UniRef:UniRef100_UPI000E20BDED",
+    "UniRef:UniRef50_K2K3D7",
+    "UniRef:UniRef90_UPI000E20BDED"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI000E20BDED",
+    "ncbi_nrp_id": "WP_115720038.1",
+    "uniref100_id": "UniRef100_UPI000E20BDED",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI000E20BDED",
+     "RefSeq:WP_115720038.1",
+     "UniRef:UniRef100_UPI000E20BDED"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_UPI000E20BDED",
+    "uniref90_id": "UniRef90_UPI000E20BDED",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_UPI000E20BDED",
+    "uniref50_id": "UniRef50_K2K3D7",
+    "product": "ABC transporter ATP-binding protein",
+    "gene": "LolD",
+    "cog_id": "COG1136",
+    "cog_category": "M",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_K2K3D7",
+    "product": "ABC transporter-like protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_K2K3D7"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "dcf2f0d2aae0e21e518cd30b470f3b7222db53d5883b65e5f952084fa3744fd4",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "000000a0b7c5cbf3ed27c408af8e7e735fbd84d6349ae84cce40cc9e31b0c7f0",
+   "length": 565,
+   "aa_hexdigest": "a0ccb775e0f90dcc3ecb2f178a96b359",
+   "type": "cds",
+   "description": "",
+   "product": "Type II/IV secretion system protein",
+   "gene": "gspE",
+   "genes": [
+    "gspE",
+    "pilB"
+   ],
+   "db_xrefs": [
+    "COG:COG2804",
+    "COG:NU",
+    "RefSeq:WP_145171095.1",
+    "SO:0001217",
+    "UniParc:UPI001187908B",
+    "UniRef:UniRef100_A0A517WPU6",
+    "UniRef:UniRef50_A0A660VLB4",
+    "UniRef:UniRef90_A0A518IJG0"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI001187908B",
+    "ncbi_nrp_id": "WP_145171095.1",
+    "uniref100_id": "UniRef100_A0A517WPU6",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI001187908B",
+     "RefSeq:WP_145171095.1",
+     "UniRef:UniRef100_A0A517WPU6"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_A0A517WPU6",
+    "uniref90_id": "UniRef90_A0A518IJG0",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0A518IJG0",
+    "uniref50_id": "UniRef50_A0A660VLB4",
+    "product": "Type II/IV secretion system protein",
+    "gene": "GspE/PilB",
+    "cog_id": "COG2804",
+    "cog_category": "NU",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": null,
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke3_batch_2050",
+   "record_digest": "b3e70b034c221595b3660e3e4abaa0d8d120b304f5bb74cfd61cb8108418808e",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "0000027b04da6336fb27d323ad6d704ff2bccba7e6fd169d7f16247a00427e2f",
+   "length": 398,
+   "aa_hexdigest": "de29df6b03180e56b8778fc0f40997bb",
+   "type": "cds",
+   "description": "",
+   "product": "VWA containing CoxE family protein",
+   "gene": "coxE2",
+   "genes": [
+    "coxE",
+    "coxE2"
+   ],
+   "db_xrefs": [
+    "COG:COG3825",
+    "COG:S",
+    "SO:0001217",
+    "UniRef:UniRef50_A0A8J6M8P9",
+    "UniRef:UniRef90_Q185C4"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_Q185C4",
+    "uniref50_id": "UniRef50_A0A8J6M8P9",
+    "product": "VWA containing CoxE family protein",
+    "gene": "CoxE2",
+    "cog_id": "COG3825",
+    "cog_category": "S",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": 1.0,
+    "subject_cov": 1.0,
+    "identity": 0.995,
+    "score": 808.0,
+    "evalue": 5.94e-296,
+    "valid": true
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_A0A8J6M8P9",
+    "product": "VWA domain-containing protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_A0A8J6M8P9"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke2_batch_33",
+   "record_digest": "ac034a7464a484388958fcdd13ae20c5d32aed98eb82afaa29334921395b5c8b",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "0000000b8f544dc8aa9eb2fb2c0af7a2dc4c96aecba90fb519a42f8c8f084a43",
+   "length": 259,
+   "aa_hexdigest": "07a114c61b287139331fb41e700d4380",
+   "type": "cds",
+   "description": "",
+   "product": "Exodeoxyribonuclease III Xth",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "SO:0001217",
+    "UniRef:UniRef50_F4GLK3"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_A0A1R0WF53",
+    "uniref50_id": "UniRef50_F4GLK3",
+    "product": "exodeoxyribonuclease III",
+    "gene": null,
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": "K01142",
+    "ec_ids": [
+     "3.1.11.2"
+    ],
+    "go_ids": [
+     "GO:0004518",
+     "GO:0006281"
+    ],
+    "query_cov": 0.9922779922779923,
+    "subject_cov": 0.9922779922779923,
+    "identity": 0.899,
+    "score": 498.0,
+    "evalue": 8.76e-178,
+    "valid": false
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_F4GLK3",
+    "product": "Exodeoxyribonuclease III Xth",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_F4GLK3"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "f90be42715a6e11e5d121e08c8d90b16fc6adc26aa0db74ff40c424c3de8efb6",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "00000021f1914c569eb1fc87d569abdbd55c0319dbba403a0714cb2eaa5005c0",
+   "length": 656,
+   "aa_hexdigest": "a0b1ba1dbc2a96032eecce033dda0094",
+   "type": "cds",
+   "description": "",
+   "product": "excinuclease ABC subunit UvrB",
+   "gene": "uvrB",
+   "genes": [
+    "uvrB"
+   ],
+   "db_xrefs": [
+    "EC:3.1.25.-",
+    "GO:0003677",
+    "GO:0005515",
+    "GO:0005524",
+    "GO:0006289",
+    "GO:0009380",
+    "GO:0016787",
+    "GO:0016887",
+    "KEGG:K03702",
+    "SO:0001217",
+    "UniRef:UniRef50_B2A713",
+    "UniRef:UniRef90_A0A1Q9JHM3"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_A0A1Q9JHM3",
+    "uniref50_id": "UniRef50_B2A713",
+    "product": "excinuclease ABC subunit UvrB",
+    "gene": "uvrB",
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": "K03702",
+    "ec_ids": [
+     "3.1.25.-"
+    ],
+    "go_ids": [
+     "GO:0003677",
+     "GO:0005515",
+     "GO:0005524",
+     "GO:0006289",
+     "GO:0009380",
+     "GO:0016787",
+     "GO:0016887"
+    ],
+    "query_cov": 1.0,
+    "subject_cov": 0.967551622418879,
+    "identity": 0.9940000000000001,
+    "score": 1265.0,
+    "evalue": 0.0,
+    "valid": true
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_B2A713",
+    "product": "UvrABC system protein B",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_B2A713"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "cd9302733051c2560af373d255b1ee7443e378f61ccfc2f0eb8cfb179e7a9e84",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "00d86459168530cf5e0885e5b4d73e852f50ca9753ad8d16d7581faee9404b78",
+   "length": 82142,
+   "aa_hexdigest": "6c7642587732c0b551f80f47994f472a",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "PFAM:PF01739.24",
+    "PFAM:PF01266.30",
+    "PFAM:PF00383.29",
+    "PFAM:PF00196.25",
+    "PFAM:PF02518.31",
+    "PFAM:PF02985.28",
+    "PFAM:PF13646.12",
+    "PFAM:PF13513.12",
+    "PFAM:PF12844.13",
+    "PFAM:PF01381.28",
+    "PFAM:PF13560.12",
+    "PFAM:PF08241.18",
+    "PFAM:PF08242.18",
+    "PFAM:PF13489.12",
+    "PFAM:PF13649.12",
+    "PFAM:PF13450.12",
+    "PFAM:PF17831.6",
+    "PFAM:PF07992.20",
+    "PFAM:PF00072.30",
+    "PFAM:PF08281.18",
+    "PFAM:PF01464.25",
+    "PFAM:PF00456.26",
+    "PFAM:PF02779.29"
+   ],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 9296270.966599762,
+    "isoelectric_point": 7.134453010559082
+   },
+   "ups": null,
+   "ips": null,
+   "psc": null,
+   "pscc": null,
+   "pfams": [
+    {
+     "id": "PF01739.24",
+     "name": "CheR",
+     "length": 84,
+     "aa_cov": 0.0010226193664629544,
+     "hmm_cov": 0.9404761904761905,
+     "evalue": 2.299711253162038e-16,
+     "score": 60.47598648071289,
+     "start": 45162,
+     "stop": 45245
+    },
+    {
+     "id": "PF01266.30",
+     "name": "DAO",
+     "length": 425,
+     "aa_cov": 0.004918312191083733,
+     "hmm_cov": 0.788235294117647,
+     "evalue": 4.772886250277505e-55,
+     "score": 188.17039489746094,
+     "start": 81337,
+     "stop": 81740
+    },
+    {
+     "id": "PF00383.29",
+     "name": "dCMP_cyt_deam_1",
+     "length": 149,
+     "aa_cov": 0.0017530617710793503,
+     "hmm_cov": 0.6442953020134228,
+     "evalue": 3.1729609662164573e-07,
+     "score": 30.8418025970459,
+     "start": 77939,
+     "stop": 78082
+    },
+    {
+     "id": "PF00196.25",
+     "name": "GerE",
+     "length": 46,
+     "aa_cov": 0.000560005843539237,
+     "hmm_cov": 1.0,
+     "evalue": 4.974087203086529e-10,
+     "score": 39.521305084228516,
+     "start": 66456,
+     "stop": 66501
+    },
+    {
+     "id": "PF02518.31",
+     "name": "HATPase_c",
+     "length": 111,
+     "aa_cov": 0.0013147963283095128,
+     "hmm_cov": 0.963963963963964,
+     "evalue": 8.185780620391976e-29,
+     "score": 100.94500732421875,
+     "start": 57795,
+     "stop": 57902
+    },
+    {
+     "id": "PF02985.28",
+     "name": "HEAT",
+     "length": 25,
+     "aa_cov": 0.0003043510019234983,
+     "hmm_cov": 1.0,
+     "evalue": 1.8078386395324207e-06,
+     "score": 28.29845428466797,
+     "start": 31605,
+     "stop": 31629
+    },
+    {
+     "id": "PF13646.12",
+     "name": "HEAT_2",
+     "length": 59,
+     "aa_cov": 0.000718268364539456,
+     "hmm_cov": 1.0,
+     "evalue": 2.304813245835805e-34,
+     "score": 118.18177032470703,
+     "start": 31642,
+     "stop": 31700
+    },
+    {
+     "id": "PF13513.12",
+     "name": "HEAT_EZ",
+     "length": 30,
+     "aa_cov": 0.000365221202308198,
+     "hmm_cov": 1.0,
+     "evalue": 3.971693501832222e-06,
+     "score": 27.88907814025879,
+     "start": 31599,
+     "stop": 31628
+    },
+    {
+     "id": "PF12844.13",
+     "name": "HTH_19",
+     "length": 53,
+     "aa_cov": 0.0006452241240778165,
+     "hmm_cov": 0.9245283018867925,
+     "evalue": 1.1930585205414003e-14,
+     "score": 54.60352325439453,
+     "start": 56232,
+     "stop": 56284
+    },
+    {
+     "id": "PF01381.28",
+     "name": "HTH_3",
+     "length": 38,
+     "aa_cov": 0.00046261352292371747,
+     "hmm_cov": 1.0,
+     "evalue": 1.1650477660040622e-34,
+     "score": 118.79978942871094,
+     "start": 55899,
+     "stop": 55936
+    },
+    {
+     "id": "PF13560.12",
+     "name": "HTH_31",
+     "length": 48,
+     "aa_cov": 0.0005721798836161769,
+     "hmm_cov": 1.0,
+     "evalue": 2.239027186763164e-25,
+     "score": 89.3624496459961,
+     "start": 65222,
+     "stop": 65268
+    },
+    {
+     "id": "PF08241.18",
+     "name": "Methyltransf_11",
+     "length": 93,
+     "aa_cov": 0.001083489566847654,
+     "hmm_cov": 1.0,
+     "evalue": 9.359063199159845e-25,
+     "score": 87.7506332397461,
+     "start": 69593,
+     "stop": 69681
+    },
+    {
+     "id": "PF08242.18",
+     "name": "Methyltransf_12",
+     "length": 97,
+     "aa_cov": 0.001071315526770714,
+     "hmm_cov": 1.0,
+     "evalue": 7.95487667469755e-09,
+     "score": 36.78828811645508,
+     "start": 69593,
+     "stop": 69680
+    },
+    {
+     "id": "PF13489.12",
+     "name": "Methyltransf_23",
+     "length": 98,
+     "aa_cov": 0.0011565338073092936,
+     "hmm_cov": 0.9591836734693877,
+     "evalue": 2.5640084717446308e-09,
+     "score": 37.6984977722168,
+     "start": 69585,
+     "stop": 69679
+    },
+    {
+     "id": "PF13649.12",
+     "name": "Methyltransf_25",
+     "length": 97,
+     "aa_cov": 0.001071315526770714,
+     "hmm_cov": 1.0,
+     "evalue": 6.659820404994495e-17,
+     "score": 62.63385772705078,
+     "start": 69592,
+     "stop": 69679
+    },
+    {
+     "id": "PF13450.12",
+     "name": "NAD_binding_8",
+     "length": 56,
+     "aa_cov": 0.0006817462443086363,
+     "hmm_cov": 0.9285714285714286,
+     "evalue": 8.111739021962074e-15,
+     "score": 55.514217376708984,
+     "start": 64158,
+     "stop": 64213
+    },
+    {
+     "id": "PF17831.6",
+     "name": "PDH_E1_M",
+     "length": 120,
+     "aa_cov": 0.001448710769155852,
+     "hmm_cov": 1.0,
+     "evalue": 4.916796368160513e-06,
+     "score": 26.727575302124023,
+     "start": 68076,
+     "stop": 68194
+    },
+    {
+     "id": "PF07992.20",
+     "name": "Pyr_redox_2",
+     "length": 38,
+     "aa_cov": 0.0004382654427698376,
+     "hmm_cov": 0.9736842105263158,
+     "evalue": 5.254283490691906e-06,
+     "score": 26.73586082458496,
+     "start": 64155,
+     "stop": 64190
+    },
+    {
+     "id": "PF00072.30",
+     "name": "Response_reg",
+     "length": 110,
+     "aa_cov": 0.0013391444084633927,
+     "hmm_cov": 0.9272727272727272,
+     "evalue": 7.574371586473402e-31,
+     "score": 107.22352600097656,
+     "start": 35247,
+     "stop": 35356
+    },
+    {
+     "id": "PF08281.18",
+     "name": "Sigma70_r4_2",
+     "length": 42,
+     "aa_cov": 0.0004991356431545373,
+     "hmm_cov": 1.0,
+     "evalue": 7.406615491732232e-07,
+     "score": 29.376453399658203,
+     "start": 60282,
+     "stop": 60322
+    },
+    {
+     "id": "PF01464.25",
+     "name": "SLT",
+     "length": 96,
+     "aa_cov": 0.0011565338073092936,
+     "hmm_cov": 0.8645833333333334,
+     "evalue": 1.8690980071595783e-11,
+     "score": 44.231170654296875,
+     "start": 17589,
+     "stop": 17683
+    },
+    {
+     "id": "PF00456.26",
+     "name": "Transketolase_N",
+     "length": 119,
+     "aa_cov": 0.0014000146088480924,
+     "hmm_cov": 1.0,
+     "evalue": 1.1457337534627744e-19,
+     "score": 71.22699737548828,
+     "start": 67665,
+     "stop": 67779
+    },
+    {
+     "id": "PF02779.29",
+     "name": "Transket_pyr",
+     "length": 143,
+     "aa_cov": 0.0017287136909254705,
+     "hmm_cov": 0.9300699300699301,
+     "evalue": 5.7967267041822055e-08,
+     "score": 33.2386589050293,
+     "start": 68045,
+     "stop": 68186
+    }
+   ],
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_37",
+   "record_digest": "eb1369713371e06759370b6ed271addc534873e5c80adbb7da9d92120ef3ee19",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "004c75c4a5cf6faaa9c8a200457de7a8bc4845becf71d5ef6883ef5d3f1caf70",
+   "length": 2,
+   "aa_hexdigest": "6b40fe07a0e5a93eef07242975e83ec1",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 202.2508,
+    "isoelectric_point": 5.525000190734862
+   },
+   "ups": null,
+   "ips": null,
+   "psc": null,
+   "pscc": null,
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_13",
+   "record_digest": "9f00fac585d3570a533e774e545a28b054c87849a74353f16c62944c485c197e",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "00000005c67dc16b7214e0a6b33807667dbece3ae24449f15756720f9e47f3c4",
+   "length": 166,
+   "aa_hexdigest": "6ae0a98a7ded6a9302a92ae314508b76",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 17721.09499999999,
+    "isoelectric_point": 7.777610969543457
+   },
+   "ups": null,
+   "ips": null,
+   "psc": null,
+   "pscc": null,
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_0",
+   "record_digest": "97d2aee4dbe3cc33bc73554d2d3d03b0a9cb5464c0fef7b6c56d8b63399d23db",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "01cdff8ea6d3d52f4d7915e20912af505673458c2a1bf2611ba3850c424c12ca",
+   "length": 177,
+   "aa_hexdigest": "871a699fafedd9c3619bb9ad3647fad6",
+   "type": "cds",
+   "description": "",
+   "product": "YdbS-like PH domain-containing protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "RefSeq:WP_071339214.1",
+    "SO:0001217",
+    "UniParc:UPI0008F4911C",
+    "UniRef:UniRef100_UPI0008F4911C",
+    "UniRef:UniRef50_A0A117PHD1",
+    "UniRef:UniRef90_A0A385DFJ5"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI0008F4911C",
+    "ncbi_nrp_id": "WP_071339214.1",
+    "uniref100_id": "UniRef100_UPI0008F4911C",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI0008F4911C",
+     "RefSeq:WP_071339214.1",
+     "UniRef:UniRef100_UPI0008F4911C"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_UPI0008F4911C",
+    "uniref90_id": "UniRef90_A0A385DFJ5",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0A385DFJ5",
+    "uniref50_id": "UniRef50_A0A117PHD1",
+    "product": "YdbS-like PH domain-containing protein",
+    "gene": null,
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_A0A117PHD1",
+    "product": "YdbS-like PH domain-containing protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_A0A117PHD1"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke2_batch_304",
+   "record_digest": "c9e396217560b775cbaa6c9e494ba2fa6309fab45dfa176114ef35666bef3232",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "01cdff8e2b96ea3a58cbbc2f7ad912fe6956e81b1a23100d050fcbb0e02229c7",
+   "length": 211,
+   "aa_hexdigest": "6f1e2ed09fd4dd9c727631993c41e3a2",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "PFAM:PF13505.12"
+   ],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 22780.595100000006,
+    "isoelectric_point": 8.512743949890137
+   },
+   "ups": null,
+   "ips": null,
+   "psc": null,
+   "pscc": null,
+   "pfams": [
+    {
+     "id": "PF13505.12",
+     "name": "OMP_b-brl",
+     "length": 205,
+     "aa_cov": 0.9289099526066351,
+     "hmm_cov": 0.8390243902439024,
+     "evalue": 3.2361101235818206e-07,
+     "score": 31.333139419555664,
+     "start": 16,
+     "stop": 211
+    }
+   ],
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_79",
+   "record_digest": "680f8c309ac219722a6545f07fca595fe717a70196ff39be1bbcd6e371985fe7",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "01cdff871ef43e7f449835afde487dc97088258bc8b0b75314341036581fa37a",
+   "length": 268,
+   "aa_hexdigest": "678dd333a4f0905b2ec9da9b75a8d846",
+   "type": "cds",
+   "description": "",
+   "product": "hypothetical protein",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "PFAM:PF01510.30"
+   ],
+   "hypothetical": true,
+   "seq_stats": {
+    "molecular_weight": 29007.098899999994,
+    "isoelectric_point": 6.292156028747559
+   },
+   "ups": null,
+   "ips": null,
+   "psc": null,
+   "pscc": null,
+   "pfams": [
+    {
+     "id": "PF01510.30",
+     "name": "Amidase_2",
+     "length": 70,
+     "aa_cov": 0.22761194029850745,
+     "hmm_cov": 0.8571428571428571,
+     "evalue": 1.3369133228406384e-05,
+     "score": 26.157747268676758,
+     "start": 208,
+     "stop": 268
+    }
+   ],
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "gtdb_r232_bac120_batch_79",
+   "record_digest": "7d14eaf30c76eda58ad1b9677bf831f410e61e0c4cd38523b3eaed343425bda5",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "0000536e52e68b3537ad0712361f97bda6d19df44c587a8308886ebe02004d8f",
+   "length": 314,
+   "aa_hexdigest": "bab5513e0e4f7e6b224e0cceb995d522",
+   "type": "cds",
+   "description": "",
+   "product": "Aldo/keto reductase",
+   "gene": null,
+   "genes": [],
+   "db_xrefs": [
+    "SO:0001217",
+    "UniRef:UniRef50_R9LB13",
+    "UniRef:UniRef90_A0A231RL31"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_A0A231RL31",
+    "uniref50_id": "UniRef50_R9LB13",
+    "product": "Aldo/keto reductase",
+    "gene": null,
+    "cog_id": null,
+    "cog_category": null,
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": 0.9936305732484076,
+    "subject_cov": 0.9936305732484076,
+    "identity": 0.917,
+    "score": 570.0,
+    "evalue": 1.92e-204,
+    "valid": true
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_R9LB13",
+    "product": "NADP-dependent oxidoreductase domain-containing protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_R9LB13"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": [
+    "gene"
+   ],
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke4_batch_0",
+   "record_digest": "9c73bb23199c3443192ac904b47221538eafae706b1a258de158d4ef7df83082",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "000176c9fee6bb32363c54a66009d91cd5694e07907d9f7115ed1c7c8eb08412",
+   "length": 262,
+   "aa_hexdigest": "f74fc10caddee51f45ed4c19c24893b6",
+   "type": "cds",
+   "description": "",
+   "product": "ABC transporter ATP-binding protein",
+   "gene": "dppD",
+   "genes": [
+    "dppD"
+   ],
+   "db_xrefs": [
+    "COG:COG0444",
+    "COG:EP",
+    "RefSeq:WP_056012528.1",
+    "SO:0001217",
+    "UniParc:UPI0006FC9200",
+    "UniRef:UniRef100_A0A0Q5E2C6",
+    "UniRef:UniRef50_A0A511AA07",
+    "UniRef:UniRef90_A0A0Q5E2C6"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI0006FC9200",
+    "ncbi_nrp_id": "WP_056012528.1",
+    "uniref100_id": "UniRef100_A0A0Q5E2C6",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI0006FC9200",
+     "RefSeq:WP_056012528.1",
+     "UniRef:UniRef100_A0A0Q5E2C6"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_A0A0Q5E2C6",
+    "uniref90_id": "UniRef90_A0A0Q5E2C6",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0A0Q5E2C6",
+    "uniref50_id": "UniRef50_A0A511AA07",
+    "product": "ABC transporter ATP-binding protein",
+    "gene": "DppD",
+    "cog_id": "COG0444",
+    "cog_category": "EP",
+    "kegg_orthology_id": null,
+    "ec_ids": null,
+    "go_ids": null,
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_A0A511AA07",
+    "product": "ABC transporter domain-containing protein",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_A0A511AA07"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "ke4_batch_1",
+   "record_digest": "dd79f40e96e66d0804b305446ac94838cc2bf823d8ffdbf13076ced3413b0511",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "000016527218186de79f1edd528f3171d842898d868df4295283e29d8508cfb4",
+   "length": 290,
+   "aa_hexdigest": "d39ca4c0a6f9eeb6ed9f501b9e3e0fd4",
+   "type": "cds",
+   "description": "",
+   "product": "acetyl-CoA carboxylase, carboxyltransferase subunit beta",
+   "gene": "accD",
+   "genes": [
+    "accD"
+   ],
+   "db_xrefs": [
+    "COG:COG0777",
+    "COG:I",
+    "EC:6.4.1.2",
+    "GO:0003989",
+    "GO:0006633",
+    "GO:0009317",
+    "SO:0001217",
+    "UniRef:UniRef50_Q2NSI3",
+    "UniRef:UniRef90_Q126L9"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": null,
+   "ips": null,
+   "psc": {
+    "uniref90_id": "UniRef90_Q126L9",
+    "uniref50_id": "UniRef50_Q2NSI3",
+    "product": "acetyl-CoA carboxylase, carboxyltransferase subunit beta",
+    "gene": "accD",
+    "cog_id": "COG0777",
+    "cog_category": "I",
+    "kegg_orthology_id": null,
+    "ec_ids": [
+     "6.4.1.2"
+    ],
+    "go_ids": [
+     "GO:0003989",
+     "GO:0006633",
+     "GO:0009317"
+    ],
+    "query_cov": 1.0,
+    "subject_cov": 0.9666666666666667,
+    "identity": 0.907,
+    "score": 538.0,
+    "evalue": 9.62e-193,
+    "valid": true
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_Q2NSI3",
+    "product": "Acetyl-coenzyme A carboxylase carboxyl transferase subunit beta",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_Q2NSI3"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "fitb_batch_1",
+   "record_digest": "fa2981e750cc963fb94ad215e48ea7c57c7266a944a66a2bef6629533eb70c1f",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "0000c95016febe2fd21e56d526277373ebf7fd11070e79328e7366840d1bd921",
+   "length": 447,
+   "aa_hexdigest": "9ba82b81040ef757d08409ed164a87bb",
+   "type": "cds",
+   "description": "",
+   "product": "adenylosuccinate lyase",
+   "gene": "purB",
+   "genes": [
+    "purB"
+   ],
+   "db_xrefs": [
+    "COG:COG0015",
+    "COG:F",
+    "EC:4.3.2.2",
+    "GO:0004018",
+    "GO:0006188",
+    "GO:0009152",
+    "KEGG:K01756",
+    "RefSeq:WP_015264222.1",
+    "SO:0001217",
+    "UniParc:UPI0002A16D6D",
+    "UniRef:UniRef100_L0FVG6",
+    "UniRef:UniRef50_A0A286IPW7",
+    "UniRef:UniRef90_A0A514CDE6"
+   ],
+   "hypothetical": null,
+   "seq_stats": null,
+   "ups": {
+    "uniparc_id": "UPI0002A16D6D",
+    "ncbi_nrp_id": "WP_015264222.1",
+    "uniref100_id": "UniRef100_L0FVG6",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniParc:UPI0002A16D6D",
+     "RefSeq:WP_015264222.1",
+     "UniRef:UniRef100_L0FVG6"
+    ]
+   },
+   "ips": {
+    "uniref100_id": "UniRef100_L0FVG6",
+    "uniref90_id": "UniRef90_A0A514CDE6",
+    "product": null,
+    "gene": null
+   },
+   "psc": {
+    "uniref90_id": "UniRef90_A0A514CDE6",
+    "uniref50_id": "UniRef50_A0A286IPW7",
+    "product": "adenylosuccinate lyase",
+    "gene": "purB",
+    "cog_id": "COG0015",
+    "cog_category": "F",
+    "kegg_orthology_id": "K01756",
+    "ec_ids": [
+     "4.3.2.2"
+    ],
+    "go_ids": [
+     "GO:0004018",
+     "GO:0006188",
+     "GO:0009152"
+    ],
+    "query_cov": null,
+    "subject_cov": null,
+    "identity": null,
+    "score": null,
+    "evalue": null,
+    "valid": null
+   },
+   "pscc": {
+    "uniref50_id": "UniRef50_A0A286IPW7",
+    "product": "Adenylosuccinate lyase",
+    "db_xrefs": [
+     "SO:0001217",
+     "UniRef:UniRef50_A0A286IPW7"
+    ]
+   },
+   "pfams": null,
+   "expert": null,
+   "null_keys": null,
+   "extra_json": null,
+   "bakta_version": "1.11.4",
+   "db_version": "6.0",
+   "db_type": "full",
+   "run": "fitb_batch_0",
+   "record_digest": "a2d731f025c10349c4d140b93e9fa14a3de0705ba74497a04117834b6dac9e6c",
+   "_source_file": "bakta/proteins_00000.parquet",
+   "_in_scope": true
+  }
+ ],
+ "kofam_stack": [
+  {
+   "hash": "0088143394ded1ce38c0d1634130a0e9c7807cde057ccdeb740c9f2ef053b409",
+   "n_hits": 170,
+   "best_ko": "K09667",
+   "best_score": 3140.60009765625,
+   "second_score": 1967.699951171875,
+   "hits": [
+    {
+     "ko": "K03350",
+     "score": 1546.699951171875,
+     "evalue": 0.0,
+     "bias": 151.89999389648438,
+     "rank": 4
+    },
+    {
+     "ko": "K24929",
+     "score": 1375.199951171875,
+     "evalue": 0.0,
+     "bias": 162.39999389648438,
+     "rank": 8
+    },
+    {
+     "ko": "K24925",
+     "score": 1342.300048828125,
+     "evalue": 0.0,
+     "bias": 159.60000610351562,
+     "rank": 9
+    },
+    {
+     "ko": "K09523",
+     "score": 1133.0999755859375,
+     "evalue": 0.0,
+     "bias": 135.1999969482422,
+     "rank": 16
+    },
+    {
+     "ko": "K21843",
+     "score": 1080.800048828125,
+     "evalue": 0.0,
+     "bias": 12.5,
+     "rank": 17
+    },
+    {
+     "ko": "K19870",
+     "score": 1076.199951171875,
+     "evalue": 0.0,
+     "bias": 53.099998474121094,
+     "rank": 18
+    },
+    {
+     "ko": "K12512",
+     "score": 1068.5,
+     "evalue": 0.0,
+     "bias": 167.3000030517578,
+     "rank": 19
+    },
+    {
+     "ko": "K16474",
+     "score": 936.7000122070312,
+     "evalue": 1.7e-280,
+     "bias": 138.0,
+     "rank": 27
+    },
+    {
+     "ko": "K06665",
+     "score": 864.5,
+     "evalue": 1.3e-258,
+     "bias": 171.10000610351562,
+     "rank": 31
+    },
+    {
+     "ko": "K22486",
+     "score": 800.5999755859375,
+     "evalue": 8.9e-240,
+     "bias": 128.89999389648438,
+     "rank": 35
+    },
+    {
+     "ko": "K16369",
+     "score": 740.2000122070312,
+     "evalue": 4.8e-221,
+     "bias": 95.0,
+     "rank": 37
+    },
+    {
+     "ko": "K03355",
+     "score": 681.9000244140625,
+     "evalue": 1.3e-203,
+     "bias": 138.1999969482422,
+     "rank": 43
+    },
+    {
+     "ko": "K15368",
+     "score": 644.5999755859375,
+     "evalue": 3.2e-195,
+     "bias": 148.6999969482422,
+     "rank": 46
+    },
+    {
+     "ko": "K08010",
+     "score": 644.4000244140625,
+     "evalue": 2.4e-192,
+     "bias": 174.8000030517578,
+     "rank": 47
+    },
+    {
+     "ko": "K19225",
+     "score": 596.5,
+     "evalue": 5.7e-178,
+     "bias": 72.0999984741211,
+     "rank": 50
+    },
+    {
+     "ko": "K20543",
+     "score": 577.5999755859375,
+     "evalue": 8e-172,
+     "bias": 117.19999694824219,
+     "rank": 51
+    },
+    {
+     "ko": "K11935",
+     "score": 560.2000122070312,
+     "evalue": 9.9e-167,
+     "bias": 90.5999984741211,
+     "rank": 54
+    },
+    {
+     "ko": "K04460",
+     "score": 552.0999755859375,
+     "evalue": 2.2e-164,
+     "bias": 29.100000381469727,
+     "rank": 55
+    },
+    {
+     "ko": "K19737",
+     "score": 527.5,
+     "evalue": 6.6e-157,
+     "bias": 40.29999923706055,
+     "rank": 57
+    },
+    {
+     "ko": "K10894",
+     "score": 520.2000122070312,
+     "evalue": 1.2e-154,
+     "bias": 0.0,
+     "rank": 59
+    },
+    {
+     "ko": "K21432",
+     "score": 484.20001220703125,
+     "evalue": 7e-144,
+     "bias": 103.5999984741211,
+     "rank": 62
+    },
+    {
+     "ko": "K13486",
+     "score": 446.8999938964844,
+     "evalue": 1.1e-132,
+     "bias": 158.5,
+     "rank": 64
+    },
+    {
+     "ko": "K04018",
+     "score": 445.29998779296875,
+     "evalue": 3.6e-133,
+     "bias": 171.0,
+     "rank": 65
+    },
+    {
+     "ko": "K03108",
+     "score": 380.0,
+     "evalue": 3.4e-112,
+     "bias": 63.400001525878906,
+     "rank": 72
+    },
+    {
+     "ko": "K01423",
+     "score": 352.29998779296875,
+     "evalue": 8.4e-104,
+     "bias": 123.5,
+     "rank": 74
+    },
+    {
+     "ko": "K19683",
+     "score": 347.6000061035156,
+     "evalue": 1.5e-102,
+     "bias": 68.0,
+     "rank": 75
+    },
+    {
+     "ko": "K11739",
+     "score": 331.3999938964844,
+     "evalue": 1.6e-97,
+     "bias": 76.9000015258789,
+     "rank": 76
+    },
+    {
+     "ko": "K16781",
+     "score": 314.79998779296875,
+     "evalue": 1.6e-92,
+     "bias": 83.0999984741211,
+     "rank": 79
+    },
+    {
+     "ko": "K24634",
+     "score": 264.70001220703125,
+     "evalue": 2.3e-77,
+     "bias": 81.4000015258789,
+     "rank": 81
+    },
+    {
+     "ko": "K17767",
+     "score": 240.1999969482422,
+     "evalue": 6.4e-70,
+     "bias": 77.4000015258789,
+     "rank": 86
+    },
+    {
+     "ko": "K24933",
+     "score": 239.3000030517578,
+     "evalue": 7.6e-70,
+     "bias": 80.80000305175781,
+     "rank": 87
+    },
+    {
+     "ko": "K24930",
+     "score": 186.1999969482422,
+     "evalue": 1.4e-53,
+     "bias": 103.5999984741211,
+     "rank": 97
+    },
+    {
+     "ko": "K17973",
+     "score": 142.8000030517578,
+     "evalue": 1.5e-40,
+     "bias": 32.20000076293945,
+     "rank": 102
+    },
+    {
+     "ko": "K09933",
+     "score": 136.10000610351562,
+     "evalue": 2.4e-38,
+     "bias": 5.199999809265137,
+     "rank": 103
+    },
+    {
+     "ko": "K24943",
+     "score": 95.19999694824219,
+     "evalue": 3.2e-26,
+     "bias": 72.19999694824219,
+     "rank": 112
+    }
+   ],
+   "jobs": [
+    "gtdb_r232_ar_batch_0_r1"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 35
+  },
+  {
+   "hash": "054c1fb9defd81babe3deb810811a12b049f2bf1eb6a4ce3760bc3fe1c0d3c5a",
+   "n_hits": 175,
+   "best_ko": "K09667",
+   "best_score": 3027.60009765625,
+   "second_score": 1969.5999755859375,
+   "hits": [
+    {
+     "ko": "K03350",
+     "score": 1572.5999755859375,
+     "evalue": 0.0,
+     "bias": 169.0,
+     "rank": 5
+    },
+    {
+     "ko": "K24929",
+     "score": 1378.199951171875,
+     "evalue": 0.0,
+     "bias": 187.6999969482422,
+     "rank": 7
+    },
+    {
+     "ko": "K24925",
+     "score": 1339.300048828125,
+     "evalue": 0.0,
+     "bias": 185.3000030517578,
+     "rank": 8
+    },
+    {
+     "ko": "K21843",
+     "score": 1117.5999755859375,
+     "evalue": 0.0,
+     "bias": 18.100000381469727,
+     "rank": 15
+    },
+    {
+     "ko": "K12512",
+     "score": 1087.5,
+     "evalue": 0.0,
+     "bias": 180.0,
+     "rank": 18
+    },
+    {
+     "ko": "K09523",
+     "score": 1086.300048828125,
+     "evalue": 0.0,
+     "bias": 152.89999389648438,
+     "rank": 19
+    },
+    {
+     "ko": "K19870",
+     "score": 1000.7000122070312,
+     "evalue": 8.4e-300,
+     "bias": 82.4000015258789,
+     "rank": 21
+    },
+    {
+     "ko": "K16474",
+     "score": 920.5,
+     "evalue": 1.3e-275,
+     "bias": 164.6999969482422,
+     "rank": 28
+    },
+    {
+     "ko": "K06665",
+     "score": 897.0999755859375,
+     "evalue": 1.9e-268,
+     "bias": 154.89999389648438,
+     "rank": 29
+    },
+    {
+     "ko": "K22486",
+     "score": 845.5999755859375,
+     "evalue": 1.9e-253,
+     "bias": 139.1999969482422,
+     "rank": 32
+    },
+    {
+     "ko": "K16369",
+     "score": 732.5999755859375,
+     "evalue": 9.7e-219,
+     "bias": 96.80000305175781,
+     "rank": 37
+    },
+    {
+     "ko": "K08010",
+     "score": 665.2999877929688,
+     "evalue": 1e-198,
+     "bias": 186.3000030517578,
+     "rank": 42
+    },
+    {
+     "ko": "K11935",
+     "score": 643.5,
+     "evalue": 6.5e-192,
+     "bias": 71.19999694824219,
+     "rank": 43
+    },
+    {
+     "ko": "K20543",
+     "score": 621.7999877929688,
+     "evalue": 3.6e-185,
+     "bias": 70.30000305175781,
+     "rank": 45
+    },
+    {
+     "ko": "K03355",
+     "score": 617.7999877929688,
+     "evalue": 3.1e-184,
+     "bias": 151.3000030517578,
+     "rank": 46
+    },
+    {
+     "ko": "K15368",
+     "score": 613.5,
+     "evalue": 1.2e-185,
+     "bias": 162.0,
+     "rank": 47
+    },
+    {
+     "ko": "K19225",
+     "score": 598.7999877929688,
+     "evalue": 1.1e-178,
+     "bias": 92.30000305175781,
+     "rank": 49
+    },
+    {
+     "ko": "K21432",
+     "score": 523.9000244140625,
+     "evalue": 6.5e-156,
+     "bias": 75.0,
+     "rank": 55
+    },
+    {
+     "ko": "K04460",
+     "score": 492.1000061035156,
+     "evalue": 3e-146,
+     "bias": 43.70000076293945,
+     "rank": 59
+    },
+    {
+     "ko": "K10894",
+     "score": 473.79998779296875,
+     "evalue": 1.2e-140,
+     "bias": 0.0,
+     "rank": 60
+    },
+    {
+     "ko": "K19737",
+     "score": 433.8999938964844,
+     "evalue": 1.2e-128,
+     "bias": 75.9000015258789,
+     "rank": 63
+    },
+    {
+     "ko": "K13486",
+     "score": 432.70001220703125,
+     "evalue": 2e-128,
+     "bias": 162.39999389648438,
+     "rank": 65
+    },
+    {
+     "ko": "K04018",
+     "score": 418.20001220703125,
+     "evalue": 7e-125,
+     "bias": 168.5,
+     "rank": 67
+    },
+    {
+     "ko": "K03108",
+     "score": 356.29998779296875,
+     "evalue": 5.2e-105,
+     "bias": 115.69999694824219,
+     "rank": 71
+    },
+    {
+     "ko": "K01423",
+     "score": 348.79998779296875,
+     "evalue": 9.7e-103,
+     "bias": 107.30000305175781,
+     "rank": 74
+    },
+    {
+     "ko": "K19683",
+     "score": 329.79998779296875,
+     "evalue": 3.5e-97,
+     "bias": 84.69999694824219,
+     "rank": 75
+    },
+    {
+     "ko": "K16781",
+     "score": 302.8999938964844,
+     "evalue": 6.5e-89,
+     "bias": 95.80000305175781,
+     "rank": 78
+    },
+    {
+     "ko": "K24933",
+     "score": 232.10000610351562,
+     "evalue": 1.1e-67,
+     "bias": 72.5999984741211,
+     "rank": 85
+    },
+    {
+     "ko": "K24930",
+     "score": 131.89999389648438,
+     "evalue": 4.6e-37,
+     "bias": 110.80000305175781,
+     "rank": 103
+    },
+    {
+     "ko": "K17973",
+     "score": 130.5,
+     "evalue": 7.7e-37,
+     "bias": 40.70000076293945,
+     "rank": 104
+    },
+    {
+     "ko": "K09933",
+     "score": 116.5,
+     "evalue": 2.1e-32,
+     "bias": 8.899999618530273,
+     "rank": 105
+    },
+    {
+     "ko": "K24943",
+     "score": 88.30000305175781,
+     "evalue": 4.1e-24,
+     "bias": 83.0999984741211,
+     "rank": 113
+    }
+   ],
+   "jobs": [
+    "gtdb_r232_ar_batch_3"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 32
+  },
+  {
+   "hash": "02642d6144f26bfc4caa8671af7d27184de6d94aa7cb8f83092a48891cd09578",
+   "n_hits": 325,
+   "best_ko": "K19694",
+   "best_score": 667.5,
+   "second_score": 612.4000244140625,
+   "hits": [
+    {
+     "ko": "K07658",
+     "score": 531.7000122070312,
+     "evalue": 3.8e-159,
+     "bias": 10.100000381469727,
+     "rank": 7
+    },
+    {
+     "ko": "K02483",
+     "score": 527.9000244140625,
+     "evalue": 1.9e-157,
+     "bias": 6.0,
+     "rank": 8
+    },
+    {
+     "ko": "K07775",
+     "score": 503.5,
+     "evalue": 1.5e-150,
+     "bias": 0.30000001192092896,
+     "rank": 9
+    },
+    {
+     "ko": "K07669",
+     "score": 498.1000061035156,
+     "evalue": 5.6e-149,
+     "bias": 5.300000190734863,
+     "rank": 11
+    },
+    {
+     "ko": "K07668",
+     "score": 491.8999938964844,
+     "evalue": 2.5e-147,
+     "bias": 3.799999952316284,
+     "rank": 12
+    },
+    {
+     "ko": "K07776",
+     "score": 476.29998779296875,
+     "evalue": 2.8e-142,
+     "bias": 7.099999904632568,
+     "rank": 16
+    },
+    {
+     "ko": "K10697",
+     "score": 458.1000061035156,
+     "evalue": 8.2e-137,
+     "bias": 4.199999809265137,
+     "rank": 22
+    },
+    {
+     "ko": "K07667",
+     "score": 452.5,
+     "evalue": 1.6e-134,
+     "bias": 3.0,
+     "rank": 23
+    },
+    {
+     "ko": "K07672",
+     "score": 442.0,
+     "evalue": 4.7e-132,
+     "bias": 9.899999618530273,
+     "rank": 24
+    },
+    {
+     "ko": "K11329",
+     "score": 441.79998779296875,
+     "evalue": 5e-132,
+     "bias": 10.300000190734863,
+     "rank": 25
+    },
+    {
+     "ko": "K07659",
+     "score": 441.3999938964844,
+     "evalue": 2.8e-131,
+     "bias": 9.199999809265137,
+     "rank": 26
+    },
+    {
+     "ko": "K07664",
+     "score": 440.8999938964844,
+     "evalue": 9.8e-132,
+     "bias": 8.0,
+     "rank": 27
+    },
+    {
+     "ko": "K07774",
+     "score": 427.79998779296875,
+     "evalue": 2.8e-127,
+     "bias": 7.5,
+     "rank": 31
+    },
+    {
+     "ko": "K14981",
+     "score": 426.3999938964844,
+     "evalue": 4.4e-127,
+     "bias": 0.10000000149011612,
+     "rank": 32
+    },
+    {
+     "ko": "K07671",
+     "score": 424.6000061035156,
+     "evalue": 1e-126,
+     "bias": 2.9000000953674316,
+     "rank": 34
+    },
+    {
+     "ko": "K07666",
+     "score": 423.5,
+     "evalue": 9.8e-126,
+     "bias": 9.100000381469727,
+     "rank": 36
+    },
+    {
+     "ko": "K10682",
+     "score": 415.8999938964844,
+     "evalue": 4.1e-124,
+     "bias": 0.30000001192092896,
+     "rank": 37
+    },
+    {
+     "ko": "K18987",
+     "score": 406.6000061035156,
+     "evalue": 2.4e-121,
+     "bias": 9.199999809265137,
+     "rank": 40
+    },
+    {
+     "ko": "K18349",
+     "score": 405.6000061035156,
+     "evalue": 5.7e-121,
+     "bias": 2.0999999046325684,
+     "rank": 41
+    },
+    {
+     "ko": "K18941",
+     "score": 396.3999938964844,
+     "evalue": 3.2e-118,
+     "bias": 0.20000000298023224,
+     "rank": 43
+    },
+    {
+     "ko": "K19610",
+     "score": 394.5,
+     "evalue": 1.7e-117,
+     "bias": 11.800000190734863,
+     "rank": 44
+    },
+    {
+     "ko": "K18144",
+     "score": 390.70001220703125,
+     "evalue": 2.4e-116,
+     "bias": 5.0,
+     "rank": 45
+    },
+    {
+     "ko": "K13584",
+     "score": 382.0,
+     "evalue": 2e-113,
+     "bias": 0.0,
+     "rank": 52
+    },
+    {
+     "ko": "K07771",
+     "score": 372.29998779296875,
+     "evalue": 8.7e-111,
+     "bias": 13.800000190734863,
+     "rank": 55
+    },
+    {
+     "ko": "K07661",
+     "score": 371.29998779296875,
+     "evalue": 2.1e-110,
+     "bias": 4.300000190734863,
+     "rank": 56
+    },
+    {
+     "ko": "K07772",
+     "score": 355.79998779296875,
+     "evalue": 1.1e-105,
+     "bias": 4.300000190734863,
+     "rank": 60
+    },
+    {
+     "ko": "K07660",
+     "score": 349.29998779296875,
+     "evalue": 7.7e-104,
+     "bias": 12.399999618530273,
+     "rank": 62
+    },
+    {
+     "ko": "K18073",
+     "score": 347.3999938964844,
+     "evalue": 3.5e-103,
+     "bias": 3.799999952316284,
+     "rank": 63
+    },
+    {
+     "ko": "K19082",
+     "score": 334.20001220703125,
+     "evalue": 3.5e-99,
+     "bias": 0.0,
+     "rank": 67
+    },
+    {
+     "ko": "K07720",
+     "score": 267.8999938964844,
+     "evalue": 2.4e-78,
+     "bias": 12.800000190734863,
+     "rank": 92
+    },
+    {
+     "ko": "K07690",
+     "score": 237.3000030517578,
+     "evalue": 1.1e-69,
+     "bias": 0.800000011920929,
+     "rank": 107
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_5_batch_178"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 31
+  },
+  {
+   "hash": "00005a50320af34f65e81ac2ef30817fd95039d86ff8bca4438456a5810f5077",
+   "n_hits": 70,
+   "best_ko": "K13543",
+   "best_score": 949.4000244140625,
+   "second_score": 293.8999938964844,
+   "hits": [
+    {
+     "ko": "K13543",
+     "score": 949.4000244140625,
+     "evalue": 1.4e-284,
+     "bias": 33.20000076293945,
+     "rank": 1
+    },
+    {
+     "ko": "K02496",
+     "score": 293.8999938964844,
+     "evalue": 3e-86,
+     "bias": 27.100000381469727,
+     "rank": 2
+    },
+    {
+     "ko": "K01719",
+     "score": 135.5,
+     "evalue": 3e-38,
+     "bias": 29.200000762939453,
+     "rank": 3
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_3_batch_227"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 3
+  },
+  {
+   "hash": "0000834f0c255d80ca89265b81b1628b3b389ab67f94814f23b401513e06550d",
+   "n_hits": 242,
+   "best_ko": "K07714",
+   "best_score": 581.5,
+   "second_score": 579.0,
+   "hits": [
+    {
+     "ko": "K07714",
+     "score": 581.5,
+     "evalue": 2.1e-173,
+     "bias": 0.0,
+     "rank": 1
+    },
+    {
+     "ko": "K02481",
+     "score": 579.0,
+     "evalue": 1.7e-172,
+     "bias": 0.0,
+     "rank": 2
+    },
+    {
+     "ko": "K07713",
+     "score": 577.7000122070312,
+     "evalue": 3.2e-172,
+     "bias": 0.0,
+     "rank": 3
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_4_batch_196"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 3
+  },
+  {
+   "hash": "000000a0b7c5cbf3ed27c408af8e7e735fbd84d6349ae84cce40cc9e31b0c7f0",
+   "n_hits": 72,
+   "best_ko": "K02652",
+   "best_score": 757.5999755859375,
+   "second_score": 672.0,
+   "hits": [
+    {
+     "ko": "K02652",
+     "score": 757.5999755859375,
+     "evalue": 1.5e-226,
+     "bias": 0.30000001192092896,
+     "rank": 1
+    },
+    {
+     "ko": "K02454",
+     "score": 672.0,
+     "evalue": 1.2e-200,
+     "bias": 0.20000000298023224,
+     "rank": 2
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_5_batch_396"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 2
+  },
+  {
+   "hash": "000002b713ab4ab110cf1d3547234a4950a2067fe2c8c2eafdadf098801864db",
+   "n_hits": 52,
+   "best_ko": "K02043",
+   "best_score": 281.8999938964844,
+   "second_score": 169.89999389648438,
+   "hits": [
+    {
+     "ko": "K02043",
+     "score": 281.8999938964844,
+     "evalue": 7.6e-83,
+     "bias": 3.700000047683716,
+     "rank": 1
+    },
+    {
+     "ko": "K03710",
+     "score": 169.89999389648438,
+     "evalue": 1.2e-48,
+     "bias": 3.5999999046325684,
+     "rank": 2
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_2_batch_20"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 2
+  },
+  {
+   "hash": "0000002e7ebc816436825a32eddc95b45695a66bdbe7bb019224a026cae1521e",
+   "n_hits": 4,
+   "best_ko": "K02759",
+   "best_score": 135.5,
+   "second_score": 104.30000305175781,
+   "hits": [
+    {
+     "ko": "K02759",
+     "score": 135.5,
+     "evalue": 1.4e-38,
+     "bias": 7.199999809265137,
+     "rank": 1
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_5_batch_408"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "0000002febd56b8beb352ec40f7800d97b892a4b3a9a949ac08592bba289ea58",
+   "n_hits": 74,
+   "best_ko": "K20957",
+   "best_score": 1004.2000122070312,
+   "second_score": 143.89999389648438,
+   "hits": [
+    {
+     "ko": "K20957",
+     "score": 1004.2000122070312,
+     "evalue": 2.6e-301,
+     "bias": 6.599999904632568,
+     "rank": 1
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_3_batch_21"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "00000056022b41db8f147e97b3c9480c6f4a051d999d9d1e4509e54021a9d229",
+   "n_hits": 5,
+   "best_ko": "K02233",
+   "best_score": 216.8000030517578,
+   "second_score": 4.900000095367432,
+   "hits": [
+    {
+     "ko": "K02233",
+     "score": 216.8000030517578,
+     "evalue": 6.5e-63,
+     "bias": 20.200000762939453,
+     "rank": 1
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_3_batch_218"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "0000029941c9fb1c285769ea3875849cb70d55594a4732c7c3d8e94c563f742d",
+   "n_hits": 18,
+   "best_ko": "K22003",
+   "best_score": 267.20001220703125,
+   "second_score": 133.39999389648438,
+   "hits": [
+    {
+     "ko": "K02020",
+     "score": 133.39999389648438,
+     "evalue": 1.6e-37,
+     "bias": 5.900000095367432,
+     "rank": 2
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_2_batch_80"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "000002c54321292897f37f6bd72d7aecf5abe470f0968ef76e40e4853feb87b3",
+   "n_hits": 112,
+   "best_ko": "K05875",
+   "best_score": 588.0,
+   "second_score": 574.4000244140625,
+   "hits": [
+    {
+     "ko": "K03406",
+     "score": 403.70001220703125,
+     "evalue": 1.7e-119,
+     "bias": 51.400001525878906,
+     "rank": 5
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_2_batch_109"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "000006f2f03ea72c798a7a1f2ee8f93801e665d4ec925fb571d8d3f5edb7fd4e",
+   "n_hits": 18,
+   "best_ko": "K14717",
+   "best_score": 252.8000030517578,
+   "second_score": 207.8000030517578,
+   "hits": [
+    {
+     "ko": "K07238",
+     "score": 207.8000030517578,
+     "evalue": 3e-60,
+     "bias": 27.399999618530273,
+     "rank": 2
+    }
+   ],
+   "jobs": [
+    "ke_nr_block_4_batch_27"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  },
+  {
+   "hash": "0000009042e5e5e7c8cbf56052e7dba336b99c1476c57a37265f9004183876c2",
+   "n_hits": 0,
+   "best_ko": null,
+   "best_score": null,
+   "second_score": null,
+   "hits": [],
+   "jobs": [
+    "ke_nr_block_5_batch_441"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "000000e13071a7ecf39f3db8f1b82c4b77a03bd490cf38928cac7c570b5fb726",
+   "n_hits": 0,
+   "best_ko": null,
+   "best_score": null,
+   "second_score": null,
+   "hits": [],
+   "jobs": [
+    "ke_nr_block_5_batch_331"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "00000005c087b43e5f07b3e5dc966ee75c945f6dc47653ebbf9d2993a7dbcdf7",
+   "n_hits": 1,
+   "best_ko": "K14742",
+   "best_score": 33.0,
+   "second_score": null,
+   "hits": [],
+   "jobs": [
+    "ke_nr_block_2_batch_18"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "00000038c0722624bd7cc9ce896a86a8e39213a998a90e8a92af65bc26d3a922",
+   "n_hits": 32,
+   "best_ko": "K11717",
+   "best_score": 391.6000061035156,
+   "second_score": 292.6000061035156,
+   "hits": [],
+   "jobs": [
+    "gtdb_r232_ar_batch_0_r1"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "00000066952b745db7d43243e13549afd8eb626b008924c83d618db086d55561",
+   "n_hits": 1,
+   "best_ko": "K04985",
+   "best_score": 9.0,
+   "second_score": null,
+   "hits": [],
+   "jobs": [
+    "gtdb_r232_ar_batch_0_r1"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "0000111fb2b734d0d4359f1638de6dc96c41fd74dcd162bf9b23ad3642c77f84",
+   "n_hits": 0,
+   "best_ko": null,
+   "best_score": null,
+   "second_score": null,
+   "hits": [],
+   "jobs": [
+    "fitb_batchx_5",
+    "ke_nr_block_3_batch_142"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 0
+  },
+  {
+   "hash": "00002534163b90c351731dc6c315d711ddd4c9edcb327bb1827458d67fcb5150",
+   "n_hits": 199,
+   "best_ko": "K22879",
+   "best_score": 793.2999877929688,
+   "second_score": 96.80000305175781,
+   "hits": [
+    {
+     "ko": "K22879",
+     "score": 793.2999877929688,
+     "evalue": 3.2e-238,
+     "bias": 3.799999952316284,
+     "rank": 1
+    }
+   ],
+   "jobs": [
+    "fitb_batchx_6",
+    "ke_nr_block_2_batch_87"
+   ],
+   "_source_file": "kofam_stack/proteins_00000.parquet",
+   "_in_scope": true,
+   "_n_threshold_passing_KOs": 1
+  }
+ ],
+ "rast": [
+  {
+   "hash": "9506bf568484d1208dda64360f59495d653e82068115cecaec1c504c3c6401ba",
+   "hit_count": null,
+   "weighted_hit_count": null,
+   "function": null,
+   "function_sha256": null,
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "9506bf5aba62a745351c05cffd17c2a0afe6155ad4f14d5838cdf3b77a9b302a",
+   "hit_count": null,
+   "weighted_hit_count": null,
+   "function": null,
+   "function_sha256": null,
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "9506bf5d78d86df75e323a9e9c9da735d31ccc5411fe528007b28aae432e06c7",
+   "hit_count": null,
+   "weighted_hit_count": null,
+   "function": null,
+   "function_sha256": null,
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true
+  },
+  {
+   "hash": "9506c162738c2d3f29ef9185961b096e120ecc79e29cd3837508b55346bd6065",
+   "hit_count": "148",
+   "weighted_hit_count": "209.8269",
+   "function": "Precorrin-2 C(20)-methyltransferase (EC 2.1.1.130) / Precorrin-3B C(17)-methyltransferase (EC 2.1.1.131)",
+   "function_sha256": "051b102393944f915621acb4a04b886d6122c6270650bf1dce23e8f2aa993b9a",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "051b102393944f915621acb4a04b886d6122c6270650bf1dce23e8f2aa993b9a"
+  },
+  {
+   "hash": "9506c2921b47fd66b2f17a4efe46ba3fd328549dc42c960d3eb0d9aa405bdfad",
+   "hit_count": "117",
+   "weighted_hit_count": "91.9836",
+   "function": "COG0398: uncharacterized membrane protein / Mercuric ion reductase (EC 1.16.1.1)",
+   "function_sha256": "0f34d00c8f7bee7c3b44fe9601143c960089ec4848682af2836203cb6d35704a",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "0f34d00c8f7bee7c3b44fe9601143c960089ec4848682af2836203cb6d35704a"
+  },
+  {
+   "hash": "9506c409087e1a0b9830990034e8cc21060b3982807b788b8951d02e46ba210a",
+   "hit_count": "130",
+   "weighted_hit_count": "234.7888",
+   "function": "Biotin carboxylase of acetyl-CoA carboxylase (EC 6.3.4.14) / Biotin carboxyl carrier protein of acetyl-CoA carboxylase",
+   "function_sha256": "6d9e507fe83949212df47607411e0e9bd6338b857ef5859a767cdeef935bc9d5",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "6d9e507fe83949212df47607411e0e9bd6338b857ef5859a767cdeef935bc9d5"
+  },
+  {
+   "hash": "9506c58aee87eb8a782429a7c3d85238deb3ea8d482dbe51a6f58d740312ef20",
+   "hit_count": "270",
+   "weighted_hit_count": "520.455",
+   "function": "Peptide-methionine (S)-S-oxide reductase MsrA (EC 1.8.4.11) / Peptide-methionine (R)-S-oxide reductase MsrB (EC 1.8.4.12)",
+   "function_sha256": "1580477ec63a5b2c8037c085b993e27a8e3422c63afff0b380ef7a07838b0601",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "1580477ec63a5b2c8037c085b993e27a8e3422c63afff0b380ef7a07838b0601"
+  },
+  {
+   "hash": "9506bf343664952636b3fa36b626f193c44603ec7b19d7e7a171ec7d1478b0e5",
+   "hit_count": "35",
+   "weighted_hit_count": "52.8194",
+   "function": "Threonine dehydratase, catabolic (EC 4.3.1.19) @ L-serine dehydratase, (PLP)-dependent (EC 4.3.1.17)",
+   "function_sha256": "0bdc1a125f03984ee05c4d22c9163230fbfa9a6bdda16ff6a85a5bfc015acee0",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "0bdc1a125f03984ee05c4d22c9163230fbfa9a6bdda16ff6a85a5bfc015acee0"
+  },
+  {
+   "hash": "9506c30f617206d56b845c03d5e4f107e0bd2e565cfad6dd27a72da90ebeaf34",
+   "hit_count": "13",
+   "weighted_hit_count": "17.6243",
+   "function": "Cinnamyl alcohol dehydrogenase/reductase (EC 1.1.1.195) @ Alcohol dehydrogenase (EC 1.1.1.1)",
+   "function_sha256": "cc58c0e8c26bd568914bd8137ec27cf8703a2b7298333cb036e959e72e439812",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "cc58c0e8c26bd568914bd8137ec27cf8703a2b7298333cb036e959e72e439812"
+  },
+  {
+   "hash": "9506c33a5edccd58503b037ffb637ba355e74f76b5a2dc8f385084ef8c080cdf",
+   "hit_count": "103",
+   "weighted_hit_count": "104.5361",
+   "function": "Threonine dehydratase, catabolic (EC 4.3.1.19) @ L-serine dehydratase, (PLP)-dependent (EC 4.3.1.17)",
+   "function_sha256": "0bdc1a125f03984ee05c4d22c9163230fbfa9a6bdda16ff6a85a5bfc015acee0",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "0bdc1a125f03984ee05c4d22c9163230fbfa9a6bdda16ff6a85a5bfc015acee0"
+  },
+  {
+   "hash": "9506c012a666be78a9cf63368d17c3bca1121887cd8b7af66168d2d457a6840b",
+   "hit_count": "6",
+   "weighted_hit_count": "9.9264",
+   "function": "ABC transporter, ATP-binding protein (cluster 1, maltose/g3p/polyamine/iron); ABC transporter, ATP-binding protein (cluster 10, nitrate/sulfonate/bicarbonate)",
+   "function_sha256": "f20051ceb8be41f3bd9d5a167ac046d472f9d06126db0dcee69b16fa15ea0a08",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "f20051ceb8be41f3bd9d5a167ac046d472f9d06126db0dcee69b16fa15ea0a08"
+  },
+  {
+   "hash": "9506c0b7dd26e792a44157b1363204b6e19d4f497c9327363f3786a75050f711",
+   "hit_count": "8",
+   "weighted_hit_count": "7.1601",
+   "function": "Lead, cadmium, zinc and mercury transporting ATPase (EC 3.6.3.3) (EC 3.6.3.5); Copper-translocating P-type ATPase (EC 3.6.3.4)",
+   "function_sha256": "4d759130a3b309a41f834b443bed709518a8bc5d5150e5abb0a817d7f88c8789",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "4d759130a3b309a41f834b443bed709518a8bc5d5150e5abb0a817d7f88c8789"
+  },
+  {
+   "hash": "9506bf3c46df9dd64b88f39533ad6052fc1680093d568cfa0d0849456df14734",
+   "hit_count": "6",
+   "weighted_hit_count": "4.1754",
+   "function": "hypothetical protein",
+   "function_sha256": "f5154df170624b95211d6af98084a48c6572db20a050adff9e5c768b322b2971",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "f5154df170624b95211d6af98084a48c6572db20a050adff9e5c768b322b2971"
+  },
+  {
+   "hash": "9506bf420a51afbd3f2003b3cb079eb719f21f2628c95e8c5cdb11b1fd1a260c",
+   "hit_count": "5",
+   "weighted_hit_count": "3.885",
+   "function": "hypothetical protein",
+   "function_sha256": "f5154df170624b95211d6af98084a48c6572db20a050adff9e5c768b322b2971",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "f5154df170624b95211d6af98084a48c6572db20a050adff9e5c768b322b2971"
+  },
+  {
+   "hash": "9506bf319f346fadcb46c37d880f6aa62f731efa925d8b391b813696c2be8eba",
+   "hit_count": "26",
+   "weighted_hit_count": "53.1996",
+   "function": "tRNA(Ile)-lysidine synthetase (EC 6.3.4.19)",
+   "function_sha256": "e9e91eabd296053360aaf0ef1550dc745e294e69fa7e5d07dec632a01a91fe5c",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "e9e91eabd296053360aaf0ef1550dc745e294e69fa7e5d07dec632a01a91fe5c"
+  },
+  {
+   "hash": "9506bf35f839f97aae4a813bfda70268cc41175016c4bd14cd895712880db5dc",
+   "hit_count": "88",
+   "weighted_hit_count": "123.9225",
+   "function": "beta-galactosidase (EC 3.2.1.23)",
+   "function_sha256": "b826c8c208938400d58ee9b11406f3104901ddadf9fc45e8126abdf0438788d3",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "b826c8c208938400d58ee9b11406f3104901ddadf9fc45e8126abdf0438788d3"
+  },
+  {
+   "hash": "9506bf6a703a9116f04ec30e891f148db04077a62e48c912d44b08cc4febf5f6",
+   "hit_count": "54",
+   "weighted_hit_count": "70.2169",
+   "function": "Tryptophan 2,3-dioxygenase (EC 1.13.11.11)",
+   "function_sha256": "c09a8ab32c6a27767d30bc36709109bc14e6c471b6b261ca6519cafe460787a9",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "c09a8ab32c6a27767d30bc36709109bc14e6c471b6b261ca6519cafe460787a9"
+  },
+  {
+   "hash": "9506bfd8c09e67e67869d1feb29068f31e91f83bdfcdb847860a3109e87d6f9e",
+   "hit_count": "5",
+   "weighted_hit_count": "4.3043",
+   "function": "biphenyl-2,3-diol 1,2-dioxygenase III-related protein",
+   "function_sha256": "0ead122fffe0e903320e810db8bc54cc6cc3ffe7f86d86ef51dcb698af9a8a22",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "0ead122fffe0e903320e810db8bc54cc6cc3ffe7f86d86ef51dcb698af9a8a22"
+  },
+  {
+   "hash": "962d7adbdbf99311f477ebee309e16f3e900996f1526a2c9dfe67221515f1b0f",
+   "hit_count": "12211",
+   "weighted_hit_count": "28442.1",
+   "function": "Modular polyketide synthase",
+   "function_sha256": "76cfed94dd8de3fc401f4ef2386934fe435c2f6e33028fb70751532d873b2c54",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "76cfed94dd8de3fc401f4ef2386934fe435c2f6e33028fb70751532d873b2c54"
+  },
+  {
+   "hash": "9506bf8fa29d05ffff84ecf10aa2e33cfb0a4def56c02a2f2cf7fb8575e7f1a0",
+   "hit_count": "14",
+   "weighted_hit_count": "10.998",
+   "function": "probable oxidoreductase/Short-chain dehydrogenase",
+   "function_sha256": "ca71b9cbba534fb806aaaea78a1b84def84bfcecdfad572d2fa5ad9d8a266e2e",
+   "_source_file": "rast/proteins_00100.parquet",
+   "_in_scope": true,
+   "_sha256_of_function_recomputed": "ca71b9cbba534fb806aaaea78a1b84def84bfcecdfad572d2fa5ad9d8a266e2e"
+  }
+ ],
+ "protein_sources": [
+  {
+   "hash": "002c49c4a002024dd4a50b9d63bb289112ab70d8fbb5abf2a084677e5e968342",
+   "source": "bakta_jobs",
+   "job": "adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07",
+   "_source_file": "protein_sources/bakta_jobs/adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07.parquet"
+  },
+  {
+   "hash": "00427fed7959087b4fda533fce16c478309e8a5ee8ccfaf1efafe9069041951d",
+   "source": "bakta_jobs",
+   "job": "adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07",
+   "_source_file": "protein_sources/bakta_jobs/adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07.parquet"
+  },
+  {
+   "hash": "004d747ba2a5edf13b195be60288a165db5d1b854530aa4eb0f0d2de63707d5b",
+   "source": "bakta_jobs",
+   "job": "adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07",
+   "_source_file": "protein_sources/bakta_jobs/adp1_034ecf7c4891d454688f6c9370f11907b92c1b3656e724c861a1cb9c74dafd07.parquet"
+  },
+  {
+   "hash": "00000038c0722624bd7cc9ce896a86a8e39213a998a90e8a92af65bc26d3a922",
+   "source": "gtdb_r232_ar_genemark",
+   "job": "genemark",
+   "_source_file": "protein_sources/gtdb_r232_ar_genemark/genemark.parquet"
+  },
+  {
+   "hash": "00000066952b745db7d43243e13549afd8eb626b008924c83d618db086d55561",
+   "source": "gtdb_r232_ar_genemark",
+   "job": "genemark",
+   "_source_file": "protein_sources/gtdb_r232_ar_genemark/genemark.parquet"
+  },
+  {
+   "hash": "00000066952b745db7d43243e13549afd8eb626b008924c83d618db086d55561",
+   "source": "gtdb_r232_ar_ncbi",
+   "job": "ncbi",
+   "_source_file": "protein_sources/gtdb_r232_ar_ncbi/ncbi.parquet"
+  },
+  {
+   "hash": "0000017bf150525bf118781e7f8e825123e3739d8aeb55b6ee0f323e7a75276a",
+   "source": "gtdb_r232_ar_ncbi",
+   "job": "ncbi",
+   "_source_file": "protein_sources/gtdb_r232_ar_ncbi/ncbi.parquet"
+  },
+  {
+   "hash": "00000038c0722624bd7cc9ce896a86a8e39213a998a90e8a92af65bc26d3a922",
+   "source": "gtdb_r232_ar_pyrodigal",
+   "job": "pyrodigal",
+   "_source_file": "protein_sources/gtdb_r232_ar_pyrodigal/pyrodigal.parquet"
+  },
+  {
+   "hash": "00000066952b745db7d43243e13549afd8eb626b008924c83d618db086d55561",
+   "source": "gtdb_r232_ar_pyrodigal",
+   "job": "pyrodigal",
+   "_source_file": "protein_sources/gtdb_r232_ar_pyrodigal/pyrodigal.parquet"
+  },
+  {
+   "hash": "0000007253e5c4c25dc23d34c18ab1ef8dab6c85ef638cf9a865b3a93f5c921c",
+   "source": "gtdb_r232_bac120_genemark",
+   "job": "genemark_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_genemark/genemark_0000.parquet"
+  },
+  {
+   "hash": "000003e67e73f41184c50c2d41ec8b5f41e5a6d09278511359b921b045439a8f",
+   "source": "gtdb_r232_bac120_genemark",
+   "job": "genemark_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_genemark/genemark_0000.parquet"
+  },
+  {
+   "hash": "000000dc0b63b8179de2ec2d75ff723258203f1a07aa42bb8d5c493aeda4aaa5",
+   "source": "gtdb_r232_bac120_ncbi",
+   "job": "ncbi_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_ncbi/ncbi_0000.parquet"
+  },
+  {
+   "hash": "0000020fb6529833de79497c8079c19528303b978dbaf3fa8f9132345a0f96b6",
+   "source": "gtdb_r232_bac120_ncbi",
+   "job": "ncbi_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_ncbi/ncbi_0000.parquet"
+  },
+  {
+   "hash": "0000007253e5c4c25dc23d34c18ab1ef8dab6c85ef638cf9a865b3a93f5c921c",
+   "source": "gtdb_r232_bac120_pyrodigal",
+   "job": "pyrodigal_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_pyrodigal/pyrodigal_0000.parquet"
+  },
+  {
+   "hash": "00000d0e2922e8be9b247e50a2701d6e0f965297308fe547cb68da436eeb6b9f",
+   "source": "gtdb_r232_bac120_pyrodigal",
+   "job": "pyrodigal_0000",
+   "_source_file": "protein_sources/gtdb_r232_bac120_pyrodigal/pyrodigal_0000.parquet"
+  },
+  {
+   "hash": "00005b7eb47cec24a8879875cdd8267fe65a86110aebec67b74c07312387ca89",
+   "source": "interproscan_jobs",
+   "job": "acidovorax_clade_0",
+   "_source_file": "protein_sources/interproscan_jobs/acidovorax_clade_0.parquet"
+  },
+  {
+   "hash": "0003733f6d9b09cc880f3b2cab489f9bf37f4a745c80b7065632dda718f50c75",
+   "source": "interproscan_jobs",
+   "job": "acidovorax_clade_0",
+   "_source_file": "protein_sources/interproscan_jobs/acidovorax_clade_0.parquet"
+  },
+  {
+   "hash": "00086d12748a5d5d4c6927b4c34fcf645ee747462e9cf641080626fd27c21eb8",
+   "source": "kofam_jobs",
+   "job": "anl_eco_219790_10_1_2025-11-03",
+   "_source_file": "protein_sources/kofam_jobs/anl_eco_219790_10_1_2025-11-03.parquet"
+  },
+  {
+   "hash": "00131aa494336f01fae6a0105c2b9c49368a4210c97c9081a3e72a2ca1cd519b",
+   "source": "kofam_jobs",
+   "job": "anl_eco_219790_10_1_2025-11-03",
+   "_source_file": "protein_sources/kofam_jobs/anl_eco_219790_10_1_2025-11-03.parquet"
+  },
+  {
+   "hash": "001624eb8a88b84d51d9cc2b03b01c1e399d51bce4395086cf915e11ed44cc0e",
+   "source": "kofam_jobs",
+   "job": "anl_eco_219790_10_1_2025-11-03",
+   "_source_file": "protein_sources/kofam_jobs/anl_eco_219790_10_1_2025-11-03.parquet"
+  }
+ ],
+ "_counts": {
+  "proteins": 20,
+  "bakta": 20,
+  "kofam_stack": 20,
+  "rast": 20,
+  "protein_sources": 20
+ }
+}

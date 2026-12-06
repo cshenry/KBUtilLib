@@ -597,3 +597,30 @@ zero rows and the verb is safe beside other waves. Exits 1 if any genome could n
 
 The first production run's `external_ids` come from `clearinghouse_genome_inputs.build_external_ids()` (ADP1 `job_record.json`,
 the Fitness `build_ledger.json` and the PMI `pmi_ledger.json`).
+
+## `vault-shard` — transform one hash-prefix shard of Filipe Liu's FuncFinder vault (lw-17, W3a stage 1)
+
+```
+kbu clearinghouse vault-shard --prefix 00 --term-map term_function_map.tsv --out DIR
+    [--vault-root /scratch1/fliu/hub_scratch/fliu/data/vault/annotation_quality] [--observed-at 2026-12-05T00:00:00Z] [--json]
+```
+
+Python: `kbutillib.domains.kbase.berdl.clearinghouse_vault_delivery.transform_vault_shard(vault_root, prefix, term_map, out_dir, *, observed_at)`.
+
+Runs on poplar with pyarrow; touches no lake, no network, no BERDL. Writes ONE two-hex shard (`00`..`ff`) as an lw-1 prehashed
+delivery (`delivery.json` plus parquet batches), every table sorted by its fill-only key, and `vault-shard.json` last (a directory
+without it is an incomplete shard). `--out` must be empty or absent. Pass the SAME `--observed-at` for all 256 shards of a run; the same
+inputs and `--observed-at` give byte-identical files.
+
+Rules. `proteins/` rows load with the sequence inline and `seq_length` from `size`; the sha256 of EVERY sequence is recomputed
+and must equal the vault hash and KBUtilLib's protein `entity_hash`, or the whole shard is refused. Aliases: `uniref90` <-
+`psc.uniref90_id`, `uniref50` <- `pscc.uniref50_id`, `uniparc` <- `ups.uniparc_id` (no md5). Links (`annotated_as`): RAST `function`
+verbatim, never split (`rast_api@2018-0531/funcfinder-vault`); Bakta `product` plus GO/EC/KO/COG term links to W1's by-definition text
+with the term CURIE as `link_key` and `metadata.term_id` (`bakta@1.11.4/funcfinder-vault`; a row of another Bakta/DB version writes nothing);
+KofamScan one link per element of `hits[]` with the KO CURIE as `link_key` and `metadata.ko_id` (`kofamscan@unknown/funcfinder-vault`; never
+`best_ko`). Stop-list v1 applies to every free text; a term or KO missing from, quarantined in, or without text in the map writes nothing.
+`rast/` rows whose hash is not in `proteins/` and keys that are not 64 lowercase hex are dropped. Each is counted in
+`vault-shard.json` (`counts`), which also carries per-table row counts, file sha256s and each stack's digest (the sha256 of its sorted
+`<file>\t<size>\t<rows>` footer lines, which the method `source_dataset` pins as `funcfinder-vault:<stack>@<digest>`).
+
+`validate_delivery` loads a whole delivery into memory: run it on small shards only, not on a production shard.

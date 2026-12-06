@@ -488,6 +488,16 @@ def test_the_output_validates_as_an_lw1_delivery(shard00):
     assert cd.write_run_inventory(out).is_file()
 
 
+def test_the_streamed_content_digest_equals_the_contract_digest(shard00):
+    _r, out, _ = shard00
+    for table in vd._TABLE_ORDER:
+        rows = read_rows(out, table)
+        assert vd._content_sha256(rows) == cd.content_sha256(rows)
+    assert vd._content_sha256([]) == cd.content_sha256([])
+    one = [{"a": "é", "b": None}]
+    assert vd._content_sha256(one) == cd.content_sha256(one)
+
+
 def test_the_shard_equals_what_build_delivery_makes_of_the_same_rows(shard00, tmp_path):
     _r, out, _ = shard00
     manifest = cd.read_delivery(out)

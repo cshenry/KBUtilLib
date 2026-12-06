@@ -52,19 +52,21 @@ shard: a 64-hex key by its first two characters; a non-hex key by its first two
 characters when they are lowercase hex, else by shard ``ff`` (the last one,
 where the ``gene_N`` keys sort).
 
-MEMORY. The transform streams every Parquet file by row group
-(``ParquetFile.iter_batches``) and keeps, for ONE shard, a dict
-hash -> (sequence, size) plus a compact per-hash annotation for RAST, Bakta and
-KofamScan. Output is generated in slices of ``batch_proteins`` hashes
-(entity/content/alias/link rows are built, written and dropped per slice), so
-the Python row lists are bounded by the slice. Reasoned bound for a real shard
-(~5.6M proteins, ~330 residues each, ~33 rast files): sequences 1.9 GB raw plus
-~0.3 GB of str headers, the hash dict ~1.7 GB, RAST text pointers ~0.6 GB with
-texts interned, Bakta tuples ~2.5 GB, KofamScan ~0.2 GB, function text caches
-~0.5 GB, and one slice's rows (200k proteins -> ~1.5M link rows, ~1 GB) -- about
-8-10 GB peak, under the 16 GB budget. This is a bound from the data
-measurements, not a measured run (no poplar access from here); ``tracemalloc``-
-free by design, so the first real shard should be watched.
+MEMORY. The shard is held COLUMNAR: each stack's rows for the prefix are Arrow
+tables (read by row group, ``ParquetFile.iter_batches``, 65,536 rows at a time,
+filtered to the prefix as they stream) plus a sort permutation and the 64-byte
+sorted hash column, so sorting copies no sequence. Python rows (entity,
+content, alias, link) exist only for one slice of ``batch_proteins`` hashes at a
+time and are written and dropped; the content digest is streamed. MEASURED on
+this transform with a synthetic vault (every protein annotated by all three
+tools, ~9 links per protein, i.e. denser than the real vault): 200,000 proteins
+-> +485 MB resident after the reads (about 2.4 KB per protein, 1.1 KB of it live
+Arrow data) and a 1.54 GB peak with ``batch_proteins=50_000`` (1.16 GB at
+25,000). Scaled linearly to a real shard (~5.6M proteins, ~0.8 KB of live Arrow
+data each, ~4 links each): about 10-11 GB resident plus ~1 GB for a slice, so
+about 12 GB peak -- inside 16 GB, but an EXTRAPOLATION (no poplar access from
+here, nothing near 5.6M proteins was run). Watch the first real shard's peak
+RSS; ``--batch-proteins`` (default 50,000) trades slice memory for file count.
 
 DETERMINISM. Same inputs and the same ``observed_at`` give byte-identical files:
 files are read in sorted name order, rows sorted by key, batches derived from
@@ -171,7 +173,7 @@ _OBSERVED_AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _PREFIX = re.compile(r"^[0-9a-f]{2}$")
 _READ_BATCH_ROWS = 65536
 _STACK_FILE_GLOB = "proteins_*.parquet"
-DEFAULT_BATCH_PROTEINS = 100_000
+DEFAULT_BATCH_PROTEINS = 50_000
 
 #: Row-emission order of the tables; the manifest follows the delivery contract's
 #: dependency order (:data:`clearinghouse_delivery.STAGES`) and uses this only as a
@@ -397,6 +399,46 @@ def _remember_display(shard: _Shard, fh: str, text: str) -> None:
         shard.function_display[fh] = text
 
 
+class _Sorted:
+    """A table in read order plus the permutation that sorts it by ``hash``.
+
+    Sorting never copies the (large) value columns: only the 64-byte hash column
+    is materialised in sorted order (for binary search), and :meth:`rows` takes a
+    slice's rows through the permutation. Resident cost ~ the table + 72 B/row.
+    """
+
+    def __init__(self, table: Any) -> None:
+        import pyarrow.compute as pc  # noqa: PLC0415
+
+        self.table = table
+        self.num_rows = table.num_rows
+        self.order = pc.sort_indices(table, sort_keys=[("hash", "ascending")])
+        self.hashes = table.column("hash").take(self.order).combine_chunks() if self.num_rows else None
+
+    def rows(self, start: int, stop: int) -> Any:
+        return self.table.take(self.order.slice(start, stop - start))
+
+    def slice_between(self, lo: str, hi: str) -> Any:
+        """The rows with ``lo <= hash <= hi`` (binary search on the sorted hashes), or None."""
+        if not self.num_rows:
+            return None
+        n = self.num_rows
+
+        def first_not_below(bound: str, strict: bool) -> int:
+            a, b = 0, n
+            while a < b:
+                mid = (a + b) // 2
+                value = self.hashes[mid].as_py()
+                if value < bound or (strict and value == bound):
+                    a = mid + 1
+                else:
+                    b = mid
+            return a
+
+        start, stop = first_not_below(lo, False), first_not_below(hi, True)
+        return self.rows(start, stop) if stop > start else None
+
+
 def _concat(tables: list[Any], columns: Sequence[str], types: Mapping[str, Any]) -> Any:
     import pyarrow as pa  # noqa: PLC0415
 
@@ -451,26 +493,32 @@ def _read_proteins(inv: StackInventory, shard: _Shard) -> None:
         if table.num_rows:
             kept.append(table)
     table = _concat(kept, ("hash", "sequence", "size"), {"hash": pa.string(), "sequence": pa.string(), "size": pa.int32()})
-    table = table.sort_by("hash")
-    if table.num_rows > 1:  # one row per hash: identical repeats are dropped, a differing repeat is fatal
-        keys = table.column("hash").combine_chunks()
+    ordered = _Sorted(table)
+    if ordered.num_rows > 1:  # one row per hash: identical repeats are dropped, a differing repeat is fatal
+        keys = ordered.hashes
         same = pc.equal(keys.slice(1), keys.slice(0, len(keys) - 1))
         if pc.any(same).as_py():
             drop = [i + 1 for i, flag in enumerate(same.to_pylist()) if flag]
-            seq = table.column("sequence")
+            rows = ordered.rows(0, ordered.num_rows)
+            seq = rows.column("sequence")
             for i in drop:
                 if seq[i].as_py() != seq[i - 1].as_py():
                     raise VaultShardError(f"protein {keys[i].as_py()}: two different sequences under one hash")
             shard.counts["proteins_duplicate_identical_dropped"] += len(drop)
-            mask = [True] * table.num_rows
+            mask = [True] * rows.num_rows
             for i in drop:
                 mask[i] = False
-            table = table.filter(pa.array(mask))
-    shard.proteins = table
+            ordered = _Sorted(rows.filter(pa.array(mask)))
+            del rows
+    shard.proteins = ordered
+
+
+def _between(ordered: Any, lo: str, hi: str) -> Any:
+    return None if ordered is None else ordered.slice_between(lo, hi)
 
 
 def _protein_hashes(shard: _Shard) -> Any:
-    return shard.proteins.column("hash").combine_chunks()
+    return shard.proteins.table.column("hash").combine_chunks()
 
 
 # -- stage 2: RAST ---------------------------------------------------------------
@@ -491,7 +539,7 @@ def _read_rast(inv: StackInventory, shard: _Shard) -> None:
     shard.counts["rast_dropped_hash_not_in_proteins"] += dropped
     null = pc.is_null(table.column("function"))
     shard.counts["rast_function_null"] += pc.sum(null.cast(pa.int64())).as_py() or 0
-    shard.rast = table.filter(pc.invert(null)).sort_by("hash")
+    shard.rast = _Sorted(table.filter(pc.invert(null)))
 
 
 # -- stage 3: Bakta ----------------------------------------------------------------
@@ -539,7 +587,7 @@ def _read_bakta(inv: StackInventory, shard: _Shard) -> None:
     )
     ok = pc.fill_null(ok, False)
     shard.counts["bakta_dropped_version_mismatch"] += table.num_rows - (pc.sum(ok.cast(pa.int64())).as_py() or 0)
-    shard.bakta = table.filter(ok).drop_columns(["bakta_version", "db_version", "db_type"]).sort_by("hash")
+    shard.bakta = _Sorted(table.filter(ok).drop_columns(["bakta_version", "db_version", "db_type"]))
 
 
 def _bakta_records(table: Any, shard: _Shard) -> dict[str, tuple]:
@@ -599,7 +647,7 @@ def _read_kofam(inv: StackInventory, shard: _Shard) -> None:
     table = table.filter(pc.invert(null))
     empty = pc.equal(pc.list_value_length(table.column("hits")), 0)
     shard.counts["kofam_no_ko"] += pc.sum(empty.cast(pa.int64())).as_py() or 0
-    shard.kofam = table.filter(pc.invert(empty)).sort_by("hash")
+    shard.kofam = _Sorted(table.filter(pc.invert(empty)))
 
 
 def _kofam_records(table: Any) -> dict[str, tuple[str, ...]]:
@@ -628,28 +676,6 @@ def _rast_records(table: Any, shard: _Shard) -> dict[str, tuple[str, ...]]:
                 shard.counts["rast_duplicate_hash_distinct_function"] += 1
             texts.append(text)
     return {h: tuple(sorted(t)) for h, t in out.items()}
-
-
-def _slice(table: Any, lo: str, hi: str) -> Any:
-    """The rows of a hash-sorted ``table`` with ``lo <= hash <= hi`` (binary search; zero-copy)."""
-    if table is None or table.num_rows == 0:
-        return None
-    keys = table.column("hash")
-    n = table.num_rows
-
-    def first_not_below(bound: str, strict: bool) -> int:
-        a, b = 0, n
-        while a < b:
-            mid = (a + b) // 2
-            value = keys[mid].as_py()
-            if value < bound or (strict and value == bound):
-                a = mid + 1
-            else:
-                b = mid
-        return a
-
-    start, stop = first_not_below(lo, False), first_not_below(hi, True)
-    return table.slice(start, stop - start) if stop > start else None
 
 
 # -- row generation ---------------------------------------------------------------------
@@ -755,6 +781,31 @@ def _aliases_for(h: str, bakta: tuple | None, shard: _Shard) -> list[dict[str, s
 # -- the writer --------------------------------------------------------------------------
 
 
+def _content_sha256(rows: Sequence[Mapping[str, Any]]) -> str:
+    """:func:`clearinghouse_delivery.content_sha256`, streamed row by row.
+
+    The canonical text is one JSON list, i.e. ``[`` + comma-joined row objects +
+    ``]``, so feeding the hash piecewise gives the same digest without ever
+    holding the whole text (the tests assert the equality).
+    """
+    digest = hashlib.sha256(b"[")
+    first = True
+    for row in rows:
+        if not first:
+            digest.update(b",")
+        first = False
+        digest.update(
+            json.dumps(
+                {k: v for k, v in sorted(row.items()) if k != "ingest_batch_id"},
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")
+        )
+    digest.update(b"]")
+    return digest.hexdigest()
+
+
 class _DeliveryWriter:
     """Writes sorted batches as they are produced; assembles ``delivery.json`` last."""
 
@@ -777,7 +828,7 @@ class _DeliveryWriter:
                 full["observed_at"] = self.observed_at
             prepared.append(full)
         prepared.sort(key=lambda r: tuple(str(r[c]) for c in key_columns))
-        digest = cd.content_sha256(prepared)
+        digest = _content_sha256(prepared)
         batch_id = cd.batch_id_for(table, digest)
         for row in prepared:
             row["ingest_batch_id"] = batch_id
@@ -907,14 +958,14 @@ def transform_vault_shard(
     emitted = Counter()
     total = shard.proteins.num_rows
     for start in range(0, total, batch_proteins):
-        chunk = shard.proteins.slice(start, min(batch_proteins, total - start))
+        chunk = shard.proteins.rows(start, min(start + batch_proteins, total))
         hashes = chunk.column("hash").to_pylist()
         sequences = chunk.column("sequence").to_pylist()
         sizes = chunk.column("size").to_pylist()
         lo, hi = hashes[0], hashes[-1]
-        rast = _rast_records(_slice(shard.rast, lo, hi), shard)
-        bakta = _bakta_records(_slice(shard.bakta, lo, hi), shard)
-        kofam = _kofam_records(_slice(shard.kofam, lo, hi))
+        rast = _rast_records(_between(shard.rast, lo, hi), shard)
+        bakta = _bakta_records(_between(shard.bakta, lo, hi), shard)
+        kofam = _kofam_records(_between(shard.kofam, lo, hi))
         entity_rows, content_rows, alias_rows, link_rows = [], [], [], []
         for h, sequence, size in zip(hashes, sequences, sizes):
             entity_rows.append({"entity_hash": h, "entity_type": "protein", "standardizer_version": STANDARDIZER_VERSION})

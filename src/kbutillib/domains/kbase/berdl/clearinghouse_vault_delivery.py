@@ -171,7 +171,7 @@ _OBSERVED_AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _PREFIX = re.compile(r"^[0-9a-f]{2}$")
 _READ_BATCH_ROWS = 65536
 _STACK_FILE_GLOB = "proteins_*.parquet"
-DEFAULT_BATCH_PROTEINS = 200_000
+DEFAULT_BATCH_PROTEINS = 100_000
 
 #: Row-emission order of the tables; the manifest follows the delivery contract's
 #: dependency order (:data:`clearinghouse_delivery.STAGES`) and uses this only as a
@@ -355,19 +355,21 @@ class _TermMap:
 
 @dataclass
 class _Shard:
+    """One shard's inputs, held COLUMNAR (Arrow) and sorted by hash.
+
+    Python objects are made only for the slice of proteins being written, so the
+    resident cost is the Arrow buffers (~1x the data) and not a Python object
+    per value.
+    """
+
     prefix: str
     counts: Counter = field(default_factory=Counter)
-    sequences: dict[str, tuple[str, int]] = field(default_factory=dict)
-    rast: dict[str, Any] = field(default_factory=dict)  # hash -> text | tuple of texts
-    bakta: dict[str, tuple] = field(default_factory=dict)
-    kofam: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    proteins: Any = None  # table(hash, sequence, size), sorted, one row per hash
+    rast: Any = None  # table(hash, function), sorted; in proteins/, non-null function
+    bakta: Any = None  # table(hash, product, psc, pscc, ups), sorted; in proteins/, version ok
+    kofam: Any = None  # table(hash, hits), sorted; in proteins/, hits non-empty
     function_display: dict[str, str] = field(default_factory=dict)  # function hash -> display text
     text_info: dict[str, tuple[str, str | None]] = field(default_factory=dict)
-    interned: dict[str, str] = field(default_factory=dict)
-
-
-def _intern(shard: _Shard, text: str) -> str:
-    return shard.interned.setdefault(text, text)
 
 
 def _function_of_text(shard: _Shard, text: str) -> tuple[str, str | None]:
@@ -395,12 +397,33 @@ def _remember_display(shard: _Shard, fh: str, text: str) -> None:
         shard.function_display[fh] = text
 
 
+def _concat(tables: list[Any], columns: Sequence[str], types: Mapping[str, Any]) -> Any:
+    import pyarrow as pa  # noqa: PLC0415
+
+    if tables:
+        return pa.concat_tables(tables)
+    return pa.table({c: pa.array([], type=types[c]) for c in columns})
+
+
+def _members(table: Any, hashes: Any) -> Any:
+    """``table`` rows whose ``hash`` is in ``hashes`` (one Arrow array), plus the dropped count."""
+    import pyarrow.compute as pc  # noqa: PLC0415
+
+    if table.num_rows == 0:
+        return table, 0
+    keep = pc.is_in(table.column("hash"), value_set=hashes)
+    kept = table.filter(keep)
+    return kept, table.num_rows - kept.num_rows
+
+
 # -- stage 1: proteins ---------------------------------------------------------
 
 
 def _read_proteins(inv: StackInventory, shard: _Shard) -> None:
-    import hashlib as _h  # noqa: PLC0415
+    import pyarrow as pa  # noqa: PLC0415
+    import pyarrow.compute as pc  # noqa: PLC0415
 
+    kept: list[Any] = []
     for _name, table, bad in _iter_owned(inv, shard.prefix, ("hash", "sequence", "size")):
         if bad:
             raise VaultShardError(
@@ -416,47 +439,59 @@ def _read_proteins(inv: StackInventory, shard: _Shard) -> None:
                 raise VaultShardError(f"protein {h}: empty or null sequence")
             if size is None:
                 raise VaultShardError(f"protein {h}: null size, so seq_length cannot be written")
-            if _h.sha256(seq.encode("utf-8")).hexdigest() != h or entity_hash("protein", seq) != h:
+            # The key is plain sha256 of the stored sequence (the vault stores the normalized form), and
+            # KBUtilLib's protein entity_hash must agree, or the entity key would not match its content.
+            if hashlib.sha256(seq.encode("utf-8")).hexdigest() != h or entity_hash("protein", seq) != h:
                 raise VaultShardError(
                     f"protein {h}: sha256 of the stored sequence (or KBUtilLib's protein entity_hash) "
                     "does not equal the vault hash; the shard is refused"
                 )
-            prior = shard.sequences.get(h)
-            if prior is not None:
-                if prior[0] != seq:
-                    raise VaultShardError(f"protein {h}: two different sequences under one hash")
-                shard.counts["proteins_duplicate_identical_dropped"] += 1
-                continue
             if int(size) != len(seq):
                 shard.counts["proteins_size_differs_from_sequence_length"] += 1
-            shard.sequences[h] = (seq, int(size))
+        if table.num_rows:
+            kept.append(table)
+    table = _concat(kept, ("hash", "sequence", "size"), {"hash": pa.string(), "sequence": pa.string(), "size": pa.int32()})
+    table = table.sort_by("hash")
+    if table.num_rows > 1:  # one row per hash: identical repeats are dropped, a differing repeat is fatal
+        keys = table.column("hash").combine_chunks()
+        same = pc.equal(keys.slice(1), keys.slice(0, len(keys) - 1))
+        if pc.any(same).as_py():
+            drop = [i + 1 for i, flag in enumerate(same.to_pylist()) if flag]
+            seq = table.column("sequence")
+            for i in drop:
+                if seq[i].as_py() != seq[i - 1].as_py():
+                    raise VaultShardError(f"protein {keys[i].as_py()}: two different sequences under one hash")
+            shard.counts["proteins_duplicate_identical_dropped"] += len(drop)
+            mask = [True] * table.num_rows
+            for i in drop:
+                mask[i] = False
+            table = table.filter(pa.array(mask))
+    shard.proteins = table
+
+
+def _protein_hashes(shard: _Shard) -> Any:
+    return shard.proteins.column("hash").combine_chunks()
 
 
 # -- stage 2: RAST ---------------------------------------------------------------
 
 
 def _read_rast(inv: StackInventory, shard: _Shard) -> None:
+    import pyarrow as pa  # noqa: PLC0415
+    import pyarrow.compute as pc  # noqa: PLC0415
+
+    kept: list[Any] = []
     for _name, table, bad in _iter_owned(inv, shard.prefix, ("hash", "function")):
         shard.counts["rast_non_hex_key_dropped"] += len(bad)
-        hashes = table.column("hash").to_pylist()
-        functions = table.column("function").to_pylist()
-        shard.counts["rast_rows_in_prefix"] += len(hashes)
-        for h, function in zip(hashes, functions):
-            if h not in shard.sequences:
-                shard.counts["rast_dropped_hash_not_in_proteins"] += 1
-                continue
-            if function is None:
-                shard.counts["rast_function_null"] += 1
-                continue
-            text = _intern(shard, function)
-            prior = shard.rast.get(h)
-            if prior is None:
-                shard.rast[h] = text
-            else:
-                shard.counts["rast_duplicate_hash_rows"] += 1
-                texts = (prior,) if isinstance(prior, str) else prior
-                if text not in texts:
-                    shard.rast[h] = tuple(sorted((*texts, text)))
+        shard.counts["rast_rows_in_prefix"] += table.num_rows
+        if table.num_rows:
+            kept.append(table)
+    table = _concat(kept, ("hash", "function"), {"hash": pa.large_string(), "function": pa.large_string()})
+    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
+    shard.counts["rast_dropped_hash_not_in_proteins"] += dropped
+    null = pc.is_null(table.column("function"))
+    shard.counts["rast_function_null"] += pc.sum(null.cast(pa.int64())).as_py() or 0
+    shard.rast = table.filter(pc.invert(null)).sort_by("hash")
 
 
 # -- stage 3: Bakta ----------------------------------------------------------------
@@ -482,71 +517,139 @@ def _clean(value: Any) -> str | None:
 
 
 def _read_bakta(inv: StackInventory, shard: _Shard) -> None:
+    import pyarrow as pa  # noqa: PLC0415
+    import pyarrow.compute as pc  # noqa: PLC0415
+
+    kept: list[Any] = []
     for _name, table, bad in _iter_owned(inv, shard.prefix, _BAKTA_COLUMNS):
         shard.counts["bakta_non_hex_key_dropped"] += len(bad)
-        hashes = table.column("hash").to_pylist()
-        products = table.column("product").to_pylist()
-        psc = table.column("psc").to_pylist()
-        pscc = table.column("pscc").to_pylist()
-        ups = table.column("ups").to_pylist()
-        versions = zip(
-            table.column("bakta_version").to_pylist(),
-            table.column("db_version").to_pylist(),
-            table.column("db_type").to_pylist(),
+        shard.counts["bakta_rows_in_prefix"] += table.num_rows
+        if table.num_rows:
+            kept.append(table)
+    if not kept:
+        shard.bakta = None
+        return
+    table = pa.concat_tables(kept)
+    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
+    shard.counts["bakta_dropped_hash_not_in_proteins"] += dropped
+    want = BAKTA_VERSIONS
+    ok = pc.and_(
+        pc.and_(pc.equal(table.column("bakta_version"), want[0]), pc.equal(table.column("db_version"), want[1])),
+        pc.equal(table.column("db_type"), want[2]),
+    )
+    ok = pc.fill_null(ok, False)
+    shard.counts["bakta_dropped_version_mismatch"] += table.num_rows - (pc.sum(ok.cast(pa.int64())).as_py() or 0)
+    shard.bakta = table.filter(ok).drop_columns(["bakta_version", "db_version", "db_type"]).sort_by("hash")
+
+
+def _bakta_records(table: Any, shard: _Shard) -> dict[str, tuple]:
+    """``hash -> record`` for the rows of one slice; two different rows for one hash are fatal."""
+    out: dict[str, tuple] = {}
+    if table is None or table.num_rows == 0:
+        return out
+    hashes = table.column("hash").to_pylist()
+    products = table.column("product").to_pylist()
+    psc = table.column("psc").to_pylist()
+    pscc = table.column("pscc").to_pylist()
+    ups = table.column("ups").to_pylist()
+    for h, product, psc_row, pscc_row, ups_row in zip(hashes, products, psc, pscc, ups):
+        psc_row = psc_row or {}
+        record = (
+            _clean(product),
+            _clean(psc_row.get("uniref90_id")),
+            _clean((pscc_row or {}).get("uniref50_id")),
+            _clean((ups_row or {}).get("uniparc_id")),
+            tuple(psc_row.get("go_ids") or ()),
+            tuple(psc_row.get("ec_ids") or ()),
+            _clean(psc_row.get("kegg_orthology_id")),
+            _clean(psc_row.get("cog_id")),
         )
-        shard.counts["bakta_rows_in_prefix"] += len(hashes)
-        for h, product, psc_row, pscc_row, ups_row, version in zip(hashes, products, psc, pscc, ups, versions):
-            if h not in shard.sequences:
-                shard.counts["bakta_dropped_hash_not_in_proteins"] += 1
-                continue
-            if tuple(version) != BAKTA_VERSIONS:
-                shard.counts["bakta_dropped_version_mismatch"] += 1
-                continue
-            psc_row = psc_row or {}
-            record = (
-                _clean(product),
-                _clean(psc_row.get("uniref90_id")),
-                _clean((pscc_row or {}).get("uniref50_id")),
-                _clean((ups_row or {}).get("uniparc_id")),
-                tuple(psc_row.get("go_ids") or ()),
-                tuple(psc_row.get("ec_ids") or ()),
-                _clean(psc_row.get("kegg_orthology_id")),
-                _clean(psc_row.get("cog_id")),
-            )
-            prior = shard.bakta.get(h)
-            if prior is None:
-                shard.bakta[h] = record
-            elif prior == record:
-                shard.counts["bakta_duplicate_identical_dropped"] += 1
-            else:
-                raise VaultShardError(f"bakta/ holds two different rows for hash {h}")
+        prior = out.get(h)
+        if prior is None:
+            out[h] = record
+        elif prior == record:
+            shard.counts["bakta_duplicate_identical_dropped"] += 1
+        else:
+            raise VaultShardError(f"bakta/ holds two different rows for hash {h}")
+    return out
 
 
 # -- stage 4: KofamScan --------------------------------------------------------------
 
 
 def _read_kofam(inv: StackInventory, shard: _Shard) -> None:
+    import pyarrow as pa  # noqa: PLC0415
+    import pyarrow.compute as pc  # noqa: PLC0415
+
     # hits[] only: best_ko, best_score, second_score and n_hits are NEVER read.
+    kept: list[Any] = []
     for _name, table, bad in _iter_owned(inv, shard.prefix, ("hash", "hits")):
         shard.counts["kofam_non_hex_key_dropped"] += len(bad)
-        hashes = table.column("hash").to_pylist()
-        hits = table.column("hits").to_pylist()
-        shard.counts["kofam_rows_in_prefix"] += len(hashes)
-        for h, row_hits in zip(hashes, hits):
-            if h not in shard.sequences:
-                shard.counts["kofam_dropped_hash_not_in_proteins"] += 1
-                continue
-            if row_hits is None:
-                shard.counts["kofam_hits_null"] += 1
-                continue
-            if not row_hits:
-                shard.counts["kofam_no_ko"] += 1
-                continue
-            kos = tuple(sorted({e["ko"] for e in row_hits if isinstance(e, Mapping) and isinstance(e.get("ko"), str)}))
-            prior = shard.kofam.get(h)
-            if prior is not None and prior != kos:
-                raise VaultShardError(f"kofam_stack/ holds two different rows for hash {h}")
-            shard.kofam[h] = kos
+        shard.counts["kofam_rows_in_prefix"] += table.num_rows
+        if table.num_rows:
+            kept.append(table)
+    if not kept:
+        shard.kofam = None
+        return
+    table = pa.concat_tables(kept)
+    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
+    shard.counts["kofam_dropped_hash_not_in_proteins"] += dropped
+    null = pc.is_null(table.column("hits"))
+    shard.counts["kofam_hits_null"] += pc.sum(null.cast(pa.int64())).as_py() or 0
+    table = table.filter(pc.invert(null))
+    empty = pc.equal(pc.list_value_length(table.column("hits")), 0)
+    shard.counts["kofam_no_ko"] += pc.sum(empty.cast(pa.int64())).as_py() or 0
+    shard.kofam = table.filter(pc.invert(empty)).sort_by("hash")
+
+
+def _kofam_records(table: Any) -> dict[str, tuple[str, ...]]:
+    out: dict[str, tuple[str, ...]] = {}
+    if table is None or table.num_rows == 0:
+        return out
+    for h, row_hits in zip(table.column("hash").to_pylist(), table.column("hits").to_pylist()):
+        kos = tuple(sorted({e["ko"] for e in row_hits if isinstance(e, Mapping) and isinstance(e.get("ko"), str)}))
+        prior = out.get(h)
+        if prior is not None and prior != kos:
+            raise VaultShardError(f"kofam_stack/ holds two different rows for hash {h}")
+        out[h] = kos
+    return out
+
+
+def _rast_records(table: Any, shard: _Shard) -> dict[str, tuple[str, ...]]:
+    out: dict[str, list[str]] = {}
+    if table is None or table.num_rows == 0:
+        return {}
+    for h, text in zip(table.column("hash").to_pylist(), table.column("function").to_pylist()):
+        texts = out.setdefault(h, [])
+        if text in texts:
+            shard.counts["rast_duplicate_identical_dropped"] += 1
+        else:
+            if texts:
+                shard.counts["rast_duplicate_hash_distinct_function"] += 1
+            texts.append(text)
+    return {h: tuple(sorted(t)) for h, t in out.items()}
+
+
+def _slice(table: Any, lo: str, hi: str) -> Any:
+    """The rows of a hash-sorted ``table`` with ``lo <= hash <= hi`` (binary search; zero-copy)."""
+    if table is None or table.num_rows == 0:
+        return None
+    keys = table.column("hash")
+    n = table.num_rows
+
+    def first_not_below(bound: str, strict: bool) -> int:
+        a, b = 0, n
+        while a < b:
+            mid = (a + b) // 2
+            value = keys[mid].as_py()
+            if value < bound or (strict and value == bound):
+                a = mid + 1
+            else:
+                b = mid
+        return a
+
+    start, stop = first_not_below(lo, False), first_not_below(hi, True)
+    return table.slice(start, stop - start) if stop > start else None
 
 
 # -- row generation ---------------------------------------------------------------------
@@ -581,16 +684,20 @@ def _link(subject: str, obj: str, method: str, link_key: str, metadata: Mapping[
     }
 
 
-def _links_for(h: str, shard: _Shard, term_map: _TermMap) -> list[dict[str, Any]]:
+def _links_for(
+    h: str,
+    rast: tuple[str, ...],
+    bakta: tuple | None,
+    kofam: tuple[str, ...],
+    shard: _Shard,
+    term_map: _TermMap,
+) -> list[dict[str, Any]]:
     out: dict[tuple[str, str, str], dict[str, Any]] = {}
 
     def add(obj: str, method: str, link_key: str, metadata: Mapping[str, Any]) -> None:
         out.setdefault((obj, method, link_key), _link(h, obj, method, link_key, metadata))
 
-    def text_link(text: Any, method: str, prefix: str, links_counter: str) -> None:
-        if not isinstance(text, str):
-            shard.counts[f"{prefix}_null"] += 1
-            return
+    def text_link(text: str, method: str, prefix: str, links_counter: str) -> None:
         status, fh = _function_of_text(shard, text)
         if status != "ok":
             shard.counts[f"{prefix}_{status}"] += 1
@@ -599,12 +706,9 @@ def _links_for(h: str, shard: _Shard, term_map: _TermMap) -> list[dict[str, Any]
         shard.counts[links_counter] += 1
         add(fh, method, "", {})
 
-    rast = shard.rast.get(h)
-    if rast is not None:
-        for text in (rast,) if isinstance(rast, str) else rast:
-            text_link(text, M_RAST, "rast_function", "rast_links")
+    for text in rast:  # verbatim, never split: 'A / B' is ONE text
+        text_link(text, M_RAST, "rast_function", "rast_links")
 
-    bakta = shard.bakta.get(h)
     if bakta is not None:
         product, _u90, _u50, _upi, go_ids, ec_ids, ko, cog = bakta
         if product is None:
@@ -622,7 +726,7 @@ def _links_for(h: str, shard: _Shard, term_map: _TermMap) -> list[dict[str, Any]
                 shard.counts[f"bakta_term_links:{kind}"] += 1
                 add(fh, M_BAKTA, curie, {"term_id": curie})
 
-    for ko in shard.kofam.get(h, ()):
+    for ko in kofam:  # one link per element of hits[]
         if not _KO.match(ko):
             shard.counts["kofam_ko_malformed"] += 1
             continue
@@ -635,8 +739,7 @@ def _links_for(h: str, shard: _Shard, term_map: _TermMap) -> list[dict[str, Any]
     return list(out.values())
 
 
-def _aliases_for(h: str, shard: _Shard) -> list[dict[str, str]]:
-    bakta = shard.bakta.get(h)
+def _aliases_for(h: str, bakta: tuple | None, shard: _Shard) -> list[dict[str, str]]:
     if bakta is None:
         return []
     rows = []
@@ -801,18 +904,27 @@ def transform_vault_shard(
     writer.write(schema.PARAMETER_SET_TABLE, registry)
     writer.write(schema.METHOD_TABLE, methods)
 
-    hashes = sorted(shard.sequences)
     emitted = Counter()
-    for start in range(0, len(hashes), batch_proteins):
+    total = shard.proteins.num_rows
+    for start in range(0, total, batch_proteins):
+        chunk = shard.proteins.slice(start, min(batch_proteins, total - start))
+        hashes = chunk.column("hash").to_pylist()
+        sequences = chunk.column("sequence").to_pylist()
+        sizes = chunk.column("size").to_pylist()
+        lo, hi = hashes[0], hashes[-1]
+        rast = _rast_records(_slice(shard.rast, lo, hi), shard)
+        bakta = _bakta_records(_slice(shard.bakta, lo, hi), shard)
+        kofam = _kofam_records(_slice(shard.kofam, lo, hi))
         entity_rows, content_rows, alias_rows, link_rows = [], [], [], []
-        for h in hashes[start : start + batch_proteins]:
-            sequence, size = shard.sequences[h]
+        for h, sequence, size in zip(hashes, sequences, sizes):
             entity_rows.append({"entity_hash": h, "entity_type": "protein", "standardizer_version": STANDARDIZER_VERSION})
             content_rows.append(
                 {"entity_hash": h, "sequence": sequence, "seq_length": str(size), "standardizer_version": STANDARDIZER_VERSION}
             )
-            alias_rows.extend(_aliases_for(h, shard))
-            link_rows.extend(_links_for(h, shard, term_map))
+            record = bakta.get(h)
+            alias_rows.extend(_aliases_for(h, record, shard))
+            link_rows.extend(_links_for(h, rast.get(h, ()), record, kofam.get(h, ()), shard, term_map))
+        del rast, bakta, kofam, hashes, sequences, sizes, chunk
         checked = cl.validate_link_rows(schema.PROTEIN_X_FUNCTION, link_rows)
         for table, rows in (
             ("protein_entity", entity_rows),

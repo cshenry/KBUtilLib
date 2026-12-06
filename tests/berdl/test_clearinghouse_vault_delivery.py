@@ -179,6 +179,18 @@ def test_a_corrupted_sequence_fails_the_shard(tmp_path, term_map):
     assert not (tmp_path / "out" / cd.DELIVERY_FILE).exists()
 
 
+def test_a_sequence_whose_raw_hash_matches_but_is_not_the_standardized_form_fails(tmp_path, term_map):
+    # derived from a real row: lower-cased, re-hashed raw. sha256(stored) == hash, but KBUtilLib's
+    # protein entity_hash would be another value, so the clearinghouse key would not match its content.
+    low = dict(fx.protein_row(fx.P_A))
+    low["sequence"] = low["sequence"].lower()
+    low["hash"] = hashlib.sha256(low["sequence"].encode()).hexdigest()
+    assert entity_hash("protein", low["sequence"]) != low["hash"]
+    vault = fx.build_vault(tmp_path / "v", proteins=[low])
+    with pytest.raises(vd.VaultShardError, match="does not equal the vault hash"):
+        run(vault, tmp_path, term_map, prefix=low["hash"][:2])
+
+
 def test_a_corrupted_stored_hash_fails_the_shard(tmp_path, term_map):
     bad = dict(fx.protein_row(fx.P_A))
     bad["hash"] = "000002d3" + bad["hash"][8:]

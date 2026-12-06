@@ -278,6 +278,20 @@ def test_bakta_product_links_and_the_hypothetical_rows(shard00):
     assert report["counts"]["bakta_product_stoplisted"] == 1  # shard 00: only C's row; D (capital H) is shard 06
 
 
+def test_padded_text_is_stripped_for_display_and_the_hash_is_unchanged(tmp_path, term_map):
+    padded = "  " + B_TSAB["product"] + " \t"
+    rast = fx.rekey(R_BIFUNC, A, function="\n" + R_BIFUNC["function"] + "  ")
+    vault = fx.build_vault(
+        tmp_path / "v", proteins=[fx.P_A], bakta=[fx.rekey(B_TSAB, A, product=padded)], rast=[rast]
+    )
+    _r, out = run(vault, tmp_path, term_map)
+    content = {r["entity_hash"]: r["definition"] for r in read_rows(out, "function_content")}
+    for text in (B_TSAB["product"], R_BIFUNC["function"]):
+        assert fh(text) == fh(" " + text + "  ")  # the hash is the standardizer's, padding or not
+        assert content[fh(text)] == text  # display text is stripped
+    assert {r["object_hash"] for r in of(links(out), A)} >= {fh(B_TSAB["product"]), fh(R_BIFUNC["function"])}
+
+
 def test_bakta_capital_h_hypothetical_row_is_stoplisted_case_insensitively(tmp_path, term_map):
     vault = main_vault(tmp_path / "vault")
     report, out = run(vault, tmp_path, term_map, prefix="06")
@@ -367,7 +381,7 @@ def test_kofam_writes_one_link_per_hits_element_and_never_best_ko(shard00):
     assert expected == ["KO:K03350", "KO:K24929"]
     assert sorted(r["link_key"] for r in many) == expected  # several links, from hits[]
     for row in many:
-        assert json.loads(row["metadata"]) == {"ko_id": row["link_key"]}
+        assert json.loads(row["metadata"]) == {"term_id": row["link_key"], "ko_id": row["link_key"]}
         assert row["object_hash"] == fh(TERMS[row["link_key"]][0])
     # best_ko (K09667 / K22003 / K14742) is in the map and is NEVER linked
     linked = {r["link_key"] for r in kofam}

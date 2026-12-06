@@ -49,8 +49,8 @@ Not touched: clearinghouse_protein_loader.py, ingest_shards, any writer, clearin
 ## caveats
 - MEMORY BOUND IS AN EXTRAPOLATION. Linear scaling of the probe to ~5.6M proteins gives about 12 GB peak (10-11 GB resident after reads at ~0.8 KB live Arrow per protein x ~2.4x resident overhead, plus ~1 GB for a slice). That is inside 16 GB with a thin margin and rests on allocator behaviour I could not see at scale. Miles should watch the first real shard's peak RSS; `--batch-proteins` lowers slice memory. The shard is held in memory (Arrow, sorted by permutation), not spilled to disk.
 - FIXTURES. The vault fixture's sequences are cut to 60 characters, so only 4 of its 20 proteins carry their whole sequence and verify; the tests load those 4. The annotation rows were sampled independently of the protein rows, so each used row keeps its payload verbatim and is given the hash of one of those 4 proteins (`rekey`); one kofam row is given the key `gene_9` (no fixture row has a non-hex key). The W1 term map used by the tests is test-authored (KO/COG texts from the pinned KEGG/COG files; GO/EC labels are test data). Two derived rows exist for guard tests (a lower-cased sequence with its raw sha256; Bakta rows with a changed version). No row is invented otherwise.
-- KO metadata is `{"ko_id": curie}` only, as the task states. W-seed's KofamScan links also carry `term_id`; I did not copy that. One line in `_links_for` if wanted.
-- Bakta rows of another version write nothing at all, aliases included (a different database release can map UniRef ids differently). Say so if aliases should be kept.
+- KofamScan metadata now carries BOTH `term_id` and `ko_id` (= the KO CURIE), matching W-seed (follow-up commit after review).
+- Bakta rows of another version write nothing at all, aliases included: confirmed by the coordinator after review; unchanged.
 - Term-linked function entities are re-emitted from the map's standardized (lower-cased) text so the delivery has no orphan objects; fill-only means W1's display text wins if W1 is already loaded.
 - Counts are additive over the 256 shards: every row is owned by one shard (hex key by its first two characters; a non-hex key by its first two characters if they are hex, else shard ff). The `gene_N` accounting is exact for keys that sort after the hash range; a stray non-hex key inside another row group would be seen only by a shard that reads that group. No kofam fixture reproduces the vault's footer for the gene_N group.
 - Duplicate hashes inside a stack: identical repeats are dropped and counted; RAST repeats with different functions are all linked (counted); differing Bakta/Kofam repeats or differing protein sequences fail the shard. The vault follow-up measured no duplicates in two partitions only.
@@ -59,3 +59,8 @@ Not touched: clearinghouse_protein_loader.py, ingest_shards, any writer, clearin
 - Time on a real shard is unmeasured: reading `proteins_00030` and `rast/` 00000-00029 end to end for every shard is the dominant cost (the follow-up measured 31.8 s per proteins file and 3.0 s per rast file read whole).
 - `observed_at` defaults to now; for a 256-shard run pass one fixed `--observed-at`.
 - The Dropbox repo's `.git/worktrees/lw-17-vault-shard-transform` metadata vanished once during the task (Dropbox sync); the worktree was re-added on the same branch with no work lost (nothing had been committed yet).
+
+## follow-up (post-review)
+- (a) Kofam metadata `{"term_id": curie, "ko_id": curie}`; test updated.
+- (b) function_content display text is stripped (Bakta product, RAST function) as W-seed does; hashes unchanged (the standardizer already strips); new test `test_padded_text_is_stripped_for_display_and_the_hash_is_unchanged`.
+- Baseline command rerun: 2509 passed, 6 skipped, 0 failed (24.1 s).

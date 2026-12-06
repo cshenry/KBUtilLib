@@ -728,7 +728,7 @@ def _links_for(
         if status != "ok":
             shard.counts[f"{prefix}_{status}"] += 1
             return
-        _remember_display(shard, fh, text)
+        _remember_display(shard, fh, text.strip())
         shard.counts[links_counter] += 1
         add(fh, method, "", {})
 
@@ -761,7 +761,7 @@ def _links_for(
             continue
         curie, fh = target
         shard.counts["kofam_links"] += 1
-        add(fh, M_KOFAM, curie, {"ko_id": curie})
+        add(fh, M_KOFAM, curie, {"term_id": curie, "ko_id": curie})
     return list(out.values())
 
 

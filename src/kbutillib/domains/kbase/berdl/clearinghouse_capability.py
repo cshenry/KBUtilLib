@@ -106,6 +106,8 @@ from __future__ import annotations
 import json
 import re
 import textwrap
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -114,22 +116,38 @@ from .capability import BerdlCapability, BerdlLoadRefusedError
 from . import clearinghouse_ingest as ci
 from .clearinghouse_derivation import current_state_sql
 from .clearinghouse_parameters import result_parameter_set_identity
+from . import clearinghouse_links as cl
 from .clearinghouse_schema import (
     _KINDS,
+    ALIAS_DISPLAY_PREFIXES,
+    ALIAS_OBSERVATIONS,
+    ALIAS_SOURCES,
+    INVERTIBLE_ALIAS_SOURCES,
     ENTITY_TYPES,
+    JOIN_KEY_COLUMNS,
+    JOIN_TABLE_ENDPOINTS,
+    JOIN_TABLES,
+    METHOD_TABLE,
     NAMESPACE,
     PARAMETER_SET_TABLE,
     TENANT,
+    column_names,
     encode_entity_hash,
+    join_table_column_names,
+    method_column_names,
     parameter_set_column_names,
     table_configs,
     table_name,
+    validate_alias,
 )
 
 __all__ = [
+    "AliasAmbiguousError",
+    "AliasNotInvertibleError",
     "ClearinghouseCapability",
     "ClearinghouseWriteTargetMismatchError",
     "ClearinghouseLoadPostflightError",
+    "ClearinghouseIngestFailedError",
     "ClearinghouseLedgerAmbiguousError",
     "ClearinghousePartialWriteError",
     "ClearinghouseReconcileMismatchError",
@@ -143,6 +161,45 @@ __all__ = [
 #: ``f"{_FQN_PREFIX}.{table_name(...)}"``; the derivation and schema modules
 #: quote each dot-separated segment of it themselves.
 _FQN_PREFIX = f"{TENANT}.{NAMESPACE}"
+
+#: The ONE tie order every latest-observation reduction over a ``<type>_alias``
+#: table uses. ``observation DESC`` makes ``"withdrawn"`` sort ahead of
+#: ``"present"``, so an exact ``(observed_at, ingest_batch_id)`` tie resolves to
+#: WITHDRAWN deterministically instead of by SQL row order.
+ALIAS_LATEST_ORDER_BY = "observed_at DESC, ingest_batch_id DESC, observation DESC"
+
+#: Columns a caller may never supply on an alias row: this module owns the clock.
+_ALIAS_SERVER_COLUMNS = ("observed_at", "ingest_batch_id")
+
+
+def latest_alias_observations(
+    rows: Sequence[Mapping[str, Any]],
+) -> dict[tuple[str, str, str, str], dict[str, Any]]:
+    """Reduce alias observation rows to the LATEST one per four-tuple.
+
+    Pure statement of :data:`ALIAS_LATEST_ORDER_BY`: the winner for each
+    ``(entity_type, entity_hash, alias_source, alias_id)`` has the greatest
+    ``(observed_at, ingest_batch_id, observation)``, with ``"withdrawn"`` >
+    ``"present"``. Independent of input order.
+    """
+    best: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        key = (
+            row["entity_type"],
+            row["entity_hash"],
+            row["alias_source"],
+            row["alias_id"],
+        )
+        rank = (row["observed_at"], row["ingest_batch_id"], row["observation"])
+        current = best.get(key)
+        if current is None or rank > (
+            current["observed_at"],
+            current["ingest_batch_id"],
+            current["observation"],
+        ):
+            best[key] = dict(row)
+    return best
+
 
 #: The one cross-type content view :meth:`content_all_types` reads -- the
 #: explicitly-lossy ``all_content`` UNION-ALL (shared columns plus an
@@ -269,6 +326,44 @@ class ClearinghouseLoadPostflightError(RuntimeError):
     """
 
 
+class ClearinghouseIngestFailedError(RuntimeError):
+    """The wrapped ``ingest`` reported failure, or reported no table written.
+
+    lw-15 F1: ``BerdlCapability.load()`` RETURNS (does not raise) whatever
+    ``data_lakehouse_ingest.ingest`` returned, as ``{'ingest_result': <ingest
+    result>, 'tables': <per-table PREFLIGHT reports>}`` (capability.py,
+    ``load()``'s final ``return``). A payload the ingest rejects (a list where
+    it wants a Spark DataFrame) came back as ``ingest_result = {'success':
+    False, 'tables': [...empty...]}`` while the outer ``tables`` -- built
+    BEFORE the ingest ran -- still named every table, so a check on the outer
+    list alone passed a load that wrote nothing. A load whose ingest did not
+    report success is a failed load, and unlike
+    :class:`ClearinghouseLoadPostflightError` the rows did NOT land.
+    """
+
+
+class AliasAmbiguousError(RuntimeError):
+    """One ``(alias_source, alias_id)`` maps to more than one live entity.
+
+    Deliberately NOT a ``ValueError``: a single ``except ValueError`` would
+    otherwise catch it together with the unknown-``alias_source`` error and
+    erase the difference between "you made a typo" and "the data is contested,
+    stop and escalate". The message names the pair and every
+    ``(entity_type, entity_hash)`` found.
+    """
+
+
+class AliasNotInvertibleError(RuntimeError):
+    """``resolve()`` was asked about a source that is not a scalar identifier.
+
+    Raised from the source's CONTRACT (``alias_source`` not in
+    ``INVERTIBLE_ALIAS_SOURCES``), never from a row count -- even a single
+    matching row does not make a taxon a scalar key. Not an ambiguity: the data
+    is not contested, the caller asked a set question with a scalar verb. Use
+    :meth:`ClearinghouseCapability.aliases` instead.
+    """
+
+
 class ClearinghouseLedgerAmbiguousError(RuntimeError):
     """Raised when a ledger has a ``"started"`` batch with no terminal line.
 
@@ -313,6 +408,18 @@ class ClearinghouseSchemaPreflightError(RuntimeError):
     """
 
 
+class ClearinghouseCatalogUnavailableError(RuntimeError):
+    """Raised when the BERDL catalog did not answer a schema probe.
+
+    Distinct from :class:`ClearinghouseSchemaPreflightError` on purpose and NOT
+    a subclass of it: a preflight error means the namespace was read and is
+    wrong (fatal until an operator rebuilds it), whereas this means the
+    namespace could not be read at all (transient; safe to retry; nothing has
+    been written). Handlers that treat the preflight error as fatal must not
+    catch this one.
+    """
+
+
 class ClearinghouseRegistryOrderError(RuntimeError):
     """Raised when a result batch would be loaded before its registry batches.
 
@@ -340,6 +447,97 @@ class ClearinghousePartialWriteError(RuntimeError):
     to the same canonical text, and a retry looks the already-written hashes
     up and skips them. The original failure is chained as ``__cause__``.
     """
+
+
+_TIMESTAMP_TYPE_NAMES = frozenset({"timestamp", "timestamp_ntz", "timestamptype", "timestampntztype"})
+
+
+def _is_timestamp_type(data_type: Any) -> bool:
+    """True for a Spark TIMESTAMP / TIMESTAMP_NTZ type, without importing pyspark.
+
+    pyspark is a pod-only dependency, so the type is recognised by the name it
+    reports: ``DataType.typeName()`` is ``'timestamp'`` / ``'timestamp_ntz'``
+    on real pyspark; the class name is the fallback for a stand-in.
+    """
+    name_of = getattr(data_type, "typeName", None)
+    if callable(name_of):
+        try:
+            if str(name_of()).lower() in _TIMESTAMP_TYPE_NAMES:
+                return True
+        except TypeError:  # pragma: no cover - unbound typeName on a class
+            pass
+    return type(data_type).__name__.lower() in _TIMESTAMP_TYPE_NAMES
+
+
+def _coerce_timestamp(value: Any) -> Any:
+    """ISO text -> ``datetime``; a ``datetime`` or ``None`` passes unchanged."""
+    if value is None or isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return value
+
+
+def rows_to_spark_dataframe(spark: Any, fqn: str, rows: Any) -> Any:
+    """Build a Spark DataFrame from ``rows`` using ``fqn``'s OWN declared schema.
+
+    lw-15 F1. ``data_lakehouse_ingest`` accepts only ``dict[str,
+    pyspark.sql.DataFrame]`` and answers anything else with ``success=False``,
+    so a list of dicts must be converted before ``load()``. The schema is read
+    from the table being written (``spark.table(fqn).schema``), NEVER inferred:
+    inference turns an all-NULL column into ``void``, which an append refuses.
+
+    * Already a DataFrame (anything with a ``schema`` attribute) -> returned
+      unchanged.
+    * Column order comes from the schema. A schema column absent from a row is
+      ``None``. A row key NOT in the schema raises ``ValueError`` naming the
+      key, the row index and the table -- it is never dropped silently.
+    * A TIMESTAMP column given an ISO string (the F2 shape) is parsed to a
+      ``datetime``, so a caller cannot re-introduce pyspark's
+      ``assert isinstance(value, datetime)``.
+
+    All Spark interaction goes through ``spark``; pyspark is never imported.
+
+    Raises:
+        ValueError: An unknown row key, or a non-mapping row.
+        RuntimeError: ``rows`` is a list and there is no session to convert it
+            with (a list can never reach the ingest; refusing beats a silent
+            no-op).
+    """
+    if hasattr(rows, "schema"):
+        return rows
+    if spark is None:
+        raise RuntimeError(
+            f"cannot convert the rows for {fqn!r} to a Spark DataFrame: the "
+            "wrapped capability exposes no Spark session. A list-of-dicts "
+            "payload is rejected by data_lakehouse_ingest, so nothing is "
+            "written."
+        )
+    schema = spark.table(fqn).schema
+    fields = list(schema.fields)
+    names = [f.name for f in fields]
+    known = set(names)
+    timestamp_columns = {f.name for f in fields if _is_timestamp_type(f.dataType)}
+    tuples = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, Mapping):
+            raise ValueError(
+                f"{fqn}: row {index} is a {type(row).__name__}, not a mapping"
+            )
+        unknown = [key for key in row if key not in known]
+        if unknown:
+            raise ValueError(
+                f"{fqn}: row {index} has key(s) {unknown!r} that are not "
+                f"columns of the table (columns: {names!r}). Refusing rather "
+                "than dropping them silently."
+            )
+        tuples.append(
+            tuple(
+                _coerce_timestamp(row.get(name)) if name in timestamp_columns else row.get(name)
+                for name in names
+            )
+        )
+    return spark.createDataFrame(tuples, schema=schema)
 
 
 class ClearinghouseCapability:
@@ -831,6 +1029,270 @@ class ClearinghouseCapability:
             sql_for=sql_for, encoded=encoded, engine=resolved_engine
         )
 
+    # -- alias read surface ----------------------------------------------
+
+    _ALIAS_VIEW = "all_alias"
+    _ALIAS_COLUMNS = (
+        "entity_type",
+        "entity_hash",
+        "alias_source",
+        "alias_id",
+        "observation",
+        "observed_at",
+        "ingest_batch_id",
+    )
+    _ALIAS_KEY = ("entity_type", "entity_hash", "alias_source", "alias_id")
+
+    def _alias_relation(self, entity_type: str | None, engine: str) -> str:
+        """Quoted FQN of the one ``<type>_alias`` table, or the ``all_alias`` view."""
+        if entity_type is None:
+            return _quote_fqn(f"{_FQN_PREFIX}.{self._ALIAS_VIEW}", engine)
+        return _quote_fqn(self._fqn(entity_type, "alias"), engine)
+
+    def _alias_rows(
+        self,
+        entity_type: str | None,
+        entity_hash: str | bytes | None,
+        *,
+        alias_sources: Sequence[str] | None,
+        alias_ids: Sequence[str] | None,
+        partition_by_observation: bool,
+        only_present: bool,
+        engine: str,
+    ) -> list[dict[str, Any]]:
+        """Build and run the alias SELECT. Never interpolates a hash itself.
+
+        ``entity_hash`` is canonicalised by :meth:`_encode_hashes` and emitted
+        as a ``?`` placeholder; :meth:`_run` decides how it is bound.
+        ``None`` for a filter applies none; ``[]`` emits ``1 = 0``
+        (:func:`_in_literal`), the same contract as :meth:`results`.
+        """
+        params: list[str] = []
+        predicates: list[str] = []
+        if entity_hash is not None:
+            params = self._encode_hashes([entity_hash])
+            predicates.append("entity_hash = ?")
+        if alias_sources is not None:
+            predicates.append(_in_literal("alias_source", list(alias_sources)))
+        if alias_ids is not None:
+            predicates.append(_in_literal("alias_id", list(alias_ids)))
+        where = f"WHERE {' AND '.join(predicates)}\n" if predicates else ""
+        key = ", ".join(self._ALIAS_KEY)
+        partition = key + (", observation" if partition_by_observation else "")
+        columns = ", ".join(self._ALIAS_COLUMNS)
+        outer = "rn = 1" + (" AND observation = 'present'" if only_present else "")
+        sql = (
+            f"SELECT {columns} FROM (\n"
+            f"SELECT {columns}, ROW_NUMBER() OVER (\n"
+            f"PARTITION BY {partition}\n"
+            f"ORDER BY {ALIAS_LATEST_ORDER_BY}\n"
+            f") AS rn\n"
+            f"FROM {self._alias_relation(entity_type, engine)}\n"
+            f"{where}"
+            f") AS ranked\nWHERE {outer}\n"
+            f"ORDER BY {key}, observation"
+        )
+        if self._locus() == "off_pod":
+            return self._page_offpod(sql, params=params or None, engine=engine)
+        return self._run(sql, params=params or None, engine=engine)
+
+    def aliases(
+        self,
+        entity_type: str | None = None,
+        entity_hash: str | bytes | None = None,
+        *,
+        alias_sources: list[str] | None = None,
+        alias_ids: list[str] | None = None,
+        current_only: bool = False,
+        engine: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Filter alias observations; four filters composed by AND.
+
+        ``entity_type`` given reads that one ``<type>_alias`` table; ``None``
+        reads the ``all_alias`` view. For the list filters ``None`` applies no
+        filter and ``[]`` matches nothing (``1 = 0``), as in :meth:`results`.
+
+        This is NOT an event-history accessor. By default it returns the MOST
+        RECENT OCCURRENCE OF EACH OBSERVATION STATE per
+        ``(entity_type, entity_hash, alias_source, alias_id)``: after
+        present(t1) -> withdrawn(t2) -> present(t3) it returns two rows
+        (withdrawn t2, present t3); repeated same-state events collapse, and
+        the t1 registration is not recoverable here. Duplicate rows from the
+        fill-only writer never reach the caller.
+
+        ``current_only=True`` first reduces each four-tuple to its single
+        latest observation (:data:`ALIAS_LATEST_ORDER_BY`) and then drops
+        those whose winner is ``"withdrawn"`` -- the live set; a finally-
+        withdrawn four-tuple yields nothing.
+
+        Default engine: Trino.
+        """
+        resolved = self._resolve_engine(engine, default="trino")
+        rows = self._alias_rows(
+            entity_type,
+            entity_hash,
+            alias_sources=alias_sources,
+            alias_ids=alias_ids,
+            partition_by_observation=not current_only,
+            only_present=current_only,
+            engine=resolved,
+        )
+        if current_only:
+            winners = latest_alias_observations(rows).values()
+            return sorted(
+                (dict(r) for r in winners if r["observation"] == "present"),
+                key=lambda r: tuple(str(r[c]) for c in self._ALIAS_KEY),
+            )
+        # Collapse to one row per five-tuple (latest occurrence of that state).
+        best: dict[tuple, dict[str, Any]] = {}
+        for row in rows:
+            k = tuple(row[c] for c in (*self._ALIAS_KEY, "observation"))
+            cur = best.get(k)
+            rank = (row["observed_at"], row["ingest_batch_id"])
+            if cur is None or rank > (cur["observed_at"], cur["ingest_batch_id"]):
+                best[k] = dict(row)
+        return sorted(
+            best.values(),
+            key=lambda r: tuple(
+                str(r[c]) for c in (*self._ALIAS_KEY, "observation")
+            ),
+        )
+
+    def resolve(
+        self,
+        alias_source: str,
+        alias_id: str,
+        *,
+        entity_type: str | None = None,
+        engine: str | None = None,
+    ) -> str | None:
+        """Reverse lookup: the ``entity_hash`` currently carrying an identifier.
+
+        Three-step reduction, in this order: (1) reduce independently per
+        ``(entity_type, entity_hash, alias_source, alias_id)`` to that
+        four-tuple's latest observation; (2) discard four-tuples whose winner
+        is ``"withdrawn"``; (3) count distinct ``(entity_type, entity_hash)``
+        PAIRS across the survivors -- zero returns ``None``, one returns that
+        hash, more raises :class:`AliasAmbiguousError`. Historical withdrawn
+        mappings therefore never cause ambiguity, and counting pairs (not bare
+        hashes) exposes a cross-type collision, which with ``entity_type=None``
+        spans the five tables via ``all_alias``.
+
+        ``None`` means "no current entity" (never known OR withdrawn); use
+        :meth:`aliases` for history.
+
+        Raises:
+            ValueError: ``alias_source`` is not a known source (a typo is not a
+                miss).
+            AliasNotInvertibleError: the source is not in
+                ``INVERTIBLE_ALIAS_SOURCES``; raised even for one matching row.
+            AliasAmbiguousError: more than one live ``(entity_type,
+                entity_hash)`` for the pair.
+        """
+        if alias_source not in ALIAS_SOURCES:
+            raise ValueError(
+                f"Unknown alias_source {alias_source!r}; "
+                f"expected one of {ALIAS_SOURCES!r}."
+            )
+        if alias_source not in INVERTIBLE_ALIAS_SOURCES:
+            raise AliasNotInvertibleError(
+                f"alias_source {alias_source!r} is not invertible: one "
+                f"identifier can legitimately match many entities, so resolve() "
+                f"(a scalar verb) refuses it. Use aliases() -- e.g. "
+                f"aliases(alias_sources=[{alias_source!r}], "
+                f"alias_ids=[{alias_id!r}]) -- for the set."
+            )
+        resolved = self._resolve_engine(engine, default="trino")
+        rows = self._alias_rows(
+            entity_type,
+            None,
+            alias_sources=[alias_source],
+            alias_ids=[alias_id],
+            partition_by_observation=False,
+            only_present=False,
+            engine=resolved,
+        )
+        winners = latest_alias_observations(rows).values()
+        live = sorted(
+            {
+                (r["entity_type"], r["entity_hash"])
+                for r in winners
+                if r["observation"] != "withdrawn"
+            }
+        )
+        if not live:
+            return None
+        if len(live) > 1:
+            found = ", ".join(f"{t}:{h}" for t, h in live)
+            raise AliasAmbiguousError(
+                f"alias ({alias_source!r}, {alias_id!r}) is contested: it maps "
+                f"to {len(live)} entities ({found}). Stop and escalate; do not "
+                f"pick one."
+            )
+        return live[0][1]
+
+    def entity_ids(
+        self,
+        entity_type: str,
+        entity_hash: str | bytes,
+        *,
+        engine: str | None = None,
+    ) -> list[str]:
+        """The display identifiers (``'PREFIX:id'``) an entity currently carries.
+
+        Reads ``<type>_alias`` ONLY (no view is created or read) with the
+        existing alias semantics: the latest observation per
+        ``(alias_source, alias_id)`` -- across ALL entities, so an id that was
+        reassigned to another entity stops listing here -- then drop the
+        withdrawn winners, then keep the ones that name ``entity_hash``.
+        Sources without a display prefix (:data:`ALIAS_DISPLAY_PREFIXES`) are
+        not listed. Sorted, de-duplicated. Default engine: Trino.
+        """
+        table_name(entity_type, "alias")  # raises on an unknown type
+        resolved = self._resolve_engine(engine, default="trino")
+        sources = sorted(ALIAS_DISPLAY_PREFIXES)
+        mine = self._alias_rows(
+            entity_type,
+            entity_hash,
+            alias_sources=sources,
+            alias_ids=None,
+            partition_by_observation=False,
+            only_present=False,
+            engine=resolved,
+        )
+        candidates = {(r["alias_source"], r["alias_id"]) for r in mine}
+        if not candidates:
+            return []
+        wanted_hash = self._encode_hashes([entity_hash])[0]
+        everyone = self._alias_rows(
+            entity_type,
+            None,
+            alias_sources=sorted({c[0] for c in candidates}),
+            alias_ids=sorted({c[1] for c in candidates}),
+            partition_by_observation=False,
+            only_present=False,
+            engine=resolved,
+        )
+        best: dict[tuple[str, str], dict[str, Any]] = {}
+        for row in everyone:
+            pair = (row["alias_source"], row["alias_id"])
+            if pair not in candidates:
+                continue
+            rank = (row["observed_at"], row["ingest_batch_id"], row["observation"])
+            cur = best.get(pair)
+            if cur is None or rank > (
+                cur["observed_at"], cur["ingest_batch_id"], cur["observation"]
+            ):
+                best[pair] = row
+        return sorted(
+            {
+                f"{ALIAS_DISPLAY_PREFIXES[src]}:{aid}"
+                for (src, aid), row in best.items()
+                if row["observation"] == "present"
+                and row["entity_hash"] == wanted_hash
+            }
+        )
+
     def universe(
         self,
         entity_type: str,
@@ -1260,6 +1722,25 @@ class ClearinghouseCapability:
                 key = digest if isinstance(digest, str) else None
                 result_hash_types.setdefault(key, set()).add(etype)
 
+        # lw-1: method.parameter_set_hash is a use of the registry too -- a
+        # method whose hash has no registry row cannot say what its parameters
+        # were. A namespace from before the method table has no such table;
+        # that is reported (``method_table_readable``), not treated as sound
+        # evidence either way.
+        method_table_readable = True
+        try:
+            method_rows = read(
+                "SELECT DISTINCT parameter_set_hash FROM "
+                + _quote_fqn(f"{_FQN_PREFIX}.{METHOD_TABLE}", resolved_engine)
+            )
+        except Exception:
+            method_table_readable = False
+            method_rows = []
+        for row in method_rows:
+            digest = row.get("parameter_set_hash")
+            key = digest if isinstance(digest, str) else None
+            result_hash_types.setdefault(key, set()).add(METHOD_TABLE)
+
         # (3)/(4): DISTINCT over BOTH registry columns, deliberately -- it
         # collapses a retry's byte-identical duplicate rows (which are
         # harmless) while KEEPING two rows when the text differs, which is
@@ -1343,6 +1824,7 @@ class ClearinghouseCapability:
 
         return {
             "ok": not failures,
+            "method_table_readable": method_table_readable,
             "result_hashes": len(result_hash_types),
             "registry_hashes": len(registry_texts),
             "missing_from_registry": missing,
@@ -1350,6 +1832,92 @@ class ClearinghouseCapability:
             "conflicting_canonical_json": conflicting,
             "mishashed_registry_rows": mishashed,
             "failures": failures,
+        }
+
+    def alias_orphans(
+        self,
+        *,
+        engine: str | None = None,
+    ) -> dict[str, Any]:
+        """Count alias rows whose entity has no row yet; report, never fail.
+
+        Reads each ``<type>_alias`` table joined to ITS OWN ``<type>_entity``
+        table (a straight five-pair join) and counts the CURRENT alias
+        observations whose ``entity_hash`` has no entity row, grouped by
+        ``(entity_type, alias_source)``. WRITES NOTHING and RAISES NOTHING.
+
+        THIS REPORT DELIBERATELY CARRIES NO ``'failures'`` KEY. Do not add
+        one, and do not "tidy" it into line with :meth:`parameter_set_orphans`.
+        The CLI ``health`` verb exits non-zero exactly when
+        ``parameter_set_integrity['failures']`` is non-empty
+        (``_exit_on_integrity_failure``), and an alias orphan is LEGAL: the
+        alias facility is how an identifier arrives BEFORE its entity does (a
+        backfill learns an accession from a manifest before it has hashed the
+        contigs). An unregistered parameter set is unrecoverable -- an opaque
+        result -- whereas an early alias is merely early. A ``'failures'`` key
+        here, or a rename of it that something reads, would make ``health``
+        exit non-zero during every normal bulk load and page whoever monitors
+        it about a correct system. For the same reason the count is never a
+        warning: a warning marks a degraded answer, and this is a complete
+        answer about a legitimate state.
+
+        CURRENT OBSERVATIONS ONLY. Each ``(entity_type, entity_hash,
+        alias_source, alias_id)`` is first reduced to its single latest
+        observation with :func:`latest_alias_observations` (the one statement
+        of :data:`ALIAS_LATEST_ORDER_BY`), and only those whose latest
+        observation is ``"present"`` can be orphans. A WITHDRAWN alias
+        pointing at a non-existent entity is an identifier the upstream
+        authority retracted -- the state the table exists to record, not a
+        finding about a producer -- and counting it would make the report grow
+        monotonically with normal upstream churn. The same alias re-observed
+        as present IS counted.
+
+        Args:
+            engine: Default is Trino.
+
+        Returns:
+            ``{'orphans_by_source': [{'entity_type', 'alias_source',
+            'orphan_count'}, ...], 'orphan_total': int,
+            'reduced_rows': int, 'reduced_rows_by_type': {type: int}}``.
+            ``reduced_rows`` counts the distinct four-tuples checked (present
+            and withdrawn alike), so an operator can see the population.
+            Orphan entries are sorted; sources with no orphans are absent.
+        """
+        resolved_engine = self._resolve_engine(engine, default="trino")
+        off_pod = self._locus() == "off_pod"
+        key = ", ".join(f"a.{c}" for c in self._ALIAS_KEY)
+        columns = ", ".join(f"a.{c}" for c in self._ALIAS_COLUMNS)
+        counts: dict[tuple[str, str], int] = {}
+        reduced_by_type: dict[str, int] = {}
+        for etype in ENTITY_TYPES:
+            alias = _quote_fqn(self._fqn(etype, "alias"), resolved_engine)
+            entity = _quote_fqn(self._fqn(etype, "entity"), resolved_engine)
+            sql = (
+                f"SELECT {columns}, (e.entity_hash IS NULL) AS entity_missing\n"
+                f"FROM {alias} AS a\n"
+                f"LEFT JOIN {entity} AS e ON a.entity_hash = e.entity_hash\n"
+                f"ORDER BY {key}, a.observed_at, a.ingest_batch_id, a.observation"
+            )
+            if off_pod:
+                rows = self._page_offpod(sql, params=None, engine=resolved_engine)
+            else:
+                rows = self._run(sql, params=None, engine=resolved_engine)
+            # entity_missing is a property of entity_hash, shared by every
+            # observation of one four-tuple, so it survives the reduction.
+            winners = latest_alias_observations(rows).values()
+            reduced_by_type[etype] = len(winners)
+            for winner in winners:
+                if winner["observation"] == "present" and winner["entity_missing"]:
+                    pair = (etype, winner["alias_source"])
+                    counts[pair] = counts.get(pair, 0) + 1
+        return {
+            "orphans_by_source": [
+                {"entity_type": t, "alias_source": s, "orphan_count": n}
+                for (t, s), n in sorted(counts.items())
+            ],
+            "orphan_total": sum(counts.values()),
+            "reduced_rows": sum(reduced_by_type.values()),
+            "reduced_rows_by_type": reduced_by_type,
         }
 
     def stats(
@@ -1574,8 +2142,112 @@ class ClearinghouseCapability:
             )
         return write_ns
 
+    def _dataframe_payload(self, table: str, payload: Any, *, write_ns: str) -> Any:
+        """Turn a list-of-dicts payload into a Spark DataFrame (lw-15 F1).
+
+        THE TARGET FQN IS ``f"{write_ns}.{table}"``, where ``write_ns`` is the
+        value :meth:`_assert_write_target` returned -- the namespace
+        ``BerdlCapability.load()`` itself derives its write target and
+        existence probe from (``_write_target_namespace(dataset, tenant)``, the
+        one function ``resolve_write_namespace`` returns). It is NOT
+        ``_FQN_PREFIX``: that constant is hard-wired at import and only the
+        READS use it, so under a redirected ``dataset`` it names a different
+        table than the one being written (see agent-io lw-11 ns_redirect).
+        Because :meth:`_load_rows` hands the same ``write_ns`` to this method
+        and to ``load()``, the schema read and the write cannot disagree.
+        """
+        spark = self._spark_session()
+        return rows_to_spark_dataframe(spark, f"{write_ns}.{table}", payload)
+
+    def _load_rows(
+        self,
+        table: str,
+        payload: Any,
+        *,
+        tenant: str,
+        dataset: str,
+        write_ns: str,
+        capability: Any = None,
+    ) -> dict[str, Any]:
+        """Convert ``payload``, ``load()`` it as an append, and VERIFY the ingest.
+
+        The one place every ``register_*`` verb writes through, so conversion,
+        namespace and the ingest-result check cannot be skipped by a verb.
+        Returns the checked ``load()`` result; raises
+        :class:`ClearinghouseIngestFailedError` /
+        :class:`ClearinghouseLoadPostflightError` rather than returning a
+        result for a write that did not happen.
+        """
+        capability = capability if capability is not None else self._get_capability()
+        frame = self._dataframe_payload(table, payload, write_ns=write_ns)
+        result = capability.load(
+            dataset=dataset,
+            tables=[{"name": table, "mode": "append"}],
+            tenant=tenant,
+            namespace=write_ns,
+            dataframes={table: frame},
+        )
+        return self._check_postflight(result, [table])
+
     @staticmethod
-    def _check_postflight(load_result: dict[str, Any]) -> dict[str, Any]:
+    def _check_ingest_result(
+        load_result: dict[str, Any], expected_tables: Sequence[str] = ()
+    ) -> None:
+        """Raise unless the ingest itself reports success for ``expected_tables``.
+
+        ``load_result['ingest_result']`` is what ``data_lakehouse_ingest.ingest``
+        returned (see :class:`ClearinghouseIngestFailedError`). Two checks, both
+        only when it is a mapping (a test double that returns a bare string such
+        as ``"ok"`` says nothing either way and is not judged):
+
+        * ``success`` present and falsy -> failure;
+        * a ``tables`` key present, and either empty, or its entries name
+          tables (a ``name``/``table``/``table_name`` string) and none of them
+          is an expected table -> "no table reported". An entry shape this
+          cannot read is not held against the ingest: only the measured
+          failure (``tables: []``) and an unambiguous naming mismatch refuse.
+        """
+        ingest = load_result.get("ingest_result") if isinstance(load_result, dict) else None
+        if not isinstance(ingest, dict):
+            return
+        if "success" in ingest and not ingest["success"]:
+            raise ClearinghouseIngestFailedError(
+                "ClearinghouseCapability: the ingest reported success=False "
+                f"(tables={ingest.get('tables')!r}, "
+                f"error={ingest.get('error') or ingest.get('errors') or ingest.get('phase')!r}). "
+                f"Nothing was written to {list(expected_tables)!r}; the verb "
+                "refuses to report these rows as written."
+            )
+        if expected_tables and "tables" in ingest:
+            reported = ingest["tables"] or []
+            if not reported:
+                raise ClearinghouseIngestFailedError(
+                    "ClearinghouseCapability: the ingest reported no table at "
+                    f"all (tables=[]), but was asked to write "
+                    f"{list(expected_tables)!r}. Nothing was written; the verb "
+                    "refuses to report these rows as written."
+                )
+            names: set[str] = set()
+            for entry in reported:
+                if isinstance(entry, str):
+                    names.add(entry.split(".")[-1].strip("`"))
+                elif isinstance(entry, dict):
+                    for key in ("name", "table", "table_name"):
+                        if isinstance(entry.get(key), str):
+                            names.add(entry[key].split(".")[-1].strip("`"))
+            if names:
+                missing = [t for t in expected_tables if t not in names]
+                if missing:
+                    raise ClearinghouseIngestFailedError(
+                        "ClearinghouseCapability: the ingest reported tables "
+                        f"{sorted(names)!r} but not {missing!r}, which it was "
+                        "asked to write. Treating those as unwritten."
+                    )
+
+    @staticmethod
+    def _check_postflight(
+        load_result: dict[str, Any], expected_tables: Sequence[str] = ()
+    ) -> dict[str, Any]:
         """Treat a null postflight row_count as a FAILED load (dev 1194).
 
         ``BerdlCapability.load()`` returns ``success=true`` with per-table
@@ -1587,15 +2259,23 @@ class ClearinghouseCapability:
         rows landed is a failed load, regardless of the transport's
         ``success`` flag.
 
+        FIRST, and before the row-count scan, it refuses a load whose INGEST
+        did not report success or reported none of ``expected_tables``
+        (:meth:`_check_ingest_result`; lw-15 F1) -- the outer per-table
+        reports are built before the ingest runs and say nothing about it.
+
         Returns:
             ``load_result`` unchanged when every table postflight is non-null.
 
         Raises:
+            ClearinghouseIngestFailedError: The ingest reported failure, or no
+                table for one of ``expected_tables``. Nothing was written.
             ClearinghouseLoadPostflightError: Any table reports a ``None``
                 ``row_count``. NOTE this may fire AFTER the rows actually
                 landed -- the correct direction to be wrong in (reconcile, do
                 not blindly re-run).
         """
+        ClearinghouseCapability._check_ingest_result(load_result, expected_tables)
         bad: list[str] = []
         for report in load_result.get("tables", []):
             if report.get("row_count") is None:
@@ -1619,6 +2299,7 @@ class ClearinghouseCapability:
         kind: str,
         tenant: str = TENANT,
         dataset: str = NAMESPACE,
+        fill_only: bool = False,
     ) -> dict[str, Any]:
         """Append ``rows`` to ``<type>_<kind>`` through ``BerdlCapability.load()``.
 
@@ -1666,6 +2347,18 @@ class ClearinghouseCapability:
         :class:`ClearinghousePartialWriteError`, which says so and says the
         call is safe to retry.
 
+        FILL-ONLY (lw-15 F4). By default this is a PLAIN APPEND: calling it
+        twice with the same entity/content rows writes them twice. With
+        ``fill_only=True`` (``kind`` ``"entity"`` or ``"content"`` only) rows
+        whose ``entity_hash`` the table already holds are dropped first, using
+        the same :meth:`_held_values` filter ``load_kbdl_genomes`` applies, and
+        the result gains ``'written'`` / ``'already_present'`` row counts. When
+        nothing is left to write no ``load()`` is made at all. W1 callers
+        (``clearinghouse_ontology_wave``) should pass it so a re-run is free.
+        It is a keyword, off by default, so existing callers are unchanged.
+        Within-batch duplicates are NOT collapsed (the filter reads the lake,
+        as the genome loader's does).
+
         Args:
             entity_type: One of :data:`ENTITY_TYPES`.
             rows: The DataFrame-mode rows for this one table. For
@@ -1675,6 +2368,7 @@ class ClearinghouseCapability:
                 (default :data:`TENANT`).
             dataset: The ``load()`` dataset / namespace (default
                 :data:`NAMESPACE`).
+            fill_only: Skip rows already held (entity/content only).
 
         Returns:
             The wrapped ``load()`` result for the ROWS (postflight-verified).
@@ -1698,6 +2392,11 @@ class ClearinghouseCapability:
         """
         self._require_in_pod("register")
         name = table_name(entity_type, kind)  # Rule 2: raises on bad type/kind
+        if fill_only and kind not in ("entity", "content"):
+            raise ValueError(
+                f"register(fill_only=True) applies to kind 'entity' or "
+                f"'content' (keyed by entity_hash), not {kind!r}"
+            )
 
         # Validate EVERY row before anything is written. This runs before the
         # dev 1206 assertion too: both refuse with nothing written, and the
@@ -1710,6 +2409,21 @@ class ClearinghouseCapability:
         write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
         capability = self._get_capability()
 
+        if fill_only:
+            wanted = [str(row.get("entity_hash")) for row in prepared]
+            held = self._held_values(name, "entity_hash", wanted) if wanted else set()
+            fresh = [row for row in prepared if str(row.get("entity_hash")) not in held]
+            already = len(prepared) - len(fresh)
+            if not fresh:
+                return {
+                    "ingest_result": None,
+                    "tables": [],
+                    "load_called": False,
+                    "written": 0,
+                    "already_present": already,
+                }
+            prepared = fresh
+
         registry_report: dict[str, Any] | None = None
         if registry_rows:
             registry_report = self._write_parameter_set_registry(
@@ -1720,14 +2434,14 @@ class ClearinghouseCapability:
             )
 
         try:
-            result = capability.load(
-                dataset=dataset,
-                tables=[{"name": name, "mode": "append"}],
+            result = self._load_rows(
+                name,
+                prepared,
                 tenant=tenant,
-                namespace=write_ns,
-                dataframes={name: prepared},
+                dataset=dataset,
+                write_ns=write_ns,
+                capability=capability,
             )
-            result = self._check_postflight(result)
         except Exception as exc:
             # Only a registry append that actually HAPPENED makes this call
             # partially committed. If every hash was already registered no
@@ -1746,6 +2460,10 @@ class ClearinghouseCapability:
                 "looks the written hashes up and skips them."
             ) from exc
 
+        if fill_only:
+            result = dict(result)
+            result["written"] = len(prepared)
+            result["already_present"] = already
         if kind == "result":
             result = dict(result)
             result["parameter_set_registry"] = registry_report or {
@@ -1754,6 +2472,579 @@ class ClearinghouseCapability:
                 "load_result": None,
             }
         return result
+
+    # -- alias writes ------------------------------------------------------
+
+    @staticmethod
+    def _alias_clock() -> tuple[datetime, str]:
+        """A fresh non-null UTC ``observed_at`` and a fresh ULID batch id.
+
+        ``observed_at`` is a timezone-AWARE ``datetime``, not a string (lw-15
+        F2): every ``observed_at`` column is TIMESTAMP, and pyspark asserts
+        ``isinstance(value, datetime)`` when it converts a row (an ISO string
+        raised ``AssertionError`` at pyspark/sql/conversion.py:299).
+        """
+        from .clearinghouse_shard import new_ulid  # noqa: PLC0415
+
+        return datetime.now(timezone.utc), new_ulid()
+
+    @staticmethod
+    def _validate_alias_rows(
+        entity_type: str,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        force_observation: str | None,
+    ) -> list[tuple[str, str, str, str, str]]:
+        """Validate EVERY row or raise, naming the row index. Writes nothing."""
+        canonical: list[tuple[str, str, str, str, str]] = []
+        for index, row in enumerate(rows):
+            if not isinstance(row, Mapping):
+                raise ValueError(
+                    f"alias row {index}: expected a mapping, got "
+                    f"{type(row).__name__}. Nothing has been written."
+                )
+            for column in _ALIAS_SERVER_COLUMNS:
+                if column in row:
+                    raise ValueError(
+                        f"alias row {index}: caller-supplied {column!r} is "
+                        "refused; it is generated per call by this writer "
+                        "(source event time is not implemented). Nothing has "
+                        "been written."
+                    )
+            row_type = row.get("entity_type", entity_type)
+            if row_type != entity_type:
+                raise ValueError(
+                    f"alias row {index}: entity_type {row_type!r} disagrees "
+                    f"with the call's entity_type {entity_type!r}; a row for "
+                    "another type is a caller bug and is not coerced. "
+                    "Nothing has been written."
+                )
+            observation = (
+                force_observation
+                if force_observation is not None
+                else row.get("observation", "present")
+            )
+            if force_observation is not None and row.get("observation", force_observation) != force_observation:
+                raise ValueError(
+                    f"alias row {index}: register_aliases always writes "
+                    f"observation={force_observation!r}; use observe_alias to "
+                    "record a withdrawal. Nothing has been written."
+                )
+            try:
+                canonical.append(
+                    validate_alias(
+                        entity_type,
+                        row.get("entity_hash"),
+                        row.get("alias_source"),
+                        row.get("alias_id"),
+                        observation,
+                    )
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f"alias row {index}: {exc} Nothing has been written."
+                ) from exc
+        return canonical
+
+    def _assert_alias_table_exists(self, entity_type: str, *, write_ns: str) -> str:
+        """Refuse, naming OP-C5, unless the alias table exists with every column."""
+        name = table_name(entity_type, "alias")
+        live = self._live_columns(name, write_ns=write_ns)
+        missing = (
+            sorted(set(column_names(entity_type, "alias")) - live)
+            if live is not None
+            else None
+        )
+        if live is None or missing:
+            detail = (
+                "does not exist"
+                if live is None
+                else f"is missing column(s) {missing}"
+            )
+            raise ClearinghouseSchemaPreflightError(
+                f"ClearinghouseCapability refuses to write aliases: table "
+                f"{name!r} {detail} in {write_ns!r}. Creating the "
+                "<type>_alias tables is operator step OP-C5; bootstrap() "
+                "cannot add a column to an existing table. No load() has "
+                "been called."
+            )
+        return name
+
+    def _append_alias_rows(
+        self,
+        entity_type: str,
+        name: str,
+        tuples: Sequence[tuple[str, str, str, str, str]],
+        *,
+        tenant: str,
+        dataset: str,
+        write_ns: str,
+    ) -> dict[str, Any]:
+        observed_at, batch_id = self._alias_clock()
+        columns = column_names(entity_type, "alias")
+        rows = []
+        for et, eh, src, aid, obs in tuples:
+            full = {
+                "entity_type": et,
+                "entity_hash": eh,
+                "alias_source": src,
+                "alias_id": aid,
+                "observation": obs,
+                "observed_at": observed_at,
+                "ingest_batch_id": batch_id,
+            }
+            rows.append({column: full.get(column) for column in columns})
+        return self._load_rows(
+            name, rows, tenant=tenant, dataset=dataset, write_ns=write_ns
+        )
+
+    def _existing_alias_tuples(
+        self, name: str, tuples: Sequence[tuple[str, str, str, str, str]]
+    ) -> set[tuple[str, str, str, str, str]]:
+        """Distinct five-tuples already stored for the slices this batch touches."""
+        sources = sorted({t[2] for t in tuples})  # validated against ALIAS_SOURCES
+        hashes = sorted({t[1] for t in tuples})  # validated canonical hex64
+        table = _quote_fqn(f"{_FQN_PREFIX}.{name}", "spark")
+        sql = (
+            "SELECT DISTINCT entity_type, entity_hash, alias_source, alias_id, "
+            f"observation FROM {table} WHERE alias_source IN ("
+            + ", ".join(f"'{s}'" for s in sources)
+            + f") AND entity_hash IN ({self._in_placeholders(len(hashes))})"
+        )
+        rows = self._run(sql, params=hashes, engine="spark")
+        return {
+            (
+                r["entity_type"],
+                r["entity_hash"],
+                r["alias_source"],
+                r["alias_id"],
+                r["observation"],
+            )
+            for r in rows
+        }
+
+    def register_aliases(
+        self,
+        entity_type: str,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        tenant: str = TENANT,
+        dataset: str = NAMESPACE,
+    ) -> dict[str, Any]:
+        """Bulk, idempotent, FILL-ONLY write of ``observation='present'`` aliases.
+
+        Each row carries ``entity_hash``, ``alias_source``, ``alias_id`` (and
+        optionally ``entity_type``, which must equal the argument). Every row
+        is validated through :func:`validate_alias` before anything is
+        written; any failure refuses the whole call naming the row index.
+        ``observed_at`` / ``ingest_batch_id`` are generated per call and a
+        caller-supplied value for either is refused. Rows whose five-tuple is
+        already stored are reported ``already_present`` and not appended; if
+        that is every row, ``load()`` is not called at all.
+
+        Fill-only here is deliberate and is why :meth:`observe_alias` is a
+        separate verb: it never applies fill-only, so reinstatement works.
+
+        Returns ``{"written": [...], "already_present": [...],
+        "load_result": ...}`` (``load_result`` is ``None`` when nothing was
+        appended).
+
+        Raises:
+            ValueError: A row is invalid (or the entity_type is unknown).
+            BerdlLoadRefusedError: Off-pod.
+            ClearinghouseWriteTargetMismatchError: Dev 1206.
+            ClearinghouseSchemaPreflightError: Alias table absent (OP-C5).
+            ClearinghouseLoadPostflightError: Null postflight (dev 1194).
+        """
+        self._require_in_pod("register_aliases")
+        table_name(entity_type, "alias")  # raises on an unknown type
+        tuples = self._validate_alias_rows(
+            entity_type, rows, force_observation="present"
+        )
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        name = self._assert_alias_table_exists(entity_type, write_ns=write_ns)
+        existing = self._existing_alias_tuples(name, tuples) if tuples else set()
+        written: list[tuple[str, str, str, str, str]] = []
+        already: list[tuple[str, str, str, str, str]] = []
+        seen: set[tuple[str, str, str, str, str]] = set()
+        for t in tuples:
+            if t in existing or t in seen:
+                already.append(t)
+            else:
+                written.append(t)
+                seen.add(t)
+        report: dict[str, Any] = {
+            "written": written,
+            "already_present": already,
+            "load_result": None,
+        }
+        if written:
+            report["load_result"] = self._append_alias_rows(
+                entity_type,
+                name,
+                written,
+                tenant=tenant,
+                dataset=dataset,
+                write_ns=write_ns,
+            )
+        return report
+
+    def observe_alias(
+        self,
+        entity_type: str,
+        entity_hash: str,
+        alias_source: str,
+        alias_id: str,
+        observation: str,
+        *,
+        tenant: str = TENANT,
+        dataset: str = NAMESPACE,
+    ) -> dict[str, Any]:
+        """Record ONE observation (withdrawal or reinstatement). ALWAYS appends.
+
+        Never fill-only, by design: a reinstatement is a second ``present``
+        row after a ``withdrawn`` one, which fill-only on the five-tuple would
+        suppress as a duplicate. Same validation and guards as
+        :meth:`register_aliases`. Returns the same report shape.
+        """
+        self._require_in_pod("observe_alias")
+        table_name(entity_type, "alias")
+        (t,) = self._validate_alias_rows(
+            entity_type,
+            [
+                {
+                    "entity_hash": entity_hash,
+                    "alias_source": alias_source,
+                    "alias_id": alias_id,
+                    "observation": observation,
+                }
+            ],
+            force_observation=None,
+        )
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        name = self._assert_alias_table_exists(entity_type, write_ns=write_ns)
+        load_result = self._append_alias_rows(
+            entity_type, name, [t], tenant=tenant, dataset=dataset, write_ns=write_ns
+        )
+        return {"written": [t], "already_present": [], "load_result": load_result}
+
+    # -- method and link writes (lw-1) -------------------------------------
+
+    def _assert_tables_exist(self, names: Sequence[str], what: str, *, write_ns: str) -> None:
+        """Refuse, before any load(), unless each table exists with every column."""
+        findings: list[str] = []
+        for name in names:
+            if name == METHOD_TABLE:
+                expected = method_column_names()
+            elif name == PARAMETER_SET_TABLE:
+                expected = parameter_set_column_names()
+            else:
+                expected = join_table_column_names(name)
+            live = self._live_columns(name, write_ns=write_ns)
+            if live is None:
+                findings.append(f"{name}: table does not exist in {write_ns}")
+            else:
+                missing = [c for c in expected if c not in live]
+                if missing:
+                    findings.append(f"{name}: is missing column(s) {missing}")
+        if findings:
+            raise ClearinghouseSchemaPreflightError(
+                f"ClearinghouseCapability refuses to write {what}: "
+                + "; ".join(findings)
+                + ". bootstrap() creates absent tables. No load() has been called."
+            )
+
+    def _existing_methods(self, names: Sequence[str]) -> dict[str, dict[str, Any]]:
+        """Committed method identity rows for ``names`` (one per name; the
+        first seen, plus a ``_conflicting`` marker if the lake itself holds two)."""
+        found: dict[str, dict[str, Any]] = {}
+        fqn = _quote_fqn(f"{_FQN_PREFIX}.{METHOD_TABLE}", "spark")
+        ordered = sorted(set(names))
+        columns = "method_name, algorithm, algorithm_version, parameter_set_hash, source_dataset"
+        for start in range(0, len(ordered), self._IN_CHUNK):
+            chunk = ordered[start : start + self._IN_CHUNK]
+            rows = self._run(
+                f"SELECT DISTINCT {columns} FROM {fqn} WHERE "
+                + _in_literal("method_name", chunk),
+                params=None,
+                engine="spark",
+            )
+            for row in rows:
+                found.setdefault(str(row["method_name"]), dict(row))
+        return found
+
+    def _writer_lock(self, *, tenant: str, dataset: str) -> Any:
+        """Acquire the namespace writer lock ``ingest_shards`` holds.
+
+        Returns the held :class:`clearinghouse_ingest.NamespaceLock`; the
+        caller releases it in a ``finally``. A live ingest (or another
+        register call) holding it refuses this one rather than interleaving.
+        """
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        lock = ci.NamespaceLock(write_ns)
+        lock.acquire(execution_id=ci.new_execution_id())
+        return lock
+
+    def register_methods(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        tenant: str = TENANT,
+        dataset: str = NAMESPACE,
+    ) -> dict[str, Any]:
+        """Validate and append ``method`` rows; see :meth:`_register_methods`.
+
+        Takes the namespace writer lock around the whole validate-read-append
+        sequence. Validation runs first, so a refused call never touches the
+        lock or the lake.
+        """
+        self._require_in_pod("register_methods")
+        cl.validate_method_rows(rows)  # refuse before locking anything
+        lock = self._writer_lock(tenant=tenant, dataset=dataset)
+        try:
+            return self._register_methods(rows, tenant=tenant, dataset=dataset)
+        finally:
+            lock.release()
+
+    def _register_methods(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        tenant: str = TENANT,
+        dataset: str = NAMESPACE,
+    ) -> dict[str, Any]:
+        """Validate and append ``method`` rows, FILL-ONLY on ``method_name``.
+
+        Runs under the write-target guard exactly as :meth:`register_aliases`
+        does (the ingest path's namespace writer lock is the lock the batch
+        loader holds; this verb is a single append). Every row is validated
+        BEFORE anything is written (:func:`clearinghouse_links.validate_method_rows`):
+        the name pattern, no NULL identity column, ``parameters_json``
+        canonical under the parameter-set rules, ``parameter_set_hash``
+        recomputed and compared. A row whose ``method_name`` is already
+        committed is ``already_present`` if its identity
+        ``(method_name, algorithm, algorithm_version, parameter_set_hash,
+        source_dataset)`` is identical and REFUSED otherwise. A
+        ``parameter_set`` registry row is written first when a hash is new.
+
+        Returns ``{"written": [names], "already_present": [names],
+        "registry": {...}, "load_result": ...}``.
+
+        Raises:
+            clearinghouse_links.LinkRefusedError: A rule was broken; nothing
+                was written.
+        """
+        methods, registry_rows = cl.validate_method_rows(rows)
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        self._assert_tables_exist([METHOD_TABLE, PARAMETER_SET_TABLE], "methods", write_ns=write_ns)
+        existing = self._existing_methods([m["method_name"] for m in methods])
+        new: list[dict[str, Any]] = []
+        already: list[str] = []
+        for index, method in enumerate(methods):
+            held = existing.get(method["method_name"])
+            if held is None:
+                new.append(method)
+                continue
+            differing = sorted(
+                c
+                for c in schema_identity_columns()
+                if held.get(c) != method[c]
+            )
+            if differing:
+                raise cl.LinkRefusedError(
+                    f"method row {index}: conflicting redefinition of the "
+                    f"committed method {method['method_name']!r}: {differing} "
+                    "differ (a new source snapshot gets a new name). Nothing "
+                    "has been written."
+                )
+            already.append(method["method_name"])
+        report: dict[str, Any] = {
+            "written": [],
+            "already_present": already,
+            "registry": None,
+            "load_result": None,
+        }
+        if not new:
+            return report
+        observed_at, batch_id = self._alias_clock()
+        needed = {m["parameter_set_hash"] for m in new}
+        report["registry"] = self._write_parameter_set_registry(
+            [
+                {**r, "observed_at": observed_at, "ingest_batch_id": batch_id}
+                for r in registry_rows
+                if r["parameter_set_hash"] in needed
+            ],
+            tenant=tenant,
+            dataset=dataset,
+            write_ns=write_ns,
+        )
+        columns = method_column_names()
+        payload = [
+            {
+                c: {**m, "observed_at": observed_at, "ingest_batch_id": batch_id}.get(c)
+                for c in columns
+            }
+            for m in new
+        ]
+        report["load_result"] = self._load_rows(
+            METHOD_TABLE, payload, tenant=tenant, dataset=dataset, write_ns=write_ns
+        )
+        report["written"] = [m["method_name"] for m in new]
+        return report
+
+    def register_links(
+        self,
+        table: str,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        methods: Sequence[Mapping[str, Any]] | None = None,
+        tenant: str = TENANT,
+        dataset: str = NAMESPACE,
+    ) -> dict[str, Any]:
+        """Validate and append rows of one joining table, FILL-ONLY on the key.
+
+        Refuses, naming the row and the rule and writing nothing: an unknown
+        ``table``; a ``method_name`` with no method row (committed, or in
+        ``methods`` passed alongside, which are registered first); a relation
+        outside the table's vocabulary; a NULL key field or link_key; missing
+        required metadata keys; non-canonical metadata JSON; a symmetric row
+        not in byte order; gene_x_genome coordinate violations; an endpoint
+        that names no entity (orphan); and two rows with the same key but
+        different metadata, within the call or against committed rows.
+        Byte-identical rows collapse; a symmetric self-pair is skipped and
+        counted; a committed key with identical metadata is ``already_present``.
+
+        Returns ``{"table", "written": n, "already_present": n,
+        "collapsed_identical": n, "skipped_self_pairs": n, "methods": ...,
+        "load_result": ...}``.
+        """
+        self._require_in_pod("register_links")
+        cl.validate_link_rows(table, rows)  # refuse before locking anything
+        if methods:
+            cl.validate_method_rows(methods)
+        lock = self._writer_lock(tenant=tenant, dataset=dataset)
+        try:
+            return self._register_links(
+                table, rows, methods=methods, tenant=tenant, dataset=dataset
+            )
+        finally:
+            lock.release()
+
+    def _register_links(
+        self,
+        table: str,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        methods: Sequence[Mapping[str, Any]] | None,
+        tenant: str,
+        dataset: str,
+    ) -> dict[str, Any]:
+        checked = cl.validate_link_rows(table, rows)
+        method_rows: list[dict[str, Any]] = []
+        if methods:
+            method_rows, _registry = cl.validate_method_rows(methods)
+        in_call = {m["method_name"] for m in method_rows}
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        self._assert_tables_exist([table, METHOD_TABLE], "links", write_ns=write_ns)
+        link_rows = checked["rows"]
+        # method existence: in the call, or already committed
+        wanted = {r["method_name"] for r in link_rows}
+        committed = self._held_values(METHOD_TABLE, "method_name", sorted(wanted - in_call))
+        for index, row in enumerate(rows):
+            name = row.get("method_name")
+            if name not in in_call and name not in committed:
+                raise cl.LinkRefusedError(
+                    f"link row {index}: method_name {name!r} has no method row "
+                    "(neither in this call nor already committed); register "
+                    f"the method first (row: subject_hash={row.get('subject_hash')!r}, "
+                    f"relation={row.get('relation')!r}). Nothing has been written."
+                )
+        # orphans: both endpoints must be entities the lake holds
+        subject_type, object_type = JOIN_TABLE_ENDPOINTS[table]
+        for column, etype in (("subject_hash", subject_type), ("object_hash", object_type)):
+            values = sorted({r[column] for r in link_rows})
+            held = self._held_values(f"{etype}_entity", "entity_hash", values)
+            missing = [v for v in values if v not in held]
+            if missing:
+                index = next(
+                    i for i, r in enumerate(rows) if r.get(column) == missing[0]
+                )
+                raise cl.LinkRefusedError(
+                    f"link row {index}: {column} {missing[0]} names no entity "
+                    f"in {etype}_entity ({len(missing)} unresolved endpoint(s)); "
+                    "a link to an entity nothing holds is an orphan. Nothing "
+                    "has been written."
+                )
+        # committed conflicts and fill-only
+        committed_rows = self._existing_links(table, link_rows)
+        fresh: list[dict[str, Any]] = []
+        already = 0
+        for index, row in enumerate(link_rows):
+            held_meta = committed_rows.get(cl.metadata_conflict_key(row))
+            if held_meta is None:
+                fresh.append(row)
+            elif held_meta != row["metadata"]:
+                raise cl.LinkRefusedError(
+                    f"link row {index}: same key (subject_hash, object_hash, "
+                    "relation, method_name, link_key) as a committed row but "
+                    "different metadata "
+                    f"(subject_hash={row['subject_hash']!r}, "
+                    f"relation={row['relation']!r}, "
+                    f"method_name={row['method_name']!r}). Nothing has been written."
+                )
+            else:
+                already += 1
+        report: dict[str, Any] = {
+            "table": table,
+            "written": 0,
+            "already_present": already,
+            "collapsed_identical": checked["collapsed_identical"],
+            "skipped_self_pairs": checked["skipped_self_pairs"],
+            "methods": None,
+            "load_result": None,
+        }
+        if method_rows:
+            report["methods"] = self._register_methods(
+                method_rows, tenant=tenant, dataset=dataset
+            )
+        if not fresh:
+            return report
+        observed_at, batch_id = self._alias_clock()
+        columns = join_table_column_names(table)
+        payload = [
+            {c: {**r, "observed_at": observed_at, "ingest_batch_id": batch_id}.get(c) for c in columns}
+            for r in fresh
+        ]
+        report["load_result"] = self._load_rows(
+            table, payload, tenant=tenant, dataset=dataset, write_ns=write_ns
+        )
+        report["written"] = len(fresh)
+        return report
+
+    def _existing_links(
+        self, table: str, link_rows: Sequence[Mapping[str, Any]]
+    ) -> dict[tuple[str, ...], str]:
+        """``{key tuple: metadata}`` of committed rows for the slices touched."""
+        found: dict[tuple[str, ...], str] = {}
+        fqn = _quote_fqn(f"{_FQN_PREFIX}.{table}", "spark")
+        methods = sorted({r["method_name"] for r in link_rows})
+        subjects = sorted({r["subject_hash"] for r in link_rows})
+        columns = ", ".join((*JOIN_KEY_COLUMNS, "metadata"))
+        for start in range(0, len(subjects), self._IN_CHUNK):
+            chunk = subjects[start : start + self._IN_CHUNK]
+            rows = self._run(
+                f"SELECT DISTINCT {columns} FROM {fqn} WHERE "
+                + _in_literal("method_name", methods)
+                + " AND "
+                + _in_literal("subject_hash", chunk),
+                params=None,
+                engine="spark",
+            )
+            for row in rows:
+                found.setdefault(
+                    tuple(row[c] for c in JOIN_KEY_COLUMNS), row.get("metadata")
+                )
+        return found
 
     def _prepare_result_rows(
         self, rows: Sequence[Mapping[str, Any]]
@@ -1962,19 +3253,13 @@ class ClearinghouseCapability:
         if not new_rows:
             return report
         columns = parameter_set_column_names()
-        load_result = self._get_capability().load(
-            dataset=dataset,
-            tables=[{"name": PARAMETER_SET_TABLE, "mode": "append"}],
+        report["load_result"] = self._load_rows(
+            PARAMETER_SET_TABLE,
+            [{column: row.get(column) for column in columns} for row in new_rows],
             tenant=tenant,
-            namespace=write_ns,
-            dataframes={
-                PARAMETER_SET_TABLE: [
-                    {column: row.get(column) for column in columns}
-                    for row in new_rows
-                ]
-            },
+            dataset=dataset,
+            write_ns=write_ns,
         )
-        report["load_result"] = self._check_postflight(load_result)
         return report
 
     def ingest_shards(
@@ -2213,7 +3498,10 @@ class ClearinghouseCapability:
         # so either refusal leaves load() called exactly zero times -- in
         # dry_run as well as a real run.
         write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
-        self._assert_lake5_schema(write_ns)
+        self._assert_lake5_schema(
+            write_ns,
+            tables=[str(b.get("table")) for b in run.get("batches", [])],
+        )
 
         execution_id = run_id or (
             str(run.get("run_id"))
@@ -2699,6 +3987,12 @@ class ClearinghouseCapability:
             }
         )
         try:
+            # lw-15 audit: ``survivors`` is already a Spark DataFrame whenever a
+            # session exists (``_fill_only_payload`` builds it with
+            # ``spark.createDataFrame``), which is the only case a real pod
+            # produces -- so it is NOT passed through ``_dataframe_payload``.
+            # The list-of-dicts form exists only for a collaborator with no
+            # session (a test seam); ``load()`` could never run against one.
             result = self._get_capability().load(
                 dataset=dataset,
                 tables=[{"name": table, "mode": "append"}],
@@ -2706,7 +4000,7 @@ class ClearinghouseCapability:
                 namespace=write_ns,
                 dataframes={table: survivors},
             )
-            result = self._check_postflight(result)
+            result = self._check_postflight(result, [table])
         except Exception as exc:
             ledger.append(
                 {
@@ -2770,12 +4064,20 @@ class ClearinghouseCapability:
         table = str(entry["table"])
         batch_id = str(entry.get("batch_id"))
         try:
+            extra: dict[str, set[str]] | None = None
+            if table in JOIN_TABLES:
+                resolvable, extra = self._resolvable_link_keys(
+                    entry, batch=batch, write_ns=write_ns
+                )
+            else:
+                resolvable = self._resolvable_join_keys(entry, write_ns=write_ns)
             return ci.join_assertions(
                 batch,
                 table=table,
                 batch_id=batch_id,
-                resolvable=self._resolvable_join_keys(entry, write_ns=write_ns),
+                resolvable=resolvable,
                 coverage_floor=coverage_floor,
+                resolvable_extra=extra,
             )
         except ValueError as exc:
             # A batch with no join-key column, or a table with no known key
@@ -2803,6 +4105,81 @@ class ClearinghouseCapability:
                 "ok": False,
                 "failures": [f"{table} batch {batch_id}: {exc}"],
             }
+
+    _IN_CHUNK = 500
+
+    def _resolvable_link_keys(
+        self, entry: Mapping[str, Any], *, batch: Any, write_ns: str
+    ) -> tuple[set[str], dict[str, set[str]]]:
+        """The key spaces a joining-table batch's endpoints and method resolve in.
+
+        Returns ``(subject_keys, {"object_hash": ..., "method_name": ...})``.
+        ``subject_hash`` is read by the batch's own ``[hash_min, hash_max]``
+        window (it is the range column); ``object_hash`` and ``method_name``
+        are NOT in that window, so each is read by an IN-list of exactly the
+        distinct values the batch carries, validated before being inlined
+        (hex64 / the method-name pattern -- a value failing validation is
+        simply left unresolved rather than interpolated).
+        """
+        table = str(entry["table"])
+        subject_type, object_type = JOIN_TABLE_ENDPOINTS[table]
+        hash_min = ci.validate_hex64(
+            str(entry.get("hash_min")),
+            where=f"batch {entry.get('batch_id')!r} hash_min",
+        )
+        hash_max = ci.validate_hex64(
+            str(entry.get("hash_max")),
+            where=f"batch {entry.get('batch_id')!r} hash_max",
+        )
+        fqn = _quote_fqn(f"{_FQN_PREFIX}.{subject_type}_entity", "spark")
+        rows = self._run(
+            f"SELECT entity_hash FROM {fqn} "
+            f"WHERE entity_hash BETWEEN '{hash_min}' AND '{hash_max}'",
+            params=None,
+            engine="spark",
+        )
+        subjects = {
+            str(r["entity_hash"]) for r in rows if r.get("entity_hash") is not None
+        }
+        objects = self._held_values(
+            f"{object_type}_entity",
+            "entity_hash",
+            [
+                v
+                for v in set(batch.column("object_hash").to_pylist())
+                if isinstance(v, str) and _HEX64_RE.fullmatch(v)
+            ],
+        )
+        methods = self._held_values(
+            METHOD_TABLE,
+            "method_name",
+            [
+                v
+                for v in set(batch.column("method_name").to_pylist())
+                if isinstance(v, str) and schema_method_ok(v)
+            ],
+        )
+        return subjects, {"object_hash": objects, "method_name": methods}
+
+    def _held_values(
+        self, table: str, column: str, values: Sequence[str]
+    ) -> set[str]:
+        """Which of ``values`` the lake holds in ``table.column`` (chunked IN)."""
+        held: set[str] = set()
+        fqn = _quote_fqn(f"{_FQN_PREFIX}.{table}", "spark")
+        ordered = sorted(values)
+        for start in range(0, len(ordered), self._IN_CHUNK):
+            chunk = ordered[start : start + self._IN_CHUNK]
+            rows = self._run(
+                f"SELECT DISTINCT {column} FROM {fqn} WHERE "
+                + _in_literal(column, chunk),
+                params=None,
+                engine="spark",
+            )
+            held.update(
+                str(r[column]) for r in rows if r.get(column) is not None
+            )
+        return held
 
     def _resolvable_join_keys(
         self, entry: Mapping[str, Any], *, write_ns: str
@@ -2869,12 +4246,26 @@ class ClearinghouseCapability:
         table = str(entry["table"])
         key_columns = ci.key_columns_for_table(table)
         range_column = ci.range_column_for_table(table)
-        hash_min = ci.validate_hex64(
-            str(entry.get("hash_min")), where=f"batch {entry.get('batch_id')!r} hash_min"
-        )
-        hash_max = ci.validate_hex64(
-            str(entry.get("hash_max")), where=f"batch {entry.get('batch_id')!r} hash_max"
-        )
+        if table == METHOD_TABLE:
+            # The method table's range column is method_name, not a hash; its
+            # bounds are validated against the method-name pattern instead.
+            hash_min = str(entry.get("hash_min"))
+            hash_max = str(entry.get("hash_max"))
+            for bound in (hash_min, hash_max):
+                if not schema_method_ok(bound):
+                    raise ci.ClearinghouseBatchIntegrityError(
+                        f"batch {entry.get('batch_id')!r}: method range bound "
+                        f"{bound!r} is not a valid method_name. Refusing."
+                    )
+        else:
+            hash_min = ci.validate_hex64(
+                str(entry.get("hash_min")),
+                where=f"batch {entry.get('batch_id')!r} hash_min",
+            )
+            hash_max = ci.validate_hex64(
+                str(entry.get("hash_max")),
+                where=f"batch {entry.get('batch_id')!r} hash_max",
+            )
         fqn = _quote_fqn(f"{write_ns}.{table}", "spark")
         columns = ", ".join(key_columns)
         rows = self._run(
@@ -2916,8 +4307,8 @@ class ClearinghouseCapability:
             ``(payload, row_count)`` where ``payload`` is what goes to
             ``load(dataframes={table: payload})``: a cached Spark DataFrame
             when a session is available, otherwise the survivor rows as a
-            list of dicts -- the same DataFrame-mode payload shape
-            :meth:`_write_parameter_set_registry` already uses.
+            list of dicts (a no-session test seam only; a real ``load()``
+            rejects a list, see :func:`rows_to_spark_dataframe`).
         """
         key_columns = ci.key_columns_for_table(str(entry["table"]))
         existing = self._existing_keys(entry, write_ns=write_ns)
@@ -2953,7 +4344,9 @@ class ClearinghouseCapability:
 
     # -- the lake-5 schema preflight -------------------------------------
 
-    def _assert_lake5_schema(self, write_ns: str) -> None:
+    def _assert_lake5_schema(
+        self, write_ns: str, tables: Sequence[str] | None = None
+    ) -> None:
         """Refuse a target that is not the lake-5 schema, before any write.
 
         Reads the live columns of every ``<type>_result`` table and of the
@@ -2965,12 +4358,35 @@ class ClearinghouseCapability:
         a four-tuple table is unrecoverable. This check is the only mechanical
         guard that the operator's rebuild (lake-5 OP-C1) actually happened.
 
+        ``tables`` (lw-1) is the set of tables the run's batches TARGET. When it
+        names a joining table or ``method`` the preflight additionally requires
+        ``method`` and each targeted joining table to exist with every column
+        of its declaration; a namespace with no link batches is not asked for
+        them (an old namespace still passes).
+
         Raises:
             ClearinghouseSchemaPreflightError: Naming every table that is
                 missing the column or missing entirely. ``load()`` has been
                 called zero times.
         """
         findings: list[str] = []
+        targeted = set(tables or ())
+        needed: dict[str, tuple[str, ...]] = {}
+        if targeted & ({METHOD_TABLE} | set(JOIN_TABLES)):
+            needed[METHOD_TABLE] = method_column_names()
+            for join_table in JOIN_TABLES:
+                if join_table in targeted:
+                    needed[join_table] = join_table_column_names(join_table)
+        for name, expected in needed.items():
+            live = self._live_columns(name, write_ns=write_ns)
+            if live is None:
+                findings.append(f"{name}: table does not exist in {write_ns}")
+            else:
+                missing = [c for c in expected if c not in live]
+                if missing:
+                    findings.append(
+                        f"{name}: exists but is missing column(s) {missing}"
+                    )
         for config in table_configs():
             name = config["name"]
             if name != PARAMETER_SET_TABLE and not name.endswith("_result"):
@@ -2998,28 +4414,136 @@ class ClearinghouseCapability:
                 "zero times."
             )
 
+    #: Bounded retry for the schema probe. Four attempts with 1 s, 2 s and 4 s
+    #: between them: 7 s of sleeping in the worst case, so a probe that never
+    #: gets an answer gives up in well under a minute of its own making (plus
+    #: whatever each call takes). Long enough to ride out the one-off
+    #: catalog 500 seen 2026-12-02 (a retry a minute later succeeded); short
+    #: enough that a real outage is reported, not waited on -- the driver
+    #: decides how long to keep retrying a run.
+    _CATALOG_PROBE_ATTEMPTS = 4
+    _CATALOG_PROBE_BACKOFF_S = (1.0, 2.0, 4.0)
+    #: Injectable so tests do not sleep.
+    _catalog_sleep = staticmethod(time.sleep)
+
     def _live_columns(self, name: str, *, write_ns: str) -> set[str] | None:
         """The live column names of one clearinghouse table, or ``None``.
 
-        ``DESCRIBE`` on Spark, which is the schema probe available in-pod
-        without a write. ``None`` means the table could not be described --
-        the only reading of which that matters here is "it is not there",
-        which is itself a refusal, so the distinction between an absent table
-        and an unreadable one is not one this guard needs to draw.
+        The contract has THREE outcomes, and they must never be confused:
+
+        - a set of column names -- the catalog described the table;
+        - ``None`` -- the catalog POSITIVELY says the table is absent: either
+          ``DESCRIBE`` failed with Spark's table-not-found class
+          (``TABLE_OR_VIEW_NOT_FOUND`` / ``NoSuchTableException`` / "table or
+          view not found"), or ``DESCRIBE`` failed some other way and a
+          ``SHOW TABLES IN <namespace>`` listing that DID answer does not
+          contain the table (a listing is only trusted when non-empty and
+          every row parses; see :meth:`_table_absent_per_listing`);
+        - :class:`ClearinghouseCatalogUnavailableError` -- the catalog did not
+          answer: ``DESCRIBE`` failed for any other reason and the listing
+          could not confirm absence, on every one of
+          :attr:`_CATALOG_PROBE_ATTEMPTS` attempts. This is transient and
+          retryable, and it is NOT a schema finding. A ``DESCRIBE`` that
+          SUCCEEDS with no usable columns is also this outcome: a real table
+          always has columns, so it is a degraded answer, not absence: callers must not render
+          it as "table does not exist" (a 4h36m Polaris HTTP-500 outage on
+          2026-12-02 did exactly that and marked 40 re-runnable genomes
+          fatal).
+
+        ``DESCRIBE`` on Spark is the schema probe available in-pod without a
+        write. Nothing is written by the probe.
         """
         fqn = _quote_fqn(f"{write_ns}.{name}", "spark")
+        last: Exception | None = None
+        for attempt in range(self._CATALOG_PROBE_ATTEMPTS):
+            try:
+                rows = self._run(f"DESCRIBE {fqn}", params=None, engine="spark")
+            except Exception as exc:  # noqa: BLE001 - classified below
+                if _is_table_not_found(exc):
+                    return None
+                last = exc
+                if self._table_absent_per_listing(name, write_ns=write_ns):
+                    return None
+                if attempt + 1 < self._CATALOG_PROBE_ATTEMPTS:
+                    delays = self._CATALOG_PROBE_BACKOFF_S
+                    self._catalog_sleep(delays[min(attempt, len(delays) - 1)])
+                continue
+            columns: set[str] = set()
+            for row in rows:
+                value = row.get("col_name") if isinstance(row, dict) else None
+                if value is None and isinstance(row, dict) and row:
+                    value = next(iter(row.values()), None)
+                if isinstance(value, str) and value and not value.startswith("#"):
+                    columns.add(value)
+            if columns:
+                return columns
+            # DESCRIBE answered but yielded no columns. A real Iceberg table
+            # always has columns, so this is a degraded answer, not absence:
+            # retry, then raise ClearinghouseCatalogUnavailableError.
+            last = RuntimeError(
+                "DESCRIBE answered with no readable columns "
+                f"({len(rows) if hasattr(rows, '__len__') else '?'} row(s))"
+            )
+            if attempt + 1 < self._CATALOG_PROBE_ATTEMPTS:
+                delays = self._CATALOG_PROBE_BACKOFF_S
+                self._catalog_sleep(delays[min(attempt, len(delays) - 1)])
+        raise ClearinghouseCatalogUnavailableError(
+            f"the BERDL catalog did not answer for table {name!r} in namespace "
+            f"{write_ns!r} after {self._CATALOG_PROBE_ATTEMPTS} attempts "
+            f"(DESCRIBE failed with {type(last).__name__}: {last}; the namespace "
+            "listing could not confirm the table is absent). This is NOT a "
+            "finding that the table is missing. The condition is transient and "
+            "the operation is safe to retry; nothing has been written."
+        ) from last
+
+    #: Column names under which a ``SHOW TABLES`` row carries the table name.
+    #: Spark (and Spark's Iceberg catalog) return ``namespace, tableName,
+    #: isTemporary``; ``table_name`` / ``name`` are the snake-case spellings
+    #: other Spark Connect / REST shims use. Matched case-insensitively. There
+    #: is deliberately NO positional fallback: a row we cannot read is not
+    #: evidence of absence.
+    _LISTING_NAME_KEYS = ("tablename", "table_name", "name")
+
+    @staticmethod
+    def _norm_identifier(value: str) -> str:
+        """Spark identifiers are case-insensitive; backtick quoting is cosmetic."""
+        return value.strip().strip("`").casefold()
+
+    def _table_absent_per_listing(self, name: str, *, write_ns: str) -> bool:
+        """True only if ``SHOW TABLES IN <namespace>`` was POSITIVELY readable
+        and omits ``name``.
+
+        Positively readable means: the listing is non-empty AND every row
+        parses to a table name via :attr:`_LISTING_NAME_KEYS`. An empty
+        listing, a row of unrecognised shape, or a failed query is "did not
+        answer" (returns False, so the probe retries and finally raises
+        ``ClearinghouseCatalogUnavailableError``). Trade-off: a genuinely
+        empty namespace reads as "catalog unavailable", not "does not exist";
+        that fails safe (nothing is written either way) and these preflights
+        only run against bootstrapped namespaces.
+
+        The namespace is ``write_ns``, the same one ``DESCRIBE`` targets.
+        """
+        namespace = _quote_fqn(write_ns, "spark")
         try:
-            rows = self._run(f"DESCRIBE {fqn}", params=None, engine="spark")
-        except Exception:
-            return None
-        columns: set[str] = set()
+            rows = self._run(f"SHOW TABLES IN {namespace}", params=None, engine="spark")
+        except Exception:  # noqa: BLE001 - a listing that fails is "did not answer"
+            return False
+        if not rows:
+            return False
+        listed: set[str] = set()
         for row in rows:
-            value = row.get("col_name") if isinstance(row, dict) else None
-            if value is None and isinstance(row, dict) and row:
-                value = next(iter(row.values()), None)
-            if isinstance(value, str) and value and not value.startswith("#"):
-                columns.add(value)
-        return columns or None
+            if not isinstance(row, dict):
+                return False
+            value = None
+            for key, candidate in row.items():
+                if isinstance(key, str) and key.casefold() in self._LISTING_NAME_KEYS:
+                    value = candidate
+                    break
+            if not isinstance(value, str) or not self._norm_identifier(value):
+                return False
+            listed.add(self._norm_identifier(value))
+        return self._norm_identifier(name) not in listed
 
     # -- reconcile -------------------------------------------------------
 
@@ -3479,6 +5003,17 @@ class ClearinghouseCapability:
 # --------------------------------------------------------------------------
 
 
+_TABLE_NOT_FOUND = re.compile(
+    r"TABLE_OR_VIEW_NOT_FOUND|NoSuchTableException|table or view not found|table not found",
+    re.IGNORECASE,
+)
+
+
+def _is_table_not_found(exc: BaseException) -> bool:
+    """True if ``exc`` is Spark's table-not-found class (positive absence)."""
+    return bool(_TABLE_NOT_FOUND.search(f"{type(exc).__name__} {exc}"))
+
+
 def _quote_fqn(fqn: str, engine: str = "spark") -> str:
     """Quote each dot-separated segment of an identifier, per ENGINE.
 
@@ -3516,6 +5051,25 @@ def _quote_fqn(fqn: str, engine: str = "spark") -> str:
     existing_quotes = '`"'
     return ".".join(
         f"{quote}{segment.strip(existing_quotes)}{quote}" for segment in fqn.split(".")
+    )
+
+
+def schema_identity_columns() -> tuple[str, ...]:
+    """The method identity columns (re-exported for the committed-row compare)."""
+    from .clearinghouse_schema import METHOD_IDENTITY_COLUMNS  # noqa: PLC0415
+
+    return METHOD_IDENTITY_COLUMNS
+
+
+def schema_method_ok(name: str) -> bool:
+    """True when ``name`` is a legal ``method_name`` (pattern and length)."""
+    from .clearinghouse_schema import (  # noqa: PLC0415
+        METHOD_NAME_MAX_LENGTH,
+        METHOD_NAME_PATTERN,
+    )
+
+    return len(name) <= METHOD_NAME_MAX_LENGTH and bool(
+        METHOD_NAME_PATTERN.fullmatch(name)
     )
 
 

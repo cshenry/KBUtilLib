@@ -9,10 +9,12 @@ call or requires a running ``kbdl_service`` instance.
 from __future__ import annotations
 
 import ast
+import hashlib
 import inspect
 import json
 import sys
 import time
+from pathlib import Path
 
 import pytest
 import requests
@@ -26,6 +28,7 @@ from kbutillib.domains.external.kbdl_service_utils import (
     KBDLNotAuthorizedError,
     KBDLNotFoundError,
     KBDLPayloadTooLargeError,
+    KBDLServiceError,
     KBDLServiceUtils,
     KBDLUnsupportedSchemaVersionError,
     KBDLUpstreamAuthUnavailableError,
@@ -899,6 +902,85 @@ def test_401_and_403_are_distinguishable_typed_errors():
     assert issubclass(KBDLNotAuthorizedError, kbdl_client_module.KBDLServiceError)
 
 
+# ---------------------------------------------------------------------------
+# 401 token fail-over (KBUtilLib#94): a stale env token must not mask a valid
+# ~/.kbase/token. Fake tokens only; env is monkeypatched, the file is tmp.
+# ---------------------------------------------------------------------------
+
+STALE_ENV_TOKEN = "fake-stale-env"
+VALID_FILE_TOKEN = "fake-valid-file"
+
+
+def _unauthorized():
+    return FakeResponse(
+        401, {"detail": {"error": "invalid_token", "message": "bad token"}}
+    )
+
+
+def make_env_and_file_client(session, tmp_path, monkeypatch):
+    monkeypatch.delenv("KB_AUTH_TOKEN", raising=False)
+    monkeypatch.setenv("KBASE_AUTH_TOKEN", STALE_ENV_TOKEN)
+    token_file = tmp_path / "token"
+    token_file.write_text(VALID_FILE_TOKEN)
+    return KBDLServiceUtils(
+        session=session,
+        base_url=TEST_BASE_URL,
+        config_file=False,
+        token_file=tmp_path / "absent-tokens",
+        kbase_token_file=token_file,
+    )
+
+
+def test_401_fails_over_from_stale_env_token_to_file_token(tmp_path, monkeypatch):
+    session = FakeSession([_unauthorized(), FakeResponse(200, [])])
+    client = make_env_and_file_client(session, tmp_path, monkeypatch)
+
+    assert client.list_jobs() == []
+    sent = [c["headers"]["Authorization"] for c in session.calls]
+    assert sent == [f"Bearer {STALE_ENV_TOKEN}", f"Bearer {VALID_FILE_TOKEN}"]
+    # The switch sticks: the next request goes straight out with the file token.
+    session._responses.append(FakeResponse(200, []))
+    client.list_jobs()
+    assert session.calls[-1]["headers"]["Authorization"] == f"Bearer {VALID_FILE_TOKEN}"
+
+
+def test_401_with_every_token_rejected_names_the_source(tmp_path, monkeypatch):
+    session = FakeSession([_unauthorized(), _unauthorized()])
+    client = make_env_and_file_client(session, tmp_path, monkeypatch)
+
+    with pytest.raises(KBDLAuthenticationError, match=r"kbase token source: file:"):
+        client.list_jobs()
+    assert len(session.calls) == 2
+
+
+def test_401_with_explicit_token_does_not_fail_over():
+    session = FakeSession([_unauthorized()])
+    client = make_client(session)
+
+    with pytest.raises(KBDLAuthenticationError, match=r"kbase token source: explicit"):
+        client.list_jobs()
+    assert len(session.calls) == 1
+
+
+def test_401_fail_over_resends_upload_bytes_from_the_start(tmp_path, monkeypatch):
+    class ReadingSession(FakeSession):
+        """Consumes the multipart file object, as a real transport would."""
+
+        def request(self, method, url, **kwargs):
+            response = super().request(method, url, **kwargs)
+            self.calls[-1]["body"] = kwargs["files"]["file"][1].read()
+            return response
+
+    session = ReadingSession([_unauthorized(), FakeResponse(202, {"job_id": "up-1"})])
+    client = make_env_and_file_client(session, tmp_path, monkeypatch)
+
+    result = client.upload_object(
+        b"file bytes", object_type="GenomeArchive", name="a", visibility="private"
+    )
+    assert result == {"job_id": "up-1"}
+    assert [c["body"] for c in session.calls] == [b"file bytes", b"file bytes"]
+
+
 def test_404_surfaces_typed_error():
     session = FakeSession([FakeResponse(404, {"detail": "job not found"})])
     client = make_client(session)
@@ -1558,3 +1640,294 @@ def test_upload_object_docstring_states_202_is_accepted_not_stored():
     assert "NOT STORED" in doc
     assert "expected_object_id" in doc
     assert "poll_jobs_until_terminal" in doc
+
+
+class FakeEmbeddingMember(FakeResponse):
+    def __init__(self, content):
+        super().__init__(200)
+        self.content = content
+        self.closed = False
+
+    def iter_content(self, chunk_size):
+        assert chunk_size > 0
+        yield self.content[:3]
+        yield self.content[3:]
+
+    def close(self):
+        self.closed = True
+
+
+def embedding_download_responses():
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/embedding_set_v1/good"
+    members = []
+    responses = []
+    for path in sorted(fixture.iterdir()):
+        content = path.read_bytes()
+        members.append({
+            "name": path.name,
+            "size": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+        })
+        responses.append(FakeEmbeddingMember(content))
+    job = [
+        FakeResponse(202, {"job_id": "inference"}),
+        FakeResponse(200, {"state": "completed"}),
+        FakeResponse(200, {"embedding_set_id": "set-id", "n_sequences": 3, "models": []}),
+    ]
+    return job, members, responses
+
+
+@pytest.mark.parametrize("source", [
+    {"sequences": {"id": "ACD", "empty": ""}, "modality": "protein"},
+    {"genome_ref": "genome-id", "modality": "dna"},
+    {"sequence_set_ref": "sequence-id"},
+])
+def test_compute_embeddings_sources_and_member_download(tmp_path, source):
+    job, members, streams = embedding_download_responses()
+    session = FakeSession([*job, FakeResponse(200, members), *streams])
+    destination = tmp_path / "embeddings"
+    destination.mkdir()
+    with make_client(session).compute_embeddings(
+        **source, models=["first", "second", "first"], layers={"first": "penultimate"},
+        translation_table=1, max_residues=500, download_dir=destination,
+    ) as result:
+        assert result.path == destination
+        assert result.ids == tuple((destination / "ids.txt").read_text().splitlines())
+        assert result.vectors("first").shape[0] == len(result.ids)
+    assert destination.is_dir()
+    assert session.calls[0]["json"] == {
+        "schema_version": "1",
+        "job_type": "KBDLComputeEmbeddings",
+        "params": {
+            **source, "models": ["first", "second"], "layers": {"first": "penultimate"},
+            "translation_table": 1, "max_residues": 500,
+        },
+    }
+    route = f"{TEST_BASE_URL}/objects/set-id/members"
+    assert session.calls[3]["url"] == route
+    assert [call["url"] for call in session.calls[4:]] == [
+        f"{route}/{member['name']}" for member in members
+    ]
+    assert all(call["stream"] for call in session.calls[4:])
+    assert all(stream.closed for stream in streams)
+
+
+@pytest.mark.parametrize("closure", ["close", "context"])
+def test_compute_embeddings_cleans_owned_directory(closure):
+    job, members, streams = embedding_download_responses()
+    client = make_client(FakeSession([*job, FakeResponse(200, members), *streams]))
+    result = client.compute_embeddings(sequence_set_ref="sequence-id", models=["first"])
+    parent = result.path.parent
+    assert parent.is_dir()
+    if closure == "context":
+        with result:
+            assert result.path.is_dir()
+    else:
+        result.close()
+    result.close()
+    assert not parent.exists()
+
+
+def test_submit_compute_embeddings_does_not_poll_inference():
+    session = FakeSession([FakeResponse(202, {"job_id": "inference"})])
+    result = make_client(session).submit_compute_embeddings(
+        {"id": ""}, models=["first"], modality="protein"
+    )
+    assert result == "inference"
+    assert session.calls[0]["json"]["params"]["sequences"] == {"id": ""}
+    assert len(session.calls) == 1
+
+
+@pytest.mark.parametrize("case", ["count", "compact_bytes", "request_bytes"])
+def test_submit_compute_embeddings_auto_uploads(case):
+    # Each case crosses only its named threshold.
+    if case == "count":
+        sequences = {f"id-{index}": "M" for index in reversed(range(2001))}
+        upload = [
+            FakeResponse(202, {"job_id": "upload", "expected_object_id": "sequence-id"}),
+            FakeResponse(200, {"state": "completed"}),
+        ]
+    else:
+        sequences = {"id": "M" * 3_999_991 + "é"} if case == "compact_bytes" else {"id": "é" * 1_500_000}
+        upload = [FakeResponse(201, {"object_id": "sequence-id"})]
+    session = FakeSession([
+        *upload,
+        FakeResponse(200, {"object_type": "SequenceSet"}),
+        FakeResponse(202, {"job_id": "inference"}),
+    ])
+    assert make_client(session).submit_compute_embeddings(
+        sequences, models=["first"], modality="protein",
+    ) == "inference"
+
+    request = session.calls[0]
+    assert request["method"] == "POST"
+    assert request["url"] == f"{TEST_BASE_URL}/objects"
+    assert request["data"] == {
+        "object_type": "SequenceSet", "name": "Embedding sequences",
+        "visibility": "private", "transform": "none",
+    }
+    filename, file = request["files"]["file"]
+    assert filename == "sequences.json"
+    document = json.load(file)
+    assert document == {"schema_version": 1, "modality": "protein", "sequences": sequences}
+    assert list(document["sequences"]) == list(sequences)
+    if case == "count":
+        assert session.calls[1]["url"] == f"{TEST_BASE_URL}/jobs/upload"
+    assert session.calls[-2]["url"] == f"{TEST_BASE_URL}/objects/sequence-id"
+    assert session.calls[-1]["json"]["params"] == {
+        "sequence_set_ref": "sequence-id", "models": ["first"],
+        "modality": "protein", "translation_table": 11,
+    }
+
+
+@pytest.mark.parametrize("defect", ["failed", "missing", "wrong_type"])
+def test_auto_upload_failure_prevents_submission(defect, monkeypatch):
+    monkeypatch.setattr(kbdl_client_module, "_EMBEDDINGS_INLINE_COUNT", 0)
+    failure = {"code": "rejected", "message": "upload rejected by service"}
+    upload = FakeResponse(202, {"job_id": "upload", "expected_object_id": "sequence-id"})
+    if defect == "failed":
+        responses = [upload, FakeResponse(200, {"state": "failed", "failure": failure})]
+    else:
+        metadata = (
+            FakeResponse(404, {"detail": "object not found"}) if defect == "missing"
+            else FakeResponse(200, {"object_type": "Media"})
+        )
+        responses = [upload, FakeResponse(200, {"state": "completed"}), metadata]
+    session = FakeSession(responses)
+    with pytest.raises(KBDLJobFailedError) as error:
+        make_client(session).compute_embeddings({"id": "M"}, models=["first"], modality="protein")
+    assert error.value.job_id == "upload"
+    if defect == "failed":
+        assert error.value.failure == failure
+    else:
+        assert error.value.failure["code"] == "unreadable_sequence_set"
+    assert len(session.calls) == len(responses)
+
+
+def test_compute_embeddings_propagates_inference_failure():
+    failure = {"code": "model_failure", "message": "model unavailable"}
+    client = make_client(FakeSession([
+        FakeResponse(202, {"job_id": "inference"}),
+        FakeResponse(200, {"state": "failed", "failure": failure}),
+    ]))
+    with pytest.raises(KBDLJobFailedError, match="model unavailable") as error:
+        client.compute_embeddings(sequence_set_ref="sequence-id", models=["first"])
+    assert error.value.failure == failure
+
+
+@pytest.mark.parametrize("defect", ["size", "sha256", "invalid_set", "unsafe_name"])
+def test_compute_embeddings_discards_invalid_download(tmp_path, defect):
+    job, members, streams = embedding_download_responses()
+    if defect == "size":
+        members[0]["size"] += 1
+        error = (KBDLServiceError, "size mismatch")
+    elif defect == "sha256":
+        members[0]["sha256"] = "0" * 64
+        error = (KBDLServiceError, "sha256 mismatch")
+    elif defect == "invalid_set":
+        members.pop()
+        streams.pop()
+        error = (ValueError, "missing files")
+    else:
+        members[0]["name"] = "../escaped.npy"
+        error = (KBDLServiceError, "member metadata")
+    client = make_client(FakeSession([*job, FakeResponse(200, members), *streams]))
+    with pytest.raises(error[0], match=error[1]):
+        client.compute_embeddings(
+            sequence_set_ref="sequence-id", models=["first"], download_dir=tmp_path / "set"
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_timeout_budget_spans_upload_inference_and_streaming(tmp_path, monkeypatch):
+    monkeypatch.setattr(kbdl_client_module, "_EMBEDDINGS_INLINE_COUNT", 0)
+    now = 0.0
+
+    def clock():
+        return now
+
+    def advance(seconds):
+        nonlocal now
+        now += seconds
+
+    monkeypatch.setattr(kbdl_client_module.time, "monotonic", clock)
+    monkeypatch.setattr(kbdl_client_module.time, "sleep", advance)
+    job, members, streams = embedding_download_responses()
+
+    class SlowMember(FakeEmbeddingMember):
+        def iter_content(self, chunk_size):
+            advance(3)
+            yield from super().iter_content(chunk_size)
+
+    stream = SlowMember(streams[0].content)
+    session = FakeSession([
+        FakeResponse(202, {"job_id": "upload", "expected_object_id": "sequence-id"}),
+        FakeResponse(200, {"state": "queued"}),
+        FakeResponse(200, {"state": "completed"}),
+        FakeResponse(200, {"object_type": "SequenceSet"}),
+        job[0],
+        FakeResponse(200, {"state": "running"}),
+        *job[1:], FakeResponse(200, members), stream,
+        FakeResponse(200, {"object_type": "Media"}),
+    ])
+    client = make_client(session)
+    with pytest.raises(TimeoutError):
+        client.compute_embeddings(
+            {"id": "M"}, models=["first"], modality="protein", timeout=6,
+            poll_interval=2, download_dir=tmp_path / "set",
+        )
+    assert [call["timeout"] for call in session.calls] == [6, 6, 4, 4, 4, 4, 2, 2, 2, 2]
+    assert stream.closed
+    assert list(tmp_path.iterdir()) == []
+    assert client.get_object_metadata("another-id")["object_type"] == "Media"
+    assert session.calls[-1]["timeout"] == client.timeout
+
+
+@pytest.mark.parametrize("source", [
+    {},
+    {"sequences": {"id": "M"}, "genome_ref": "genome-id"},
+    {"sequences": {"id": "M"}},
+    {"sequences": {"bad\nid": "M"}, "modality": "protein"},
+])
+def test_compute_embeddings_rejects_invalid_source_before_network(source):
+    session = FakeSession([])
+    with pytest.raises(ValueError):
+        make_client(session).submit_compute_embeddings(**source, models=["first"])
+    assert session.calls == []
+
+
+
+def test_compute_embeddings_auto_upload_then_download():
+    job, members, streams = embedding_download_responses()
+    sequences = {f"id-{index}": "M" for index in range(2001)}
+    session = FakeSession([
+        FakeResponse(202, {"job_id": "upload", "expected_object_id": "sequence-id"}),
+        FakeResponse(200, {"state": "completed"}),
+        FakeResponse(200, {"object_id": "sequence-id", "object_type": "SequenceSet"}),
+        *job, FakeResponse(200, members), *streams,
+    ])
+    with make_client(session).compute_embeddings(
+        sequences, models=["first"], modality="protein",
+    ) as result:
+        assert result.vectors("first").shape[0] == len(result.ids)
+    assert session.calls[3]["json"]["params"]["sequence_set_ref"] == "sequence-id"
+
+
+@pytest.mark.parametrize("sequences", [
+    {f"id-{index}": "M" for index in range(2000)},
+    {"id": "M" * 3_999_989 + "é"},  # 4,000,000 bytes including JSON keys and syntax.
+])
+def test_submit_compute_embeddings_keeps_inline_input_at_limit(sequences):
+    session = FakeSession([FakeResponse(202, {"job_id": "inference"})])
+    make_client(session).submit_compute_embeddings(sequences, models=["first"], modality="protein")
+    assert session.calls[0]["url"] == f"{TEST_BASE_URL}/jobs"
+    assert session.calls[0]["json"]["params"]["sequences"] == sequences
+
+
+def test_compute_embeddings_rejects_oversized_sequence_set_before_upload(monkeypatch):
+    monkeypatch.setattr(kbdl_client_module, "_EMBEDDINGS_INLINE_COUNT", 0)
+    monkeypatch.setattr(kbdl_client_module, "_OBJECT_UPLOAD_BYTES", 10)
+    session = FakeSession([])
+    with pytest.raises(KBDLPayloadTooLargeError):
+        make_client(session).submit_compute_embeddings({"id": "M"}, models=["first"], modality="protein")
+    assert session.calls == []

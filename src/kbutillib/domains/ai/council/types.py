@@ -47,6 +47,7 @@ from ..llm.types import (
     LLMResult,
     ModelUnavailable,
     QuotaExhausted,
+    SchemaIncompatible,
     TransportError,
     as_llm_error,
 )
@@ -78,6 +79,7 @@ __all__ = [
     "BillingGuardRefused",
     "ModelUnavailable",
     "InvalidOutput",
+    "SchemaIncompatible",
     "BudgetExhausted",
     "BudgetUsageUnknown",
     "as_council_error",
@@ -109,15 +111,28 @@ __all__ = [
 # Endpoint kinds a seat may be served from.  A self-hosted model is just an
 # ``openai`` endpoint the user declared (review round 2 took model management
 # out of the product); ``fake`` and ``replay`` exist for the test backends.
+# ``anthropic`` is Anthropic's native Messages API (llm api type
+# ``anthropic``).
 ENDPOINT_KINDS = (
     "argo",
     "openai",
+    "anthropic",
+    "alcf",
     "claude_cli",
     "codex_cli",
     "fake",
     "replay",
 )
-HTTP_KINDS = ("argo", "openai")
+# OPENAI-SHAPED kinds (POST /chat/completions), not merely "reached by URL".
+# ``anthropic`` is URL-reached but DELIBERATELY EXCLUDED: its request and
+# response shapes are the Messages API's, not OpenAI's, and listing it here
+# would tell every reader of this tuple otherwise.  (No reader inside this
+# repository at the time of writing -- it is exported for callers.)
+#
+# Membership does NOT imply ``GET {base_url}/models``: ``alcf`` is
+# OpenAI-shaped for chat completions but serves its model roster elsewhere,
+# so a caller that probes every HTTP kind's ``/models`` would get it wrong.
+HTTP_KINDS = ("argo", "openai", "alcf")
 CLI_KINDS = ("claude_cli", "codex_cli")
 
 #: Every ``CouncilError.kind`` string the council may emit.  ``off_menu`` is a
@@ -131,6 +146,7 @@ ERROR_KINDS = (
     "billing_guard",
     "model_unavailable",
     "invalid_output",
+    "schema_incompatible",
     "budget_exhausted",
     "budget_usage_unknown",
     "off_menu",
@@ -420,10 +436,11 @@ class RosterError(CouncilException):
     """
 
 
-# ``CallError`` and the seven provider-call failures it heads
+# ``CallError`` and the eight provider-call failures it heads
 # (``TransportError``, ``CallTimeout``, ``QuotaExhausted``, ``AuthError``,
-# ``BillingGuardRefused``, ``ModelUnavailable``, ``InvalidOutput``) are
-# imported from ``..llm.types`` at the top of this module: a provider failure
+# ``BillingGuardRefused``, ``ModelUnavailable``, ``InvalidOutput``,
+# ``SchemaIncompatible``) are imported from ``..llm.types`` at the top of
+# this module: a provider failure
 # is not a council concept, and the wrapper every call now goes through has to
 # be able to report one without importing the council.  The two BUDGET
 # failures below stay here, because a token budget is the council's own
@@ -487,7 +504,7 @@ class SeatSpec(BaseModel):
     seat_name: str
     endpoint: str
     endpoint_kind: Literal[
-        "argo", "openai", "claude_cli", "codex_cli", "fake", "replay"
+        "argo", "openai", "anthropic", "alcf", "claude_cli", "codex_cli", "fake", "replay"
     ]
     model: str
     canonical_model: str

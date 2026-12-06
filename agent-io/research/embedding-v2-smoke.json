@@ -1,0 +1,1684 @@
+{
+  "status": "pass under child rules",
+  "versions": {
+    "venv_450": {
+      "interpreter": "/scratch1/chenry/embed-smoke/venv-450/bin/python",
+      "python": "3.11.15",
+      "torch": "2.7.1+cu128",
+      "transformers": "4.50.3",
+      "safetensors": "0.8.0",
+      "sentencepiece": "0.2.3",
+      "cuda": "12.8"
+    },
+    "venv_5x": {
+      "interpreter": "/scratch1/chenry/embed-smoke/venv-5x/bin/python",
+      "python": "3.11.15",
+      "torch": "2.7.1+cpu",
+      "transformers": "5.16.0",
+      "safetensors": "0.8.0",
+      "sentencepiece": "0.2.3",
+      "cuda": null
+    },
+    "science": {
+      "interpreter": "/scratch/chenry/venvs/kbdl-science-py311/bin/python",
+      "python": "3.11.15",
+      "torch": "2.4.0+cu121",
+      "transformers": "4.44.2",
+      "safetensors": "0.8.0",
+      "sentencepiece": "0.2.2",
+      "cuda": "12.1"
+    }
+  },
+  "genslm_esmc": {
+    "status": "pass",
+    "interpreter": "venv_450",
+    "n_hidden_states": 30,
+    "specials_protein": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ],
+    "specials_codon": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ],
+    "codon_text_pattern": "contiguous or space-separated uppercase triplets",
+    "codon_examples": [
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "ATGAAAGTG",
+        "text_spaced": "ATG AAA GTG"
+      },
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            79,
+            55,
+            83,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "TTT",
+            "GCT",
+            "TGG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            79,
+            55,
+            83,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "TTT",
+            "GCT",
+            "TGG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "TTTGCTTGG",
+        "text_spaced": "TTT GCT TGG"
+      },
+      {
+        "unspaced": {
+          "ids": [
+            0,
+            36,
+            81,
+            63,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "GAC",
+            "CCT",
+            "TAC",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "spaced": {
+          "ids": [
+            0,
+            36,
+            81,
+            63,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "GAC",
+            "CCT",
+            "TAC",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "text_unspaced": "GACCCTTAC",
+        "text_spaced": "GAC CCT TAC"
+      }
+    ],
+    "input_keys": {
+      "protein": [
+        "aminoacid_input_ids",
+        "aminoacid_attention_mask"
+      ],
+      "codon": [
+        "codon_input_ids",
+        "codon_attention_mask"
+      ]
+    },
+    "width_layer24": 960,
+    "codon_vs_aa_cosines": {
+      "thrA": {
+        "matched": 0.9947948455810547,
+        "best_other": 0.8425065279006958,
+        "finite": true
+      },
+      "thrB": {
+        "matched": 0.9993978142738342,
+        "best_other": 0.8425065279006958,
+        "finite": true
+      },
+      "thrC": {
+        "matched": 0.9966297149658203,
+        "best_other": 0.839584231376648,
+        "finite": true
+      }
+    },
+    "loads_under_5x": true,
+    "nan_under_5x": false,
+    "venv_5x_status": "pass",
+    "code_sha256": {
+      "300m": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      },
+      "600m": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      },
+      "6b": {
+        "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+        "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95"
+      }
+    },
+    "codons_require_spaces": false,
+    "rejects_output_hidden_states": true,
+    "blocks_match_hidden_states_in_order": true,
+    "block_output_matching_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "nan_by_mode_under_5x": {
+      "protein": false,
+      "codon": false
+    }
+  },
+  "esmc": {
+    "status": "pass",
+    "interpreter": "venv_5x",
+    "class_name": "transformers.models.esmc.modeling_esmc.EsmcModel",
+    "n_hidden_states": 31,
+    "last_equals_last_hidden_state": true,
+    "specials": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ],
+    "configs": {
+      "300m": {
+        "hidden_size": 960,
+        "num_hidden_layers": 30,
+        "max_position_embeddings": 2048
+      },
+      "600m": {
+        "hidden_size": 1152,
+        "num_hidden_layers": 36,
+        "max_position_embeddings": 2048
+      },
+      "6b": {
+        "hidden_size": 2560,
+        "num_hidden_layers": 80,
+        "max_position_embeddings": 2048
+      }
+    }
+  },
+  "esm2_8m": {
+    "status": "pass",
+    "interpreter": "science",
+    "width": 320,
+    "n_hidden_states": 7,
+    "specials": [
+      {
+        "position": 0,
+        "id": 0,
+        "token": "<cls>"
+      },
+      {
+        "position": 4,
+        "id": 2,
+        "token": "<eos>"
+      }
+    ]
+  },
+  "prott5": {
+    "status": "pass",
+    "interpreter": "science",
+    "width": 1024,
+    "specials": [
+      {
+        "position": 3,
+        "id": 1,
+        "token": "</s>"
+      }
+    ]
+  },
+  "horizyn1": {
+    "status": "pass",
+    "interpreter": "science",
+    "embedding_dim": 512,
+    "row_norms": [
+      1.0,
+      0.9999999403953552,
+      1.0,
+      0.9999999403953552
+    ],
+    "sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+    "expected_sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31"
+  },
+  "genslm_esmc_6b_gpu": {
+    "status": "pass",
+    "interpreter": "venv_450",
+    "peak_bytes": {
+      "1024": 27547491328,
+      "2048": 29236626432,
+      "4096": 32613073920,
+      "peak_bytes_at_recommended": 32613073920
+    },
+    "seqs_per_s": {
+      "1024": 7.792152451248897,
+      "2048": 8.269990034388725,
+      "4096": 8.403011944836313
+    },
+    "device": {
+      "index": 0,
+      "name": "NVIDIA H100 NVL"
+    },
+    "batch_units": [
+      1024,
+      2048,
+      4096
+    ],
+    "recommended_max_batch_units_under_40GiB": 4096,
+    "free_bytes": {
+      "0": 80779018240,
+      "1": 76727386112
+    },
+    "median_residues": 299.0
+  },
+  "cores": {
+    "interpreter": "venv_450",
+    "core_pattern": "core",
+    "coredump_storage": "unreadable",
+    "core_written": false,
+    "child_returncode": -6,
+    "probe_exit_code": 0,
+    "status": "pass under child rules",
+    "cwd_core_files": 0,
+    "systemd_coredump_files": 0,
+    "coredumpctl": "unavailable",
+    "inherited_rlimit_core": {
+      "soft": 0,
+      "hard": "unlimited"
+    },
+    "child_rules": {
+      "rlimit_core": [
+        0,
+        0
+      ],
+      "dumpable": 0,
+      "cwd_root": "private-local"
+    },
+    "policy": "pass under child rules"
+  },
+  "rows": {
+    "genslm_esmc_300m": {
+      "repo": "genslm-test/genslm-esmc-300M-contrastive-2026-10-step-200000",
+      "revision": "1c0b373934bf0a406e32400303dc675adca5dc0c",
+      "files": [
+        {
+          "name": "added_tokens.json",
+          "bytes": 835
+        },
+        {
+          "name": "config.json",
+          "bytes": 519
+        },
+        {
+          "name": "configuration.py",
+          "bytes": 3166
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 1348501680
+        },
+        {
+          "name": "modeling.py",
+          "bytes": 65877
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 695
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 11753
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "venv_450",
+      "hidden_state_count": 30,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 960,
+      "max_input_length": null,
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 30,
+      "codon_width": 960,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
+    },
+    "genslm_esmc_600m": {
+      "repo": "genslm-test/genslm-esmc-600M-contrastive-2026-10-step-200000",
+      "revision": "afd467a3b4561d03dfb57cf53391a5b1feb17ceb",
+      "files": [
+        {
+          "name": "added_tokens.json",
+          "bytes": 835
+        },
+        {
+          "name": "config.json",
+          "bytes": 520
+        },
+        {
+          "name": "configuration.py",
+          "bytes": 3166
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 2323723504
+        },
+        {
+          "name": "modeling.py",
+          "bytes": 65877
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 695
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 11753
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "venv_450",
+      "hidden_state_count": 36,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 1152,
+      "max_input_length": null,
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 36,
+      "codon_width": 1152,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
+    },
+    "genslm_esmc_6b": {
+      "repo": "genslm-test/genslm-esmc-6B-contrastive-2026-10-step-200000",
+      "revision": "21cc210c4f0ea57ae35a1a954fd8f50ee74bc636",
+      "files": [
+        {
+          "name": "added_tokens.json",
+          "bytes": 835
+        },
+        {
+          "name": "config.json",
+          "bytes": 520
+        },
+        {
+          "name": "configuration.py",
+          "bytes": 3166
+        },
+        {
+          "name": "model-00001-of-00006.safetensors",
+          "bytes": 4864767504
+        },
+        {
+          "name": "model-00002-of-00006.safetensors",
+          "bytes": 4971211832
+        },
+        {
+          "name": "model-00003-of-00006.safetensors",
+          "bytes": 4863753496
+        },
+        {
+          "name": "model-00004-of-00006.safetensors",
+          "bytes": 4971211832
+        },
+        {
+          "name": "model-00005-of-00006.safetensors",
+          "bytes": 4863753496
+        },
+        {
+          "name": "model-00006-of-00006.safetensors",
+          "bytes": 986984432
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "bytes": 79179
+        },
+        {
+          "name": "modeling.py",
+          "bytes": 65877
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 695
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 11753
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "venv_450",
+      "hidden_state_count": 80,
+      "specials": {
+        "protein": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ],
+        "codon": [
+          {
+            "position": 0,
+            "id": 0,
+            "token": "<cls>"
+          },
+          {
+            "position": 4,
+            "id": 2,
+            "token": "<eos>"
+          }
+        ]
+      },
+      "width": 2560,
+      "max_input_length": null,
+      "status": "pass",
+      "pass": true,
+      "max_position_embeddings": null,
+      "short_inputs": {
+        "protein": {
+          "ids": [
+            0,
+            20,
+            15,
+            7,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "M",
+            "K",
+            "V",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        },
+        "codon": {
+          "ids": [
+            0,
+            38,
+            44,
+            39,
+            2
+          ],
+          "decoded": [
+            "<cls>",
+            "ATG",
+            "AAA",
+            "GTG",
+            "<eos>"
+          ],
+          "specials": [
+            {
+              "position": 0,
+              "id": 0,
+              "token": "<cls>"
+            },
+            {
+              "position": 4,
+              "id": 2,
+              "token": "<eos>"
+            }
+          ]
+        }
+      },
+      "codon_hidden_state_count": 80,
+      "codon_width": 2560,
+      "finite": true,
+      "max_input_length_reason": "max_position_embeddings absent from model config",
+      "tokenizer_model_max_length": 2048,
+      "tokenizer_max_input_length": 2046
+    },
+    "esmc_300m": {
+      "repo": "biohub/ESMC-300M",
+      "revision": "96a2d8d61654ac0c08881be44da6c867686449b9",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 1113
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 1332032536
+        },
+        {
+          "name": "modeling_esmc_remote.py",
+          "bytes": 5146
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 171
+        },
+        {
+          "name": "tokenizer.json",
+          "bytes": 2879
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 327
+        }
+      ],
+      "interpreter": "venv_5x",
+      "hidden_state_count": 31,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 960,
+      "max_input_length": 2046,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esmc.modeling_esmc.EsmcModel",
+      "n_hidden_states": 31,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 2048,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esmc_600m": {
+      "repo": "biohub/ESMC-600M",
+      "revision": "5e366569e675ad5ae3512f66bf0b53ffe80ee83e",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 1114
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 2300201352
+        },
+        {
+          "name": "modeling_esmc_remote.py",
+          "bytes": 5146
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 171
+        },
+        {
+          "name": "tokenizer.json",
+          "bytes": 2879
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 327
+        }
+      ],
+      "interpreter": "venv_5x",
+      "hidden_state_count": 37,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 1152,
+      "max_input_length": 2046,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esmc.modeling_esmc.EsmcModel",
+      "n_hidden_states": 37,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 2048,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esmc_6b": {
+      "repo": "biohub/ESMC-6B",
+      "revision": "94605596759c3216963f6b7e5ff7adc1994c95f0",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 1114
+        },
+        {
+          "name": "model-00001-of-00006.safetensors",
+          "bytes": 4935170376
+        },
+        {
+          "name": "model-00002-of-00006.safetensors",
+          "bytes": 4979100240
+        },
+        {
+          "name": "model-00003-of-00006.safetensors",
+          "bytes": 4997470904
+        },
+        {
+          "name": "model-00004-of-00006.safetensors",
+          "bytes": 4934515048
+        },
+        {
+          "name": "model-00005-of-00006.safetensors",
+          "bytes": 4979100240
+        },
+        {
+          "name": "model-00006-of-00006.safetensors",
+          "bytes": 582782360
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "bytes": 85702
+        },
+        {
+          "name": "modeling_esmc_remote.py",
+          "bytes": 5146
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 171
+        },
+        {
+          "name": "tokenizer.json",
+          "bytes": 2879
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 327
+        }
+      ],
+      "interpreter": "venv_5x",
+      "hidden_state_count": 81,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 2560,
+      "max_input_length": 2046,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esmc.modeling_esmc.EsmcModel",
+      "n_hidden_states": 81,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 2048,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_8m": {
+      "repo": "facebook/esm2_t6_8M_UR50D",
+      "revision": "c731040fcd8d73dceaa04b0a8e6329b345b0f5df",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 775
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 31384292
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 7,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 320,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 7,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_35m": {
+      "repo": "facebook/esm2_t12_35M_UR50D",
+      "revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 778
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 136008798
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 13,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 480,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 13,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_150m": {
+      "repo": "facebook/esm2_t30_150M_UR50D",
+      "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 779
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 595257706
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 31,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 640,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 31,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_650m": {
+      "repo": "facebook/esm2_t33_650M_UR50D",
+      "revision": "08e4846e537177426273712802403f7ba8261b6c",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 724
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 2609506392
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 34,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 1280,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 34,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_3b": {
+      "repo": "facebook/esm2_t36_3B_UR50D",
+      "revision": "476b639933c8baad5ad09a60ac1a87f987b656fc",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 779
+        },
+        {
+          "name": "pytorch_model-00001-of-00002.bin",
+          "bytes": 9976735419
+        },
+        {
+          "name": "pytorch_model-00002-of-00002.bin",
+          "bytes": 1390347055
+        },
+        {
+          "name": "pytorch_model.bin.index.json",
+          "bytes": 55493
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tf_model.h5.index.json",
+          "bytes": 68328
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 37,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 2560,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 37,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "esm2_15b": {
+      "repo": "facebook/esm2_t48_15B_UR50D",
+      "revision": "5fbca39631164edc1d402a5aa369f982f72ee282",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 725
+        },
+        {
+          "name": "pytorch_model-00001-of-00007.bin",
+          "bytes": 9670709951
+        },
+        {
+          "name": "pytorch_model-00002-of-00007.bin",
+          "bytes": 9648992689
+        },
+        {
+          "name": "pytorch_model-00003-of-00007.bin",
+          "bytes": 9963585505
+        },
+        {
+          "name": "pytorch_model-00004-of-00007.bin",
+          "bytes": 9963626223
+        },
+        {
+          "name": "pytorch_model-00005-of-00007.bin",
+          "bytes": 9963626845
+        },
+        {
+          "name": "pytorch_model-00006-of-00007.bin",
+          "bytes": 9963626993
+        },
+        {
+          "name": "pytorch_model-00007-of-00007.bin",
+          "bytes": 1364209044
+        },
+        {
+          "name": "pytorch_model.bin.index.json",
+          "bytes": 73709
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 125
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 95
+        },
+        {
+          "name": "vocab.txt",
+          "bytes": 93
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 49,
+      "specials": [
+        {
+          "position": 0,
+          "id": 0,
+          "token": "<cls>"
+        },
+        {
+          "position": 4,
+          "id": 2,
+          "token": "<eos>"
+        }
+      ],
+      "width": 5120,
+      "max_input_length": 1024,
+      "status": "pass",
+      "input_text": "MKV",
+      "input_ids": [
+        0,
+        20,
+        15,
+        7,
+        2
+      ],
+      "tokens": [
+        "<cls>",
+        "M",
+        "K",
+        "V",
+        "<eos>"
+      ],
+      "class_name": "transformers.models.esm.modeling_esm.EsmModel",
+      "n_hidden_states": 49,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": 1026,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true,
+      "attempt_exit_codes": [
+        124,
+        0
+      ]
+    },
+    "prott5": {
+      "repo": "Rostlab/prot_t5_xl_half_uniref50-enc",
+      "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+      "files": [
+        {
+          "name": "config.json",
+          "bytes": 656
+        },
+        {
+          "name": "pytorch_model.bin",
+          "bytes": 2416373051
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 1787
+        },
+        {
+          "name": "spiece.model",
+          "bytes": 237990
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 25
+        }
+      ],
+      "interpreter": "science",
+      "hidden_state_count": 25,
+      "specials": [
+        {
+          "position": 3,
+          "id": 1,
+          "token": "</s>"
+        }
+      ],
+      "width": 1024,
+      "max_input_length": null,
+      "status": "pass",
+      "input_text": "M K V",
+      "input_ids": [
+        19,
+        14,
+        6,
+        1
+      ],
+      "tokens": [
+        "\u2581M",
+        "\u2581K",
+        "\u2581V",
+        "</s>"
+      ],
+      "class_name": "transformers.models.t5.modeling_t5.T5EncoderModel",
+      "n_hidden_states": 25,
+      "finite": true,
+      "last_equals_last_hidden_state": true,
+      "max_position_embeddings": null,
+      "tokenizer_model_max_length": null,
+      "output_dtype": "torch.float32",
+      "pass": true
+    },
+    "horizyn1": {
+      "interpreter": "science",
+      "files": [
+        {
+          "name": "horizyn_v1_0_inf.ckpt",
+          "bytes": 201402066
+        }
+      ],
+      "sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+      "expected_sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+      "status": "pass",
+      "width": 512,
+      "n_hidden_states": null,
+      "hidden_state_count": null,
+      "specials": null,
+      "max_input_length": null,
+      "input_kind": "1024-dimensional vector",
+      "embedding_dim": 512,
+      "row_norms": [
+        1.0,
+        0.9999999403953552,
+        1.0,
+        0.9999999403953552
+      ],
+      "finite": true,
+      "pass": true
+    }
+  },
+  "hypotheses": {
+    "GenSLM-ESMC 300M loads offline in Transformers 4.50.3": "AGREES",
+    "GenSLM forward accepts mode-specific IDs and masks and rejects output_hidden_states": "AGREES",
+    "GenSLM codons are uppercase triplets with IDs 33\u201396": "AGREES",
+    "GenSLM places <cls> first and <eos> last in both modes": "AGREES",
+    "GenSLM has 30 hidden states with block k at index k\u22121 and no embedding-layer entry": "AGREES",
+    "GenSLM real-gene vectors are finite and every matched pair is closer than any cross-gene pair": "AGREES",
+    "GenSLM 300M fails to load or produces all-NaN output under Transformers 5.16.0": "DISAGREES",
+    "GenSLM 6B activation memory scales with layers and tokens": "AGREES",
+    "ESM-C 300m config width and layer count equal (960, 30)": "AGREES",
+    "ESM-C 600m config width and layer count equal (1152, 36)": "AGREES",
+    "ESM-C 6b config width and layer count equal (2560, 80)": "AGREES",
+    "ESM-C 300M uses native transformers EsmcModel": "AGREES",
+    "ESM-C 300M final hidden state is bitwise equal to last_hidden_state": "AGREES",
+    "ESM-C 300M has cls ID 0 at position 0 and eos ID 2 at position 4": "AGREES",
+    "ESM2 8M wraps MKV in <cls> and <eos>": "AGREES",
+    "ESM2 8M has width 320": "AGREES",
+    "ESM2 8M has 7 hidden states": "AGREES",
+    "ProtT5 has only a trailing </s> for M K V": "AGREES",
+    "ProtT5 has width 1024": "AGREES",
+    "Horizyn-1 has embedding_dim 512": "AGREES",
+    "Horizyn-1 row norms equal 1.0 within 1e-6": "AGREES",
+    "Horizyn-1 checkpoint matches the staged SHA-256": "AGREES",
+    "GenSLM modeling.py matches the quoted SHA-256 at all three sizes": "AGREES",
+    "GenSLM configuration.py matches the quoted SHA-256 at all three sizes": "AGREES",
+    "RLIMIT_CORE=0 prevents a core file in the abort probe": "AGREES"
+  },
+  "expected_gen_slm_code_sha256": {
+    "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95",
+    "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66"
+  }
+}

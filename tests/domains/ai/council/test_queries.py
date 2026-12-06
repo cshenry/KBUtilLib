@@ -41,10 +41,15 @@ from kbutillib.domains.ai.council.queries.builtin.adapters import (
     pickup_critic_approved,
 )
 from kbutillib.domains.ai.council.queries.registry import validate_spec
-from kbutillib.domains.ai.council.queries.spec import PACKAGE_DIR
+from kbutillib.domains.ai.council.queries.spec import (
+    BATCH_ITEM_KEY_FIELD,
+    PACKAGE_DIR,
+    wrap_batch_answer_schema,
+)
 from kbutillib.domains.ai.council.store import open_store
 from kbutillib.domains.ai.council.store.errors import QueryTypeExists
 from kbutillib.domains.ai.council.types import CouncilTask, InvalidOutput
+from kbutillib.domains.ai.llm.apis.schema_compat import strict_problems
 
 FIXTURES = Path(__file__).parent / "fixtures" / "queries"
 ROLES = ("proposer", "critic", "meta")
@@ -70,12 +75,17 @@ def expected(name: str, role: str) -> tuple:
 
 @pytest.fixture()
 def go_spec() -> QueryType:
-    return validate_spec(load_builtin_spec("go_mf"))
+    return validate_spec(load_builtin_spec("go_mf", "1"))
 
 
 @pytest.fixture()
 def pickup_spec() -> QueryType:
-    return validate_spec(load_builtin_spec("reaction_pickup"))
+    # Pinned to @1: the fixtures these specs are rendered against are the
+    # CONCORDIA reference's own output, and @1 is the byte-exact port of it.
+    # @2 differs by one prompt line on purpose (see reaction_pickup_v2.yaml),
+    # so a version-less load here would compare the reference against a spec
+    # that was never meant to match it.
+    return validate_spec(load_builtin_spec("reaction_pickup", "1"))
 
 
 @pytest.fixture()
@@ -358,7 +368,7 @@ class TestRendererResolution:
         the prompt, so a silent downgrade asks a different question and the
         verdict would be attributed to the wrong one.
         """
-        spec = load_builtin_spec("go_mf")
+        spec = load_builtin_spec("go_mf", "1")
         spec["renderer"] = "go_mf_v3@2"
         with pytest.raises(UnknownRenderer) as excinfo:
             validate_spec(spec)
@@ -366,21 +376,21 @@ class TestRendererResolution:
         assert "'1'" in str(excinfo.value)
 
     def test_an_unsupported_adapter_VERSION_is_refused(self):
-        spec = load_builtin_spec("reaction_pickup")
+        spec = load_builtin_spec("reaction_pickup", "1")
         spec["adapter"] = "reaction_pickup_v4@99"
         with pytest.raises(UnknownAdapter) as excinfo:
             validate_spec(spec)
         assert "reaction_pickup_v4" in str(excinfo.value)
 
     def test_a_bare_renderer_name_means_whatever_is_installed(self):
-        spec = load_builtin_spec("go_mf")
+        spec = load_builtin_spec("go_mf", "1")
         spec["renderer"] = "go_mf_v3"
         spec["adapter"] = "go_mf_v3"
         assert validate_spec(spec).renderer == "go_mf_v3"
 
     def test_every_builtin_names_a_renderer_and_an_adapter_that_exist(self):
         for name, version in BUILTIN_QUERY_TYPES:
-            spec = validate_spec(load_builtin_spec(name))
+            spec = validate_spec(load_builtin_spec(name, version))
             assert spec.version == version
             assert spec.renderer and spec.adapter
             assert spec.renderer.split("@")[0] in BUILTIN_RENDERERS
@@ -580,8 +590,8 @@ class TestSchemas:
 
     def test_every_builtin_role_schema_is_valid_json_schema(self):
         jsonschema = pytest.importorskip("jsonschema")
-        for name, _version in BUILTIN_QUERY_TYPES:
-            spec = validate_spec(load_builtin_spec(name))
+        for name, version in BUILTIN_QUERY_TYPES:
+            spec = validate_spec(load_builtin_spec(name, version))
             for role in ROLES:
                 jsonschema.Draft202012Validator.check_schema(spec.answer_schema(role))
 
@@ -594,6 +604,9 @@ class TestSchemas:
         validator = jsonschema.Draft202012Validator(schema)
         for path in [
             PACKAGE_DIR / "builtin" / "go_mf.yaml",
+            PACKAGE_DIR / "builtin" / "go_mf_v3.yaml",
+            PACKAGE_DIR / "builtin" / "go_mf_v4.yaml",
+            PACKAGE_DIR / "builtin" / "go_mf_adjudicate_v1.yaml",
             PACKAGE_DIR / "builtin" / "reaction_pickup.yaml",
             PACKAGE_DIR / "examples" / "custom_example.yaml",
         ]:
@@ -613,6 +626,68 @@ class TestSchemas:
         assert go_spec.answer_schema("proposer")["properties"]
 
 
+class TestTheBatchWrapperStrictness:
+    """Batching must not invent a strictness the role did not have.
+
+    The wrapper object is this repo's own invention, so it is always closed:
+    an OPEN object anywhere in the document makes the whole schema
+    unservable on a strict provider, and a wrapper with exactly one known
+    property has nothing to gain from being open.  The ITEM object is the
+    role's schema, and that one is left exactly as the role wrote it --
+    ``go_mf@4`` relaxed its meta role to ``additionalProperties: true`` on
+    purpose, after 25 of 184 meta calls were rejected for an extra key, and
+    closing it here would reinstate that failure from a direction nobody
+    would look in.
+    """
+
+    def test_the_wrapper_is_always_closed(self):
+        wrapped = wrap_batch_answer_schema(
+            {"type": "object", "properties": {"verdict": {"type": "string"}}}
+        )
+
+        assert wrapped["additionalProperties"] is False
+        assert wrapped["required"] == ["answers"]
+
+    def test_a_strict_role_batches_strict(self, go_spec):
+        """``go_mf@1``'s critic is strict, so its batched form is servable.
+
+        Asserted through the backend boundary's own lint rather than by
+        re-listing the rules here: if the two ever disagree, a batched codex
+        call fails and this test is where that shows up.
+        """
+        wrapped = wrap_batch_answer_schema(go_spec.answer_schema("critic"))
+
+        assert strict_problems(wrapped) == []
+
+    def test_a_non_strict_role_stays_non_strict(self):
+        """Open stays open: closing it here would change the ROLE's question."""
+        wrapped = wrap_batch_answer_schema(
+            {
+                "type": "object",
+                "additionalProperties": True,
+                "required": ["final"],
+                "properties": {"final": {"type": "array"}},
+            }
+        )
+
+        item = wrapped["properties"]["answers"]["items"]
+        assert item["additionalProperties"] is True
+        # ... and the wrapper around it is still closed, so the only reported
+        # problem is the role's own.
+        assert strict_problems(wrapped) == [
+            "$.properties.answers.items: an object node must set "
+            "additionalProperties to exactly false (True)"
+        ]
+
+    def test_an_absent_additional_properties_is_not_invented(self):
+        item = wrap_batch_answer_schema(
+            {"type": "object", "properties": {"x": {"type": "string"}}}
+        )["properties"]["answers"]["items"]
+
+        assert "additionalProperties" not in item
+        assert BATCH_ITEM_KEY_FIELD in item["required"]
+
+
 # ---------------------------------------------------------------------------
 # The registry, against a real SQLite store
 # ---------------------------------------------------------------------------
@@ -629,20 +704,31 @@ class TestRegistry:
     def test_seed_builtins_is_idempotent(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
         first = registry.seed_builtins()
-        assert sorted(s.name for s in first) == ["go_mf", "reaction_pickup"]
+        assert sorted((s.name, s.version) for s in first) == [
+            ("go_mf", "1"),
+            ("go_mf", "3"),
+            ("go_mf", "4"),
+            ("go_mf_adjudicate", "1"),
+            ("reaction_pickup", "1"),
+            ("reaction_pickup", "2"),
+        ]
         registry.seed_builtins()
         registry.seed_builtins()
         rows = registry.list()
         assert sorted((r["name"], r["version"]) for r in rows) == [
             ("go_mf", "1"),
+            ("go_mf", "3"),
+            ("go_mf", "4"),
+            ("go_mf_adjudicate", "1"),
             ("reaction_pickup", "1"),
+            ("reaction_pickup", "2"),
         ]
         assert {r["source"] for r in rows} == {"builtin"}
 
     def test_a_query_type_is_immutable(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
         registry.seed_builtins()
-        spec = load_builtin_spec("go_mf")
+        spec = load_builtin_spec("go_mf", "1")
         spec["description"] = "a different question entirely"
         with pytest.raises(QueryTypeExists):
             registry.register(spec, created_by="someone")
@@ -652,26 +738,32 @@ class TestRegistry:
     def test_a_new_version_registers_beside_the_old_one(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
         registry.seed_builtins()
-        spec = load_builtin_spec("go_mf")
-        spec["version"] = "2"
+        spec = load_builtin_spec("go_mf", "1")
+        spec["version"] = "5"
         spec["description"] = "a different question entirely"
         registry.register(spec, created_by="chenry")
         assert registry.get("go_mf", "1").description != spec["description"]
-        assert registry.get("go_mf", "2").description == spec["description"]
+        assert registry.get("go_mf", "5").description == spec["description"]
         # No version argument resolves to the latest ACTIVE version.
-        assert registry.get("go_mf").version == "2"
+        assert registry.get("go_mf").version == "5"
 
     def test_retire_hides_a_version_from_the_default_lookup(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
         registry.seed_builtins()
-        spec = load_builtin_spec("go_mf")
-        spec["version"] = "2"
+        spec = load_builtin_spec("go_mf", "1")
+        spec["version"] = "5"
         spec["description"] = "newer"
         registry.register(spec)
-        assert registry.retire("go_mf", "2") is True
-        assert registry.get("go_mf").version == "1"
-        assert len(registry.list()) == 2
-        assert len(registry.list(include_retired=True)) == 3
+        assert registry.retire("go_mf", "5") is True
+        # Retiring the newest drops the default lookup back to the newest
+        # version still active -- the seeded go_mf@4, not @5.
+        assert registry.get("go_mf").version == "4"
+        # Counted off BUILTIN_QUERY_TYPES rather than written out: the retired
+        # @5 is hidden and every seeded builtin is still active, which is the
+        # claim -- a literal would have to be edited every time a builtin
+        # lands, and the test would then be about the count, not the hiding.
+        assert len(registry.list()) == len(BUILTIN_QUERY_TYPES)
+        assert len(registry.list(include_retired=True)) == len(BUILTIN_QUERY_TYPES) + 1
 
     def test_registering_a_user_yaml_by_path(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
@@ -689,7 +781,7 @@ class TestRegistry:
 
     def test_an_invalid_spec_never_reaches_the_store(self, tmp_path):
         store, registry = sqlite_registry(tmp_path)
-        spec = load_builtin_spec("go_mf")
+        spec = load_builtin_spec("go_mf", "1")
         spec["renderer"] = "go_mf_v3@2"
         with pytest.raises(UnknownRenderer):
             registry.register(spec)
@@ -719,14 +811,17 @@ class TestSpecSurvivesTheDatabase:
         assert reader is not writer
         registry = QueryRegistry(reader)
 
-        go = registry.get("go_mf")
+        go = registry.get("go_mf", "1")
         case = load_case("go_mf_case")
         task = CouncilTask.model_validate(case["task"])
         contexts = go_contexts(case)
         for role in ROLES:
             assert go.render(role, task, contexts[role]) == expected("go_mf", role)
 
-        pickup = registry.get("reaction_pickup")
+        # @1 explicitly: `get` with no version returns the latest ACTIVE
+        # version, which is @2 in a freshly seeded store, and @2's proposer
+        # prompt deliberately differs from the reference fixture by one line.
+        pickup = registry.get("reaction_pickup", "1")
         case = load_case("reaction_pickup_case")
         task = CouncilTask.model_validate(case["task"])
         contexts = pickup_contexts(case, pickup)
@@ -748,5 +843,5 @@ class TestSpecSurvivesTheDatabase:
         registry.seed_builtins()
         for name, version in BUILTIN_QUERY_TYPES:
             row = store.get_query_type(name, version)
-            shipped = validate_spec(load_builtin_spec(name)).to_spec()
+            shipped = validate_spec(load_builtin_spec(name, version)).to_spec()
             assert row["spec"] == shipped

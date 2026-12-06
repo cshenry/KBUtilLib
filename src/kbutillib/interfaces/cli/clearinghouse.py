@@ -176,6 +176,20 @@ def _render(envelope: dict[str, Any]) -> None:
         rows = data.get("results")
     elif verb == "parameter-sets":
         rows = data.get("parameter_sets")
+    elif verb == "aliases":
+        rows = data.get("aliases")
+    elif verb == "resolve":
+        error = data.get("error")
+        if error:
+            click.echo(f"error ({error.get('kind')}): {error.get('message')}")
+        elif data.get("found"):
+            click.echo(data.get("hash"))
+        else:
+            click.echo(
+                f"not known: {data.get('alias_source')} {data.get('alias_id')} "
+                "has no current mapping"
+            )
+        return
     elif verb == "show":
         click.echo(f"type={data.get('entity_type')} hash={data.get('hash')}")
         click.echo(f"present: {data.get('present')}")
@@ -247,6 +261,27 @@ def _render(envelope: dict[str, Any]) -> None:
             if data.get("receipt_file"):
                 click.echo(f"  receipt written to {data['receipt_file']}")
         rows = data.get("tables")
+    elif verb == "load-kbdl-genomes":
+        click.echo(
+            f"namespace={data.get('namespace')} dry_run={data.get('dry_run')} "
+            f"genomes_loaded={data.get('genomes_loaded')} failed={len(data.get('genomes_failed') or {})}"
+        )
+        for table, count in sorted((data.get("rows_per_table") or {}).items()):
+            click.echo(f"rows {table}: {count}")
+        for table, count in sorted((data.get("written") or {}).items()):
+            click.echo(f"written {table}: {count}")
+        for reason, count in sorted((data.get("skips") or {}).items()):
+            click.echo(f"skip {reason}: {count}")
+        rows = [
+            {
+                "genome_object_id": g["genome_object_id"][:12],
+                "genes": g["genes_loaded"],
+                "results": len(g["annotation_results_used"]),
+                "source": g["annotation_source"],
+                "gene_calls": g["gene_call_tool"],
+            }
+            for g in data.get("genomes") or []
+        ]
     elif verb == "backfill-list":
         rows = data.get("presets")
     elif verb in ("backfill-run", "backfill-shard"):
@@ -1008,6 +1043,210 @@ def parameter_sets_cmd(hashes: tuple[str, ...], as_json: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# aliases / resolve
+# ---------------------------------------------------------------------------
+
+
+def _build_aliases(
+    cap: Any,
+    *,
+    entity_type: Optional[str],
+    entity_hash: Optional[str],
+    alias_sources: Optional[list[str]],
+    alias_ids: Optional[list[str]],
+) -> dict[str, Any]:
+    """Build the ``aliases`` envelope: every identifier known for the entities.
+
+    ``entity_type=None`` reads the ``all_alias`` view (all five types); it is
+    NOT defaulted to one type. ``alias_sources`` / ``alias_ids`` keep the
+    capability's ``None`` (no filter) vs ``[]`` (match nothing) distinction;
+    the command layer passes ``None`` for an unpassed option.
+    """
+    rows = cap.aliases(
+        entity_type,
+        entity_hash,
+        alias_sources=alias_sources,
+        alias_ids=alias_ids,
+    )
+    return _envelope(
+        "aliases",
+        locus=_locus(cap),
+        data={
+            "entity_type": entity_type,
+            "hash": entity_hash,
+            "alias_sources": alias_sources,
+            "alias_ids": alias_ids,
+            "aliases": rows,
+        },
+        warnings=[],
+    )
+
+
+def _resolve_failure(
+    cap: Any,
+    *,
+    entity_type: Optional[str],
+    alias_source: str,
+    alias_id: str,
+    kind: str,
+    message: str,
+) -> dict[str, Any]:
+    """Build the ONE failure envelope ``resolve`` publishes before exiting 1."""
+    return _envelope(
+        "resolve",
+        locus=_locus(cap),
+        data={
+            "entity_type": entity_type,
+            "alias_source": alias_source,
+            "alias_id": alias_id,
+            "found": False,
+            "hash": None,
+            "error": {"kind": kind, "message": message},
+        },
+        warnings=[message],
+    )
+
+
+def _build_resolve(
+    cap: Any,
+    *,
+    entity_type: Optional[str],
+    alias_source: str,
+    alias_id: str,
+) -> tuple[dict[str, Any], bool]:
+    """Build the ``resolve`` envelope; return ``(envelope, ok)``.
+
+    "Not known" is a SUCCESSFUL answer (``found: false``, ``hash: null``, ok).
+    ``ok`` is False -- and the envelope is a failure envelope carrying
+    ``data.error`` -- for: a contested alias (``AliasAmbiguousError``), a
+    non-invertible source (``AliasNotInvertibleError``, pointing at the
+    ``aliases`` verb), and bad input (``ValueError``: unknown source or type).
+    The two alias errors are ``RuntimeError`` subclasses, so each is caught by
+    name. Anything else (transport/query errors) propagates: non-zero exit.
+    """
+    from ...domains.kbase.berdl.clearinghouse_capability import (
+        AliasAmbiguousError,
+        AliasNotInvertibleError,
+    )
+
+    def fail(kind: str, message: str) -> tuple[dict[str, Any], bool]:
+        return (
+            _resolve_failure(
+                cap,
+                entity_type=entity_type,
+                alias_source=alias_source,
+                alias_id=alias_id,
+                kind=kind,
+                message=message,
+            ),
+            False,
+        )
+
+    try:
+        found = cap.resolve(alias_source, alias_id, entity_type=entity_type)
+    except AliasAmbiguousError as exc:
+        return fail("ambiguous", str(exc))
+    except AliasNotInvertibleError as exc:
+        return fail(
+            "not_invertible",
+            f"{exc} (use `kbu clearinghouse aliases --alias-source "
+            f"{alias_source} --alias-id {alias_id}` for the set)",
+        )
+    except ValueError as exc:
+        return fail("invalid_input", str(exc))
+    return (
+        _envelope(
+            "resolve",
+            locus=_locus(cap),
+            data={
+                "entity_type": entity_type,
+                "alias_source": alias_source,
+                "alias_id": alias_id,
+                "found": found is not None,
+                "hash": found,
+            },
+            warnings=[],
+        ),
+        True,
+    )
+
+
+@clearinghouse_cmd.command(name="aliases")
+@click.option(
+    "--type",
+    "entity_type",
+    default=None,
+    help="Read one <type>_alias table (default: the all_alias view, all five).",
+)
+@click.option("--hash", "entity_hash", default=None, help="Restrict to one entity hash.")
+@click.option(
+    "--alias-source",
+    "alias_sources",
+    multiple=True,
+    metavar="SOURCE",
+    help="Restrict to this alias_source. Repeatable. Default: no filter.",
+)
+@click.option(
+    "--alias-id",
+    "alias_ids",
+    multiple=True,
+    metavar="ID",
+    help="Restrict to this alias_id. Repeatable. Default: no filter.",
+)
+@click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
+def aliases_cmd(
+    entity_type: Optional[str],
+    entity_hash: Optional[str],
+    alias_sources: tuple[str, ...],
+    alias_ids: tuple[str, ...],
+    as_json: bool,
+) -> None:
+    """List every identifier (alias) known for the selected entities."""
+    try:
+        envelope = _build_aliases(
+            _capability(),
+            entity_type=entity_type,
+            entity_hash=entity_hash,
+            # `() -> [] -> None`: an unpassed option is "no filter", never
+            # "match nothing" (same idiom as parameter-sets --hash).
+            alias_sources=list(alias_sources) or None,
+            alias_ids=list(alias_ids) or None,
+        )
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+    _emit(envelope, as_json=as_json)
+
+
+@clearinghouse_cmd.command(name="resolve")
+@click.option("--alias-source", "alias_source", required=True, help="The alias_source.")
+@click.option("--alias-id", "alias_id", required=True, help="The alias_id.")
+@click.option(
+    "--type",
+    "entity_type",
+    default=None,
+    help="Read one <type>_alias table (default: the all_alias view, all five).",
+)
+@click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
+def resolve_cmd(
+    alias_source: str, alias_id: str, entity_type: Optional[str], as_json: bool
+) -> None:
+    """Print the entity hash currently carrying an identifier.
+
+    Exits 0 when the alias is not known. Exits 1 for a contested alias, a
+    non-invertible source, or an invalid source/type.
+    """
+    envelope, ok = _build_resolve(
+        _capability(),
+        entity_type=entity_type,
+        alias_source=alias_source,
+        alias_id=alias_id,
+    )
+    _emit(envelope, as_json=as_json)
+    if not ok:
+        raise SystemExit(1)
+
+
+# ---------------------------------------------------------------------------
 # health
 # ---------------------------------------------------------------------------
 
@@ -1031,6 +1270,13 @@ def _build_health(cap: Any) -> dict[str, Any]:
     cannot be attributed to the parameters that produced it. ``health`` exits
     NON-ZERO when any finding is present (see
     :func:`_exit_on_integrity_failure`), so a monitor notices.
+
+    ``data.alias_integrity`` (``alias_orphans()``) is the DELIBERATE opposite.
+    An alias whose entity has no row yet is legal (the alias arrives before the
+    entity), so that report carries no ``failures`` key, is NOT read by
+    :func:`_exit_on_integrity_failure`, and is NOT put in ``warnings`` (a
+    warning marks a degraded answer; an orphan count is a complete answer about
+    a legitimate state). A non-zero orphan count leaves ``health`` exiting zero.
     """
     result = cap.stats(include_files=True)
     warnings = list(result.get("warnings", []))
@@ -1057,6 +1303,7 @@ def _build_health(cap: Any) -> dict[str, Any]:
             "available); run health in-pod for file metadata."
         )
     integrity = cap.parameter_set_orphans()
+    alias_integrity = cap.alias_orphans()
     return _envelope(
         "health",
         locus=_locus(cap),
@@ -1065,6 +1312,7 @@ def _build_health(cap: Any) -> dict[str, Any]:
             "tables_evaluated": evaluated,
             "tables": fragmented,
             "parameter_set_integrity": integrity,
+            "alias_integrity": alias_integrity,
         },
         warnings=warnings,
     )
@@ -1694,6 +1942,138 @@ def verify_cmd(
         envelope["data"]["receipt_file"] = str(written)
     _emit(envelope, as_json=as_json)
     _exit_on_integrity_failure(envelope)
+
+
+# ---------------------------------------------------------------------------
+# load-kbdl-genomes
+# ---------------------------------------------------------------------------
+
+
+def _read_object_ids(object_ids: tuple[str, ...], from_file: Optional[str]) -> list[str]:
+    """``--object-id`` values plus one id per non-blank, non-``#`` line of ``--from-file``."""
+    ids = [value.strip() for value in object_ids if value.strip()]
+    if from_file:
+        with open(from_file, encoding="utf-8") as fh:
+            for line in fh:
+                stripped = line.split("#", 1)[0].strip()
+                if stripped:
+                    ids.append(stripped)
+    return ids
+
+
+@clearinghouse_cmd.command(name="load-kbdl-genomes")
+@click.option("--object-id", "object_ids", multiple=True, help="A KBDL Genome object id (repeatable).")
+@click.option(
+    "--from-file", "from_file", type=click.Path(exists=True, dir_okay=False), default=None,
+    help="A text file with one genome object id per line ('#' starts a comment).",
+)
+@click.option(
+    "--external-ids", "external_ids_file", type=click.Path(exists=True, dir_okay=False), default=None,
+    help="JSON {genome_object_id: {ncbi_assembly, fitness_org, img_taxon, fasta_object_id, "
+    "taxon_id, gene_call_tool}}; the first production run's map comes from "
+    "kbutillib.domains.kbase.berdl.clearinghouse_genome_inputs.build_external_ids.",
+)
+@click.option(
+    "--term-map", "term_map", type=click.Path(exists=True, dir_okay=False), default=None,
+    help="W1's persisted term -> function-text TSV (default: $KBU_CLEARINGHOUSE_TERM_FUNCTION_MAP).",
+)
+@click.option("--namespace", default=f"{TENANT}.{NAMESPACE}", show_default=True, help="Write target '<tenant>.<dataset>'.")
+@click.option(
+    "--object-dir", "object_dir", type=click.Path(file_okay=False), default=None,
+    help="Directory of <object_id>.json genome objects (default ~/.kbdl/genome-objects).",
+)
+@click.option(
+    "--fetch-missing", "fetch_missing", is_flag=True, default=False,
+    help="Download a missing genome object from KBDL (read-only; works only where KBDL answers).",
+)
+@click.option(
+    "--archive-dir", "archive_dirs", multiple=True, type=click.Path(file_okay=False),
+    help="Annotation-result archive directory (repeatable; default: ~/.kbdl/job-results/KBDLGenomeAnnotation "
+    "and its Dropbox mirror).",
+)
+@click.option(
+    "--annotation-file", "annotation_files", multiple=True, type=click.Path(),
+    help="An extra annotation result file or directory (repeatable).",
+)
+@click.option(
+    "--index-cache", "index_cache", type=click.Path(dir_okay=False), default=None,
+    help="Cache the prefix -> result-file index here.",
+)
+@click.option("--live-fallback", "live_fallback", is_flag=True, default=False,
+              help="For a genome with nothing archived, fetch the ledger-named jobs live from KBDL.")
+@click.option(
+    "--dry-run", "dry_run", is_flag=True, default=False,
+    help="Build and validate every row and report the counts; touch no lake (works off-pod).",
+)
+@click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
+def load_kbdl_genomes_cmd(
+    object_ids: tuple[str, ...],
+    from_file: Optional[str],
+    external_ids_file: Optional[str],
+    term_map: Optional[str],
+    namespace: str,
+    object_dir: Optional[str],
+    fetch_missing: bool,
+    archive_dirs: tuple[str, ...],
+    annotation_files: tuple[str, ...],
+    index_cache: Optional[str],
+    live_fallback: bool,
+    dry_run: bool,
+    as_json: bool,
+) -> None:
+    """Load KBDL Genome objects and their annotation results (IN-POD, fill-only).
+
+    Turns each genome object (CanonicalGenome JSON) and its KBDLGenomeAnnotation
+    results into genome / gene / protein / function entities, genome aliases and
+    gene_x_genome / gene_x_protein / protein_x_function links under the
+    measured KBDL annotator methods. Annotation results are found in the sweeper
+    archive by gene-id prefix. Idempotent: a re-run writes zero rows. Safe to run
+    beside other waves (one batch per genome under the namespace writer lock).
+
+    A real run is IN-POD ONLY and is refused off-pod before anything is read
+    for writing; --dry-run builds every row and reports the counts anywhere.
+    Exits non-zero when any genome could not be loaded.
+    """
+    from ...domains.kbase.berdl.clearinghouse_genome_loader import load_kbdl_genomes
+
+    ids = _read_object_ids(object_ids, from_file)
+    if not ids:
+        raise click.UsageError("give at least one --object-id or a --from-file")
+    external_ids = None
+    if external_ids_file:
+        with open(external_ids_file, encoding="utf-8") as fh:
+            external_ids = json.load(fh)
+    cap = None
+    locus = "n/a (dry run)"
+    if not dry_run:
+        cap = _capability()
+        _require_in_pod_or_refuse(cap, "load-kbdl-genomes")
+        locus = _locus(cap)
+    try:
+        report = load_kbdl_genomes(
+            ids,
+            namespace=namespace,
+            external_ids=external_ids,
+            dry_run=dry_run,
+            term_function_map=term_map,
+            object_dir=object_dir,
+            fetch_missing=fetch_missing,
+            archive_dirs=list(archive_dirs) or None,
+            extra_annotation_files=list(annotation_files),
+            index_cache_path=index_cache,
+            live_fallback=live_fallback,
+            capability=cap,
+        )
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    data = report.to_dict()
+    warnings = [f"{oid}: {why}" for oid, why in sorted(report.failed.items())]
+    for genome in report.genomes:
+        warnings.extend(f"{genome.genome_object_id[:12]}: {note}" for note in genome.notes)
+    envelope = _envelope("load-kbdl-genomes", locus=locus, data=data, warnings=warnings)
+    _emit(envelope, as_json=as_json)
+    if report.failed:
+        raise SystemExit(1)
 
 
 # ===========================================================================

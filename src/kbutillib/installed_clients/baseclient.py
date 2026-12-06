@@ -59,12 +59,15 @@ def _get_token(user_id, password, auth_svc):
     return tok["token"]
 
 
-def _read_inifile(
-    file=_os.environ.get(  # @ReservedAssignment
-        "KB_DEPLOYMENT_CONFIG", _os.environ["HOME"] + "/.kbase_config"
-    ),
-):
-    # Another bandaid to read in the ~/.kbase_config file if one is present
+def _read_inifile(file=None):
+    # Curated subprocesses intentionally run without HOME or KBase configuration.
+    if file is None:
+        file = _os.environ.get("KB_DEPLOYMENT_CONFIG")
+        if file is None:
+            home = _os.environ.get("HOME")
+            if home is None:
+                return None
+            file = _os.path.join(home, ".kbase_config")
     authdata = None
     if _os.path.exists(file):
         try:

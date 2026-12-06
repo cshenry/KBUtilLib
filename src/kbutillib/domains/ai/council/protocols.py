@@ -331,6 +331,7 @@ class CouncilStore(Protocol):
         usage: Optional[Dict[str, Any]] = None,
         worker_id: Optional[str] = None,
         queued_at: Optional[datetime] = None,
+        reply_text: Optional[str] = None,
     ) -> None:
         """Record one try at a call.
 
@@ -339,6 +340,15 @@ class CouncilStore(Protocol):
         this call is a service and has a queue-wait to report, else absent
         -- "nothing to say", not zero.  Defaults to ``None`` so every caller
         from before this parameter existed is unaffected.
+
+        ``reply_text`` is the additive, nullable ``attempts.reply_text``
+        column (likewise no version bump): the model's UNREPAIRED output on
+        an attempt that produced no usable answer, which a retry would
+        otherwise erase.  An implementation truncates it to
+        ``ATTEMPT_REPLY_TEXT_MAX_CHARS``; a caller passes the reply it got.
+        Defaults to ``None``, which is what every caller that has no reply to
+        report -- and every caller written before this parameter existed --
+        says by saying nothing.
 
         Raises ``ValueError`` if any argument is a dict containing a
         ``system`` or ``user`` key: prompt text never enters this table.
@@ -379,13 +389,21 @@ class CouncilStore(Protocol):
         kind: str,
         message: str = "",
         *,
+        cause: Optional[str] = None,
         user: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Halt an endpoint: no further calls are claimed for it."""
+        """Halt an endpoint: no further calls are claimed for it.
+
+        *cause* is the closed cause code from
+        :mod:`~kbutillib.domains.ai.council.halt_causes` saying WHY, for a
+        caller deciding whether the halt may be resumed automatically.
+        ``None`` means no recognised signal and must be read as not
+        resumable; a budget halt and a supervisor-written halt pass nothing.
+        """
         ...
 
     def reset_halt(self, endpoint: str, *, user: Optional[str] = None) -> Dict[str, Any]:
-        """Clear a halt.  Never changes the token counters."""
+        """Clear a halt, its message and its cause.  Never changes the counters."""
         ...
 
     def reset_budget(
@@ -397,7 +415,13 @@ class CouncilStore(Protocol):
     # -- job control ------------------------------------------------------
 
     def job_status(self, job_id: str) -> Dict[str, Any]:
-        """Progress, pending work by role and endpoint, blockers, throughput."""
+        """Progress, pending work by role and endpoint, blockers, throughput.
+
+        Also ``errored_items`` and ``outcome`` (``None`` unless the job is
+        ``done``, else ``clean``/``with_errors``/``all_errored``): ``status``
+        says whether the work is over, not whether it worked.  See
+        :meth:`.SqliteStore.job_status` for the full key list.
+        """
         ...
 
     def results(self, job_id: str, include_pending: bool = False) -> List[Dict[str, Any]]:

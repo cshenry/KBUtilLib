@@ -25,6 +25,7 @@ from .arc import arc_cmd
 from .capabilities import cap_cmd
 from .clearinghouse import clearinghouse_cmd
 from .council import council_cmd
+from .dataset import dataset_cmd
 from .harness import harness_cmd
 from .init import doctor_command, init_command
 from .init_notebook import init_notebook_cmd
@@ -41,6 +42,7 @@ from .scaffold import new_capability_cmd
 from .session import session_cmd
 from .set_cmd import set_cmd
 from .subproject import subproject_cmd
+from .token import token_cmd
 from .update import update_command
 from .verab import verab_cmd
 
@@ -76,6 +78,7 @@ main.add_command(bootstrap_command, name="bootstrap")
 main.add_command(buildplan_cmd, name="buildplan")
 main.add_command(clearinghouse_cmd, name="clearinghouse")
 main.add_command(council_cmd, name="council")
+main.add_command(dataset_cmd, name="dataset")
 main.add_command(doctor_command, name="doctor")
 main.add_command(init_command, name="init")
 main.add_command(init_notebook_cmd, name="init-notebook")
@@ -90,6 +93,7 @@ main.add_command(ontomap_cmd, name="ontomap")
 main.add_command(session_cmd, name="session")
 main.add_command(set_cmd, name="set")
 main.add_command(subproject_cmd, name="subproject")
+main.add_command(token_cmd, name="token")
 main.add_command(update_command, name="update")
 # WP6: capability registry introspection + scaffolder
 main.add_command(cap_cmd, name="cap")

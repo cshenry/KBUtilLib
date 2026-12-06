@@ -46,6 +46,7 @@ from kbutillib.domains.ai.council.types import (
     QuotaExhausted,
     Roster,
     RosterError,
+    SchemaIncompatible,
     SeatSpec,
     TransportError,
 )
@@ -1098,6 +1099,46 @@ class TestFailuresAndRetries:
         assert row["status"] == "error"
         assert "answer schema" in row["error"]["message"]
 
+    def test_a_schema_incompatible_failure_is_final_and_not_retried(
+        self, store: Any
+    ) -> None:
+        """The kind a backend's own schema preflight reports (issues #76/#77).
+
+        It is in neither ``HALTING_KINDS`` nor ``RETRYABLE_KINDS``, so it
+        falls through to ``_fail_call`` -- which is the right outcome and
+        needs no branch of its own: the endpoint is healthy, the QUERY TYPE
+        is not, so retrying would fail identically and halting the endpoint
+        would take out the roles whose schemas ARE servable.  Asserted here
+        because that behaviour is load-bearing for the preflight and would be
+        silently lost if the classification ever grew a default.
+        """
+        script = {
+            ("proposer", "proposer_1"): SchemaIncompatible(
+                "$: required must list every key in properties (missing: notes)"
+            ),
+            "proposer": proposer_answer("A:1"),
+            "critic": critic_answer(),
+        }
+        backend = fake(script)
+        worker = worker_for(store, {"fake1": backend})
+        job_id = worker.submit(make_query(), [make_task()], make_roster(3))
+        run(worker.work(job_id=job_id, until_idle=True))
+
+        verdict = verdict_of(store, job_id)
+        assert verdict.status == "error"
+        assert [e["kind"] for e in verdict.errors] == ["schema_incompatible"]
+        row = next(
+            r for r in calls_of(store, job_id) if r["seat_name"] == "proposer_1"
+        )
+        assert row["status"] == "error"
+        assert row["error"]["kind"] == "schema_incompatible"
+        assert row["error"]["retryable"] is False
+        # Asked ONCE: a schema defect is not a flaky socket.
+        asked = [req for req in backend.calls if req.seat.seat_name == "proposer_1"]
+        assert len(asked) == 1
+        # And the endpoint kept serving: the other two seats answered.
+        assert len([req for req in backend.calls if req.role == "proposer"]) == 3
+
     def test_a_truncated_answer_fails_its_seat(self, store: Any) -> None:
         class Truncating(InstrumentedBackend):
             async def complete(self, req: Any) -> Any:
@@ -1155,6 +1196,70 @@ class TestFailuresAndRetries:
             ("proposer_3", "ok"),
         ]
         assert verdict.votes == {"A:1": 2}
+
+
+class TestJobOutcomeThroughTheEngine:
+    """What a job whose work failed reports once the worker is done (#78).
+
+    Driven through the real worker rather than through ``settle_item``,
+    because the thing being pinned is the state the ENGINE leaves behind: two
+    live runs on poplar ended ``done``, 100%, ``by_status {'error': 9}`` and
+    ``blockers []``, and were read as successes.  ``status`` is deliberately
+    unchanged, so the signal is ``outcome``/``errored_items``.
+    """
+
+    def test_a_job_whose_every_call_failed_is_done_and_all_errored(
+        self, store: Any
+    ) -> None:
+        # InvalidOutput, not a transport error: it is terminal on the first
+        # attempt, so the job settles without waiting out three retries.
+        script = {role: InvalidOutput("nonsense") for role in ("proposer", "critic")}
+        backend = fake(script)
+        worker = worker_for(store, {"fake1": backend})
+        tasks = [make_task("item-1"), make_task("item-2", text="beta transferase")]
+        job_id = worker.submit(make_query(), tasks, make_roster(3))
+        run(worker.work(job_id=job_id, until_idle=True))
+
+        status = store.job_status(job_id)
+        assert status["status"] == "done"
+        assert status["percent_complete"] == 100.0
+        assert status["blockers"] == []
+        assert status["by_status"] == {"error": 2}
+        assert status["errored_items"] == status["n_items"] == 2
+        assert status["outcome"] == "all_errored"
+        # And the verdicts it "finished" with are empty, which is what makes
+        # the silent-success reading a data-corruption risk.
+        for task in tasks:
+            assert verdict_of(store, job_id, task.item_id).selected_ids == []
+
+    def test_a_job_with_one_failing_item_is_with_errors(self, store: Any) -> None:
+        """One bad item among good ones: still done, but not clean."""
+
+        def script(req: Any) -> Any:
+            if "beta transferase" in req.user:
+                return InvalidOutput("nonsense")
+            return agreeing_script("A:1")[req.role]
+
+        worker = worker_for(store, {"fake1": InstrumentedBackend(script)})
+        tasks = [make_task("item-1"), make_task("item-2", text="beta transferase")]
+        job_id = worker.submit(make_query(), tasks, make_roster(3))
+        run(worker.work(job_id=job_id, until_idle=True))
+
+        status = store.job_status(job_id)
+        assert status["status"] == "done"
+        assert status["by_status"] == {"ok": 1, "error": 1}
+        assert status["errored_items"] == 1
+        assert status["outcome"] == "with_errors"
+
+    def test_a_job_the_council_answered_is_clean(self, store: Any) -> None:
+        worker = worker_for(store, {"fake1": fake(agreeing_script("A:1"))})
+        job_id = worker.submit(make_query(), [make_task()], make_roster(3))
+        run(worker.work(job_id=job_id, until_idle=True))
+
+        status = store.job_status(job_id)
+        assert status["status"] == "done"
+        assert status["errored_items"] == 0
+        assert status["outcome"] == "clean"
 
 
 class TestBackoff:
@@ -1557,7 +1662,7 @@ class TestTheBuiltinGoCouncil:
 
         registry = QueryRegistry(store)
         registry.seed_builtins()
-        go = registry.get("go_mf")
+        go = registry.get("go_mf", "1")
         assert go.name == "go_mf"
         assert go.renderer == "go_mf_v3@1"
         assert go.id_field == "go_id"
@@ -1639,7 +1744,7 @@ class TestTheBuiltinGoCouncil:
 
         registry = QueryRegistry(store)
         registry.seed_builtins()
-        go = registry.get("go_mf")
+        go = registry.get("go_mf", "1")
 
         script = {
             ("proposer", "proposer_1"): go_proposer_answer(

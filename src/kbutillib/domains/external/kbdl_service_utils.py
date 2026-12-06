@@ -58,6 +58,33 @@ at KBDLJobRunningPrototype commit ``a024b55``)::
                                      object is not an archive type)
     DELETE /objects/{object_id}     delete (owner-only) -> 204
 
+The DATASET MIRROR routes (PRD ``kbdl-dataset-mirror-v1``), which serve
+versioned full-snapshot parquet copies of BERDL lakehouse tables to external
+partners. All need a valid token; the four POSTs additionally need the caller
+on the service's ``KBDL_DATASET_PUBLISHERS`` list and answer 403 otherwise::
+
+    GET    /datasets                      every dataset + its latest version
+    GET    /datasets/{name}/latest        {"version", "manifest"}; 410 with
+                                           the SAME body when retired
+    GET    /datasets/{name}/versions      every version, newest first,
+                                           retired included, no manifests
+    GET    /datasets/{name}/versions/{v}  as /latest, for one version
+    POST   /datasets/{name}/versions      REGISTER a version (201 new, 200
+                                           idempotent repeat, 409+tombstone
+                                           when the manifest is retired's)
+    POST   /datasets/{name}/versions/{v}/retire   withdraw (metadata only)
+    POST   /datasets/{name}/versions/{v}/hold     {"reason": text} holds,
+                                           {"reason": null} releases
+    POST   /datasets/{name}/reclaim       delete retired versions' objects
+
+Registration is the ONLY step that makes a dataset version's files and
+manifest public, which is why the publisher uploads everything ``private``
+first; see
+:mod:`kbutillib.domains.kbase.berdl.dataset_publish`. The files themselves
+download through the ordinary ``GET /objects/{id}/content`` path, i.e.
+:meth:`KBDLServiceUtils.download_object`, whose content-addressing check
+applies to them unchanged.
+
 Deliberately NOT implemented:
 
 - Any ACL/grant call. The service exposes no grant endpoint (see
@@ -108,7 +135,14 @@ Errors -- distinguishable, typed, and raised from :meth:`_raise_for_status`:
   outage are different failure modes and must not be conflated.
 - 404 (no such job/object visible to the caller) -> :class:`KBDLNotFoundError`.
 - 409 (state conflict, e.g. result requested before completion, or a
-  non-archive object queried for its file listing) -> :class:`KBDLConflictError`.
+  non-archive object queried for its file listing) -> :class:`KBDLConflictError`,
+  which carries the parsed ``body`` and any ``tombstone`` in it. A 409 WITH A
+  TOMBSTONE on a dataset-version POST means the posted manifest belongs to a
+  RETIRED version -- an error, never a successful idempotent repeat.
+- 410 (a dataset version that exists but has been RETIRED) ->
+  :class:`KBDLGoneError`, carrying the whole 410 body (which is the same
+  shape as the 200's). Deliberately distinct from 404: "withdrawn" and
+  "never existed" are different answers, and only the first has a tombstone.
 - 413 (upload exceeded the service's max object size) ->
   :class:`KBDLPayloadTooLargeError`.
 
@@ -138,18 +172,38 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import logging
+import math
 import os
+import re
 import socket
+import tempfile
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Union,
+)
+from urllib.parse import quote
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from ...core.shared_env_utils import SharedEnvUtils
+
+if TYPE_CHECKING:
+    from ..ai.embeddings.embedding_set import EmbeddingSet
 
 __all__ = [
     "KBDLServiceUtils",
@@ -207,7 +261,14 @@ JOB_TYPE_BUILD_SKANI_DB = "KBDLBuildSKANIDB"
 JOB_TYPE_STORE_LOAD = "KBDLStoreLoad"
 JOB_TYPE_UPLOAD_OBJECT = "KBDLUploadObject"
 JOB_TYPE_HORIZYN = "KBDLHorizyn"
+JOB_TYPE_COMPUTE_EMBEDDINGS = "KBDLComputeEmbeddings"
 JOB_TYPE_HASH_GENOMES = "KBDLHashGenomes"
+
+_EMBEDDINGS_INLINE_COUNT = 2_000
+_EMBEDDINGS_INLINE_BYTES = 4_000_000
+_JOB_REQUEST_BYTES = 8 * 1024**2
+_OBJECT_UPLOAD_BYTES = 5 * 1024**3
+_EMBEDDING_MEMBER_NAME = re.compile(r"manifest\.json|ids\.txt|[a-z0-9_]+\.npy")
 
 #: The ``object_type`` KBDL gives an uploaded genome archive. The ONE spelling
 #: shared by :meth:`KBDLServiceUtils.upload_object` (which accepts
@@ -304,8 +365,70 @@ class KBDLNotFoundError(KBDLServiceError):
     """HTTP 404: no job/object with that id is visible to the caller."""
 
 
+def _tombstone_in(value: Any) -> Optional[Any]:
+    """The ``tombstone`` an error body carries, at any nesting depth, or None.
+
+    A tombstone means A RETIRED DATASET VERSION, and on
+    ``POST /datasets/{name}/versions`` it means the posted manifest object id
+    is PERMANENTLY SPENT: it belonged to a version that has since been
+    retired, so the retry that is normally correct against a 409 ("somebody
+    else already published this; carry on") can never succeed here. It must
+    therefore reach the caller as an error with the tombstone attached --
+    read as "already published", a withdrawn snapshot would be reported live.
+
+    Written here rather than imported from
+    :mod:`kbutillib.domains.kbase.berdl.dataset_publish` (which has its own
+    ``_tombstone_of``): this module is wire-contract-only and does not import
+    the pod-side publisher, and the publisher deliberately does not import
+    this client (see its :class:`KBDLPort`).
+    """
+    if isinstance(value, Mapping):
+        if value.get("tombstone"):
+            return value["tombstone"]
+        for nested in ("detail", "error", "body", "version"):
+            found = _tombstone_in(value.get(nested))
+            if found is not None:
+                return found
+    return None
+
+
 class KBDLConflictError(KBDLServiceError):
-    """HTTP 409: a state conflict (e.g. result requested before completion)."""
+    """HTTP 409: a state conflict (e.g. result requested before completion).
+
+    ``body`` is the parsed error body when there was one and ``tombstone``
+    the tombstone it carried, if any (see :func:`_tombstone_in`): a 409 on
+    ``POST /datasets/{name}/versions`` whose body carries a tombstone is a
+    retired version and never a successful idempotent repeat.
+    """
+
+    def __init__(self, message: str, body: Any = None) -> None:
+        self.status_code = 409
+        self.body = body
+        self.tombstone = _tombstone_in(body)
+        super().__init__(message)
+
+
+class KBDLGoneError(KBDLServiceError):
+    """HTTP 410: the dataset version exists but has been RETIRED.
+
+    Deliberately NOT a :class:`KBDLNotFoundError`: a 404 means "there is no
+    such version" and a 410 means "there was, and it has been withdrawn" --
+    the second is a fact about a version that WAS public, and a puller that
+    conflated the two would report a withdrawn snapshot as never-existing and
+    lose the tombstone that says who withdrew it and why.
+
+    The 410 body is the SAME shape as the 200 (``{"version": ...,
+    "manifest": ...}``), so it is kept whole in ``body`` rather than
+    stringified; ``tombstone`` is the tombstone within it, if any.
+    """
+
+    def __init__(self, body: Any = None) -> None:
+        self.status_code = 410
+        self.body = body
+        self.tombstone = _tombstone_in(body)
+        super().__init__(
+            f"the dataset version has been retired (HTTP 410): {body!r}"
+        )
 
 
 class KBDLPayloadTooLargeError(KBDLServiceError):
@@ -433,6 +556,9 @@ class KBDLServiceUtils(SharedEnvUtils):
             )
         self.base_url = resolved.rstrip("/")
         self.timeout = timeout
+        self._embedding_deadline: ContextVar[float | None] = ContextVar(
+            "embedding_deadline", default=None
+        )
         self.session = (
             session if session is not None else self._build_retrying_session()
         )
@@ -480,15 +606,97 @@ class KBDLServiceUtils(SharedEnvUtils):
             return {"Authorization": f"Bearer {token}"}
         return {}
 
+    @contextmanager
+    def _embedding_timeout(self, timeout: float | None):
+        if timeout is not None and (not math.isfinite(timeout) or timeout < 0):
+            raise ValueError("timeout must be finite and non-negative")
+        deadline = None if timeout is None else time.monotonic() + timeout
+        token = self._embedding_deadline.set(deadline)
+        try:
+            self._embedding_remaining()
+            yield
+        finally:
+            self._embedding_deadline.reset(token)
+
+    def _embedding_remaining(self) -> float | None:
+        deadline = self._embedding_deadline.get()
+        if deadline is None:
+            return None
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("KBDL compute embeddings timed out")
+        return remaining
+
+    def _embedding_sleep(self, interval: float) -> None:
+        remaining = self._embedding_remaining()
+        time.sleep(interval if remaining is None else min(interval, remaining))
+
     def _request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
+        """Send one request, failing over to another kbase token on a 401.
+
+        A 401 means the auth layer rejected the request before anything was
+        done, so resending -- even a ``POST`` -- cannot create a second job.
+        That is why this retry is safe where :meth:`_build_retrying_session`
+        deliberately does not retry ``POST``. It exists for KBUtilLib#94: a
+        long-lived process holds a pod env token that has gone stale while
+        ``~/.kbase/token`` is valid.
+        """
         url = f"{self.base_url}{path}"
-        headers = {**self._auth_headers(), **(kwargs.pop("headers", None) or {})}
-        self.log_debug(f"{method} {url}")
-        response = self.session.request(
-            method, url, timeout=self.timeout, headers=headers, **kwargs
-        )
-        self._raise_for_status(response)
-        return response
+        extra_headers = kwargs.pop("headers", None) or {}
+        # Multipart uploads carry file objects the first attempt consumes.
+        rewind = [
+            (part[1], part[1].tell())
+            for part in (kwargs.get("files") or {}).values()
+            if isinstance(part, tuple) and len(part) > 1
+            and hasattr(part[1], "seek") and hasattr(part[1], "tell")
+        ]
+        while True:
+            headers = {**self._auth_headers(), **extra_headers}
+            self.log_debug(f"{method} {url}")
+            remaining = self._embedding_remaining()
+            request_timeout = self.timeout
+            if remaining is not None:
+                request_timeout = remaining if self.timeout is None else min(self.timeout, remaining)
+            try:
+                response = self.session.request(
+                    method, url, timeout=request_timeout, headers=headers, **kwargs
+                )
+            except requests.exceptions.RequestException:
+                self._embedding_remaining()
+                raise
+            try:
+                self._embedding_remaining()
+                self._raise_for_status(response)
+            except KBDLAuthenticationError as exc:
+                if kwargs.get("stream"):
+                    response.close()
+                rejected_source = self.get_token_source("kbase")
+                if self.fail_over_token("kbase"):
+                    for fileobj, position in rewind:
+                        fileobj.seek(position)
+                    continue
+                raise KBDLAuthenticationError(
+                    f"{exc} (kbase token source: {rejected_source or 'none'})"
+                ) from None
+            except BaseException:
+                if kwargs.get("stream"):
+                    response.close()
+                raise
+            return response
+
+    @staticmethod
+    def _gone_body(response: requests.Response) -> Any:
+        """The WHOLE parsed body of a 410, or its text if it is not JSON.
+
+        Unlike :meth:`_error_detail` this does not project ``detail`` out: a
+        retired dataset version's 410 carries the same ``{"version": ...,
+        "manifest": ...}`` object a 200 would, and that object IS the answer
+        the caller needs (who retired it, when, and why).
+        """
+        try:
+            return response.json()
+        except ValueError:
+            return response.text
 
     @staticmethod
     def _error_detail(response: requests.Response) -> Any:
@@ -524,7 +732,17 @@ class KBDLServiceUtils(SharedEnvUtils):
         if status == 404:
             raise KBDLNotFoundError(str(detail) if detail else "not found")
         if status == 409:
-            raise KBDLConflictError(str(detail) if detail else "conflict")
+            # The BODY is carried through, not just its str(): a 409 on a
+            # dataset-version POST may hold a tombstone, and the caller has
+            # to be able to read it rather than regex a message.
+            raise KBDLConflictError(
+                str(detail) if detail else "conflict", body=detail
+            )
+        if status == 410:
+            # The 410 body is the SAME shape as the 200, so the WHOLE parsed
+            # body is kept (not ``_error_detail``'s ``detail`` projection) --
+            # a puller needs the retired version's record and tombstone.
+            raise KBDLGoneError(self._gone_body(response))
         if status == 413:
             raise KBDLPayloadTooLargeError(
                 str(detail) if detail else "payload too large"
@@ -539,15 +757,16 @@ class KBDLServiceUtils(SharedEnvUtils):
         response.raise_for_status()
 
     def _submit(self, job_type: str, params: Dict[str, Any]) -> str:
-        package = {
-            "schema_version": SCHEMA_VERSION,
-            "job_type": job_type,
-            "params": params,
-        }
-        response = self._request("POST", "/jobs", json=package)
+        response = self._request(
+            "POST", "/jobs", json=self._job_envelope(job_type, params)
+        )
         job_id = response.json()["job_id"]
         self._stamp_submission(job_id, job_type)
         return job_id
+
+    @staticmethod
+    def _job_envelope(job_type: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        return {"schema_version": SCHEMA_VERSION, "job_type": job_type, "params": params}
 
     def _stamp_submission(self, job_id: str, job_type: str) -> None:
         """Record the submitting arc for *job_id*; never raises.
@@ -778,6 +997,223 @@ class KBDLServiceUtils(SharedEnvUtils):
         accepted ``params`` shape.
         """
         return self._submit(JOB_TYPE_HORIZYN, params)
+
+    def compute_embeddings(
+        self, sequences=None, *, models, modality=None, genome_ref=None,
+        sequence_set_ref=None, layers=None, translation_table=11, max_residues=None,
+        download_dir=None, timeout=None, poll_interval=None,
+    ) -> EmbeddingSet:
+        """DNA given to ESM2, ESM-C, ProtT5 or Horizyn-1 returns the embedding
+        of its translated protein. Pass whole sets because every job pays a
+        cold model load. The ``models`` argument is required and has no default.
+
+        Supply exactly one of sequences, genome_ref and sequence_set_ref.
+        Oversized inline sequences are uploaded privately before submission.
+        One timeout covers upload, inference and the verified download.
+        The result owns its temporary directory when download_dir is omitted.
+        An explicit download_dir is the destination for the set's files and
+        must be absent or empty.
+        """
+        with self._embedding_timeout(timeout):
+            params = self._embedding_params(
+                sequences, models, modality, genome_ref, sequence_set_ref, layers,
+                translation_table, max_residues, poll_interval,
+            )
+            result = self.submit_and_wait(
+                JOB_TYPE_COMPUTE_EMBEDDINGS, params,
+                interval=2.0 if poll_interval is None else poll_interval,
+                sleep_fn=self._embedding_sleep,
+            )
+            return self._download_embedding_set(result["embedding_set_id"], download_dir)
+
+    def submit_compute_embeddings(
+        self, sequences=None, *, models, modality=None, genome_ref=None,
+        sequence_set_ref=None, layers=None, translation_table=11, max_residues=None,
+        download_dir=None, timeout=None, poll_interval=None,
+    ) -> str:
+        """DNA given to ESM2, ESM-C, ProtT5 or Horizyn-1 returns the embedding
+        of its translated protein. Pass whole sets because every job pays a
+        cold model load. The ``models`` argument is required and has no default.
+
+        Return the inference job id once submitted. An automatic upload must
+        finish first. download_dir is only used by compute_embeddings.
+        """
+        with self._embedding_timeout(timeout):
+            params = self._embedding_params(
+                sequences, models, modality, genome_ref, sequence_set_ref, layers,
+                translation_table, max_residues, poll_interval,
+            )
+            job_id = self._submit(JOB_TYPE_COMPUTE_EMBEDDINGS, params)
+            self._embedding_remaining()
+            return job_id
+
+    def _embedding_params(
+        self, sequences, models, modality, genome_ref, sequence_set_ref, layers,
+        translation_table, max_residues, poll_interval,
+    ) -> Dict[str, Any]:
+        from ..ai.embeddings.sequences import validate_sequence_map
+
+        sources = {
+            key: value
+            for key, value in (
+                ("sequences", sequences), ("genome_ref", genome_ref),
+                ("sequence_set_ref", sequence_set_ref),
+            )
+            if value is not None
+        }
+        if len(sources) != 1:
+            raise ValueError("supply exactly one of sequences, genome_ref and sequence_set_ref")
+        for key in ("genome_ref", "sequence_set_ref"):
+            if key in sources and (not isinstance(sources[key], str) or not sources[key].strip()):
+                raise ValueError(f"{key} must be a non-blank object id")
+        if (modality is not None or sequence_set_ref is None) and modality not in ("protein", "dna"):
+            raise ValueError("modality must be protein or dna")
+        if isinstance(models, (str, bytes)):
+            raise ValueError("models must be a non-empty list of model keys")
+        models = list(models)
+        if not models or any(
+            not isinstance(key, str) or not re.fullmatch(r"[a-z0-9_]+", key)
+            for key in models
+        ):
+            raise ValueError("models must be a non-empty list of model keys")
+        if type(translation_table) is not int or translation_table not in (1, 11):
+            raise ValueError("translation_table must be the integer 1 or 11")
+        if max_residues is not None and (type(max_residues) is not int or max_residues < 1):
+            raise ValueError("max_residues must be a positive integer")
+        if poll_interval is not None and (not math.isfinite(poll_interval) or poll_interval < 0):
+            raise ValueError("poll_interval must be finite and non-negative")
+
+        params = {**sources, "models": list(dict.fromkeys(models)),
+                  "translation_table": translation_table}
+        if modality is not None:
+            params["modality"] = modality
+        if layers is not None:
+            if any(
+                key not in models or (type(value) is not int and value not in ("final", "penultimate"))
+                for key, value in layers.items()
+            ):
+                raise ValueError("layers must select an int, final or penultimate for a requested model")
+            params["layers"] = dict(layers)
+        if max_residues is not None:
+            params["max_residues"] = max_residues
+        if sequences is None:
+            return params
+
+        validate_sequence_map(sequences)
+        params["sequences"] = dict(sequences)
+        # The service counts the compact UTF-8 map including keys and syntax.
+        sequence_json = json.dumps(params["sequences"], ensure_ascii=False, separators=(",", ":"))
+        sequence_bytes = sequence_json.encode("utf-8")
+        if (
+            len(sequences) > _EMBEDDINGS_INLINE_COUNT
+            or len(sequence_bytes) > _EMBEDDINGS_INLINE_BYTES
+            or len(requests.models.complexjson.dumps(
+                self._job_envelope(JOB_TYPE_COMPUTE_EMBEDDINGS, params), allow_nan=False
+            ).encode("utf-8")) > _JOB_REQUEST_BYTES
+        ):
+            del params["sequences"]
+            params["sequence_set_ref"] = self._upload_embedding_sequences(
+                sequence_bytes, modality, poll_interval
+            )
+        return params
+
+    def _upload_embedding_sequences(self, sequences: bytes, modality: str, poll_interval) -> str:
+        prefix = f'{{"schema_version":1,"modality":"{modality}","sequences":'.encode("utf-8")
+        if len(prefix) + len(sequences) + 1 > _OBJECT_UPLOAD_BYTES:
+            raise KBDLPayloadTooLargeError("SequenceSet exceeds the 5 GiB object limit")
+        upload = self.upload_object(
+            prefix + sequences + b"}", "SequenceSet", "Embedding sequences", "private",
+            filename="sequences.json", transform="none",
+        )
+        job_id = upload.get("job_id")
+        if job_id:
+            status = self.poll_until_terminal(
+                job_id, interval=2.0 if poll_interval is None else poll_interval,
+                sleep_fn=self._embedding_sleep,
+            )
+            if status.get("state") == "failed":
+                raise KBDLJobFailedError(job_id, status.get("failure"))
+            object_id = upload.get("expected_object_id")
+        else:
+            object_id = upload.get("object_id")
+
+        try:
+            if not isinstance(object_id, str) or not object_id:
+                raise ValueError("upload response did not contain an object id")
+            metadata = self.get_object_metadata(quote(object_id, safe=""))
+            if not isinstance(metadata, dict) or metadata.get("object_type") != "SequenceSet":
+                raise ValueError("uploaded object is not a SequenceSet")
+        except (KBDLServiceError, requests.exceptions.HTTPError, ValueError) as exc:
+            raise KBDLJobFailedError(
+                job_id or object_id or "SequenceSet upload",
+                {"code": "unreadable_sequence_set", "message": str(exc)},
+            ) from exc
+        return object_id
+
+    def _download_embedding_set(self, object_id: str, download_dir) -> EmbeddingSet:
+        from ..ai.embeddings.embedding_set import EmbeddingSet
+
+        owner = tempfile.TemporaryDirectory(prefix="kbdl-embeddings-") if download_dir is None else None
+        try:
+            dest = Path(owner.name) / "set" if owner is not None else Path(download_dir)
+            if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+                raise FileExistsError(dest)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            route = f"/objects/{quote(object_id, safe='')}/members"
+            members = self._request("GET", route).json()
+            if not isinstance(members, list):
+                raise KBDLServiceError("Invalid EmbeddingSet member listing")
+
+            with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".embedding-set-") as staging:
+                staged = Path(staging) / "set"
+                staged.mkdir(mode=0o700)
+                for member in members:
+                    self._download_embedding_member(route, member, staged)
+                result = EmbeddingSet.open(staged)
+                self._embedding_remaining()
+                staged.rename(dest)
+                result.path = dest
+                result._temporary_directory = owner
+            return result
+        except BaseException:
+            if owner is not None:
+                owner.cleanup()
+            raise
+
+    def _download_embedding_member(self, route: str, member: Any, staged: Path) -> None:
+        if not isinstance(member, dict):
+            raise KBDLServiceError("Invalid EmbeddingSet member listing")
+        name, size, sha256 = (member.get(key) for key in ("name", "size", "sha256"))
+        if (
+            not isinstance(name, str) or not _EMBEDDING_MEMBER_NAME.fullmatch(name)
+            or type(size) is not int or size < 0
+            or not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", sha256)
+        ):
+            raise KBDLServiceError("Invalid EmbeddingSet member metadata")
+
+        digest = hashlib.sha256()
+        received = 0
+        with (staged / name).open("xb") as handle:
+            response = self._request("GET", f"{route}/{name}", stream=True)
+            try:
+                for chunk in response.iter_content(chunk_size=DOWNLOAD_CHUNK_BYTES):
+                    self._embedding_remaining()
+                    received += len(chunk)
+                    if received > size:
+                        raise KBDLServiceError(f"EmbeddingSet member {name}: size mismatch")
+                    digest.update(chunk)
+                    handle.write(chunk)
+                    self._embedding_remaining()
+            except requests.exceptions.RequestException:
+                self._embedding_remaining()
+                raise
+            finally:
+                response.close()
+        self._embedding_remaining()
+        if received != size:
+            raise KBDLServiceError(f"EmbeddingSet member {name}: size mismatch")
+        if digest.hexdigest() != sha256:
+            raise KBDLServiceError(f"EmbeddingSet member {name}: sha256 mismatch")
 
     def submit_checkm2(self, **params: Any) -> str:
         """Submit a ``KBDLCheckM2`` job. Returns the job id.
@@ -1160,7 +1596,7 @@ class KBDLServiceUtils(SharedEnvUtils):
         creates the first kind:
 
         - **Caller-uploadable via this method**: ``"SKANIDB"``,
-          ``"ModelMapping"``, ``"Media"``, ``"GenomeArchive"``.
+          ``"ModelMapping"``, ``"Media"``, ``"GenomeArchive"``, ``"SequenceSet"``.
         - **Operator-registered on the host, with no HTTP upload route by
           design**: ``"BaktaDB"``, ``"KofamProfiles"``, ``"CheckM2DB"``.
           These appear in :meth:`list_objects`/:meth:`get_object_metadata`
@@ -1193,9 +1629,8 @@ class KBDLServiceUtils(SharedEnvUtils):
                   ``{"job_id": ...}`` (202) and never ``{"object_id": ...}``
                   (201), even if identical content was uploaded before.
 
-                Passing the default ``transform="none"`` leaves the
-                request byte-identical to this method's pre-``transform``
-                behavior, so existing callers are unaffected.
+                The default ``transform="none"`` is sent explicitly for
+                ``SequenceSet`` and omitted for other object types.
 
         Returns:
             With ``transform="none"``: ``{"job_id": ..., "expected_object_id":
@@ -1220,7 +1655,7 @@ class KBDLServiceUtils(SharedEnvUtils):
         try:
             files = {"file": (filename or name, fileobj)}
             data = {"object_type": object_type, "name": name, "visibility": visibility}
-            if transform != "none":
+            if transform != "none" or object_type == "SequenceSet":
                 data["transform"] = transform
             response = self._request("POST", "/objects", files=files, data=data)
             return response.json()
@@ -1319,6 +1754,209 @@ class KBDLServiceUtils(SharedEnvUtils):
     def delete_object(self, object_id: str) -> None:
         """Delete an object (owner-only; idempotent if already absent)."""
         self._request("DELETE", f"/objects/{object_id}")
+
+    # ── The dataset mirror (PRD kbdl-dataset-mirror-v1) ─────────────────
+    #
+    # Seven methods over the ``/datasets`` routes KBDL serves versioned,
+    # full-snapshot parquet copies of BERDL lakehouse tables from. Every one
+    # of them needs a valid KBase token; the four POSTs additionally need the
+    # caller on the service's ``KBDL_DATASET_PUBLISHERS`` list and answer 403
+    # (:class:`KBDLNotAuthorizedError`) otherwise -- which is a MISSING
+    # PERMISSION and not a stale token, hence the separate type.
+    #
+    # REGISTRATION (:meth:`publish_dataset_version`) IS THE ONLY STEP THAT
+    # MAKES ANYTHING PUBLIC. The files and the manifest are uploaded as
+    # private objects first (see
+    # :class:`kbutillib.domains.kbase.berdl.dataset_publish.DatasetPublisher`),
+    # so an aborted publish discloses nothing.
+    #
+    # Together these four -- ``upload_object``, ``poll_jobs_until_terminal``,
+    # ``get_dataset_version``, ``publish_dataset_version`` -- are exactly the
+    # ``KBDLPort`` protocol that publisher is written against, so a real
+    # client satisfies it structurally with no import either way.
+
+    def list_datasets(self) -> List[Dict[str, Any]]:
+        """``GET /datasets`` -- every dataset with its latest version.
+
+        Returns:
+            One record per dataset: ``{name, source, latest_version,
+            latest_published_at, version_count}``. A dataset with no
+            registered version still appears, with nulls.
+        """
+        return self._request("GET", "/datasets").json()
+
+    def get_dataset_version(
+        self, name: str, version: str = "latest"
+    ) -> Dict[str, Any]:
+        """One registered version AND its manifest.
+
+        ``GET /datasets/{name}/latest`` for ``version="latest"`` (the
+        default), otherwise ``GET /datasets/{name}/versions/{version}``.
+
+        Args:
+            name: The dataset name, ``"<namespace>.<table>"``.
+            version: A version number, or ``"latest"``.
+
+        Returns:
+            ``{"version": <record>, "manifest": <manifest>}``.
+
+        Raises:
+            KBDLGoneError: The version EXISTS BUT IS RETIRED (410). The body
+                is the same shape as a 200's and is carried on the exception,
+                so a caller can report the tombstone rather than guess.
+            KBDLNotFoundError: No such dataset, or no such version (404) --
+                including a dataset that has never had one.
+        """
+        target = "latest" if version is None else str(version)
+        path = (
+            f"/datasets/{name}/latest"
+            if target == "latest"
+            else f"/datasets/{name}/versions/{target}"
+        )
+        return self._request("GET", path).json()
+
+    def list_dataset_versions(self, name: str) -> List[Dict[str, Any]]:
+        """``GET /datasets/{name}/versions`` -- every version, NEWEST FIRST.
+
+        RETIRED VERSIONS ARE INCLUDED (that is the point: retirement is a
+        metadata state and the history must stay visible), and no manifests
+        are returned -- fetch one with :meth:`get_dataset_version`.
+        """
+        return self._request("GET", f"/datasets/{name}/versions").json()
+
+    def publish_dataset_version(
+        self, name: str, manifest_object_id: str
+    ) -> Dict[str, Any]:
+        """``POST /datasets/{name}/versions`` -- REGISTER a new version.
+
+        This is the step that makes the already-uploaded private files and
+        manifest public; nothing before it discloses anything.
+
+        A 201 registers a new version and a 200 is the IDEMPOTENT REPEAT of
+        an already-PUBLISHED one -- both return the record and both are
+        success, which is what makes a re-run of an interrupted publish safe.
+
+        Args:
+            name: The dataset name.
+            manifest_object_id: The sha256 of the manifest object's bytes,
+                which is also its KBDL object id.
+
+        Returns:
+            The version record.
+
+        Raises:
+            KBDLConflictError: A 409. **When its ``tombstone`` is set the
+                manifest belongs to a RETIRED version**, i.e. this manifest
+                object id is permanently spent and no retry can ever
+                succeed. That case is DELIBERATELY an error and never a
+                success: read as an idempotent repeat, a withdrawn snapshot
+                would be reported to the operator as live.
+            KBDLNotAuthorizedError: The caller is not a dataset publisher.
+        """
+        return self._request(
+            "POST",
+            f"/datasets/{name}/versions",
+            json={"manifest_object_id": manifest_object_id},
+        ).json()
+
+    def retire_dataset_version(
+        self, name: str, version: str, reason: str
+    ) -> Dict[str, Any]:
+        """``POST /datasets/{name}/versions/{version}/retire`` -- withdraw it.
+
+        METADATA ONLY: this deletes NOTHING. The version stops being served
+        (its reads answer 410) and its objects become reclaimable, but the
+        bytes go only when :meth:`reclaim_dataset` is run without
+        ``dry_run``. Separating the two is what makes a mistaken retirement
+        recoverable.
+
+        Args:
+            name: The dataset name.
+            version: The version to retire.
+            reason: Why -- recorded on the record as ``retire_reason``.
+
+        Returns:
+            The updated version record. Retiring an ALREADY-RETIRED version
+            is a 200 no-op, not an error.
+
+        Raises:
+            KBDLConflictError: A 409 -- the version is the LATEST (retiring
+                it would leave partners with nothing current) or it is HELD
+                (a hold exists precisely to block this).
+        """
+        return self._request(
+            "POST",
+            f"/datasets/{name}/versions/{version}/retire",
+            json={"reason": reason},
+        ).json()
+
+    def hold_dataset_version(
+        self, name: str, version: str, reason: Optional[str]
+    ) -> Dict[str, Any]:
+        """``POST /datasets/{name}/versions/{version}/hold`` -- hold/release.
+
+        ONE ROUTE, TWO DIRECTIONS, DISTINGUISHED BY THE BODY:
+
+        * ``reason="<text>"`` sends ``{"reason": "<text>"}`` and HOLDS the
+          version -- retirement and reclamation then refuse it.
+        * ``reason=None`` sends ``{"reason": null}`` and RELEASES the hold.
+
+        ``reason=None`` is therefore NOT "no reason supplied, leave the body
+        out": the explicit JSON null IS the release instruction, so the key
+        is always sent.
+
+        Returns:
+            The updated version record (``hold_reason`` set, or null).
+        """
+        return self._request(
+            "POST",
+            f"/datasets/{name}/versions/{version}/hold",
+            json={"reason": reason},
+        ).json()
+
+    def reclaim_dataset(
+        self,
+        name: str,
+        dry_run: bool = True,
+        assume_retired: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        """``POST /datasets/{name}/reclaim`` -- delete retired versions' objects.
+
+        ``dry_run`` DEFAULTS TO TRUE because the alternative is an
+        irreversible delete of partner-facing bytes on a bare call.
+
+        Args:
+            name: The dataset name.
+            dry_run: When true nothing is deleted and the report is an
+                ESTIMATE of what would be -- the service does not take the
+                locks a real run takes, so a version that becomes busy in
+                between still ends up in ``kept_busy`` on the real run.
+            assume_retired: Versions to COUNT AS RETIRED for the estimate,
+                for previewing a retire-then-reclaim before retiring
+                anything. **Only valid with ``dry_run``** -- the service
+                answers 400 otherwise, and this method refuses it locally
+                (:class:`KBDLBadRequestError`, no request made) rather than
+                spend a round trip to be told so.
+
+        Returns:
+            ``{deleted: [object_id], kept_foreign: [object_id], kept_busy:
+            [{object_id, reason}], bytes_freed: int}``. ``kept_foreign`` is
+            objects a version references but does not own -- never deleted.
+        """
+        payload: Dict[str, Any] = {"dry_run": bool(dry_run)}
+        if assume_retired is not None:
+            if not dry_run:
+                raise KBDLBadRequestError(
+                    "assume_retired is only valid with dry_run=True: it asks "
+                    "for an ESTIMATE that treats those versions as retired, "
+                    "which is meaningless for a run that actually deletes. "
+                    "No request was made. Retire them first, then call "
+                    "reclaim_dataset(dry_run=False) with no assume_retired."
+                )
+            payload["assume_retired"] = [str(v) for v in assume_retired]
+        return self._request(
+            "POST", f"/datasets/{name}/reclaim", json=payload
+        ).json()
 
 
 # ── Composition-based implementation ─────────────────────────────────────

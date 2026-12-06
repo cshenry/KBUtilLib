@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "source": {
+    "trigger_id": "c15a83c6-cdb9-40ca-8db8-8cdb18e23e1a",
+    "from": "miles@h100",
+    "answered_at": "2026-12-03T05:48:00Z",
+    "status": "done",
+    "reply_file": "~/Dropbox/AIPlatform/channels/trigger-inbox/replies/c15a83c6-cdb9-40ca-8db8-8cdb18e23e1a.json"
+  },
+  "written_by": "jane, 2026-12-03, transcribed from the reply; identifiers, sizes and hashes only",
+  "roots": {
+    "private": {
+      "path": "/scratch/chenry/kbdl-models",
+      "owner": "chenry:root",
+      "mode": "0700 dirs / 0600 files, whole tree walked",
+      "fstype": "xfs",
+      "device": "/dev/mapper/vgscratch-scratch",
+      "free_after": "274G free of 8.8T (97% used)"
+    },
+    "public": {
+      "path": "/scratch1/chenry/kbdl-models",
+      "owner": "chenry:cels",
+      "mode": "0700 dirs / 0600 files, whole tree walked",
+      "fstype": "nfs4",
+      "device": "netapp4b.mcs.anl.gov:/kbase_sequoia (sec=sys)",
+      "free_after": "10T free of 70T (86% used)"
+    },
+    "acls": "none (ls + suffix convention; getfacl not installed)"
+  },
+  "rows": {
+    "genslm_esmc_300m": {
+      "repo": "genslm-test/genslm-esmc-300M-contrastive-2026-10-step-200000",
+      "revision": "1c0b373934bf0a406e32400303dc675adca5dc0c",
+      "root": "private",
+      "bytes": 1348584618,
+      "file_count": 8,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "genslm_esmc_600m": {
+      "repo": "genslm-test/genslm-esmc-600M-contrastive-2026-10-step-200000",
+      "revision": "afd467a3b4561d03dfb57cf53391a5b1feb17ceb",
+      "root": "private",
+      "bytes": 2323806443,
+      "file_count": 8,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "genslm_esmc_6b": {
+      "repo": "genslm-test/genslm-esmc-6B-contrastive-2026-10-step-200000",
+      "revision": "21cc210c4f0ea57ae35a1a954fd8f50ee74bc636",
+      "root": "private",
+      "bytes": 25521844710,
+      "file_count": 14,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors",
+        ".safetensors.index.json",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "esmc_300m": {
+      "repo": "biohub/ESMC-300M",
+      "revision": "96a2d8d61654ac0c08881be44da6c867686449b9",
+      "root": "public",
+      "bytes": 1332042172,
+      "file_count": 6,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "modeling_esmc_remote.py fetched by this wake; was missing from the pre-existing stage"
+    },
+    "esmc_600m": {
+      "repo": "biohub/ESMC-600M",
+      "revision": "5e366569e675ad5ae3512f66bf0b53ffe80ee83e",
+      "root": "public",
+      "bytes": 2300210989,
+      "file_count": 6,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "modeling_esmc_remote.py fetched by this wake; was missing from the pre-existing stage"
+    },
+    "esmc_6b": {
+      "repo": "biohub/ESMC-6B",
+      "revision": "94605596759c3216963f6b7e5ff7adc1994c95f0",
+      "root": "public",
+      "bytes": 25408234507,
+      "file_count": 12,
+      "file_types": [
+        ".json",
+        ".py",
+        ".safetensors"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "modeling_esmc_remote.py fetched by this wake; was missing from the pre-existing stage"
+    },
+    "esm2_8m": {
+      "repo": "facebook/esm2_t6_8M_UR50D",
+      "revision": "c731040fcd8d73dceaa04b0a8e6329b345b0f5df",
+      "root": "public",
+      "bytes": 31385380,
+      "file_count": 5,
+      "file_types": [
+        ".json",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "esm2_35m": {
+      "repo": "facebook/esm2_t12_35M_UR50D",
+      "revision": "6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+      "root": "public",
+      "bytes": 136009889,
+      "file_count": 5,
+      "file_types": [
+        ".json",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "esm2_150m": {
+      "repo": "facebook/esm2_t30_150M_UR50D",
+      "revision": "a695f6045e2e32885fa60af20c13cb35398ce30c",
+      "root": "public",
+      "bytes": 595258798,
+      "file_count": 5,
+      "file_types": [
+        ".json",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "esm2_650m": {
+      "repo": "facebook/esm2_t33_650M_UR50D",
+      "revision": "08e4846e537177426273712802403f7ba8261b6c",
+      "root": "public",
+      "bytes": 2609507429,
+      "file_count": 5,
+      "file_types": [
+        ".json",
+        ".safetensors",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": null
+    },
+    "esm2_3b": {
+      "repo": "facebook/esm2_t36_3B_UR50D",
+      "revision": "476b639933c8baad5ad09a60ac1a87f987b656fc",
+      "root": "public",
+      "bytes": 11367207387,
+      "file_count": 8,
+      "file_types": [
+        ".json",
+        ".bin",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "no safetensors on this repo -> pytorch_model-*.bin fallback per the envelope's rule. tf_model.h5.index.json (68KB) was also pulled in incidentally by a broad *.json pattern; the actual tf_model*.h5 weight blobs (>11GB) were correctly NOT fetched. Harmless but flagging it as a minor filter imprecision."
+    },
+    "esm2_15b": {
+      "repo": "facebook/esm2_t48_15B_UR50D",
+      "revision": "5fbca39631164edc1d402a5aa369f982f72ee282",
+      "root": "public",
+      "bytes": 60538451997,
+      "file_count": 12,
+      "file_types": [
+        ".json",
+        ".bin",
+        ".txt"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "no safetensors on this repo -> pytorch_model-*.bin fallback (7 shards) per the envelope's rule"
+    },
+    "prott5": {
+      "repo": "Rostlab/prot_t5_xl_half_uniref50-enc",
+      "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+      "root": "public",
+      "bytes": 2416613509,
+      "file_count": 5,
+      "file_types": [
+        ".json",
+        ".model",
+        ".bin"
+      ],
+      "complete_vs_hf_api": true,
+      "note": "revision matches the pre-existing snapshot at /scratch/chenry/hf_cache (same SHA, also current main) -- bit-identical to what Horizyn's gate already uses. No safetensors on this repo -> pytorch_model.bin fallback."
+    }
+  },
+  "horizyn1": {
+    "artifact": "artifacts/horizyn-1/horizyn_v1_0_inf.ckpt",
+    "root": "public",
+    "sha256": "730e1ac381cb1a75d21131510eeb75352ce4c1ac86bb3f1094e6cd715ff83c31",
+    "md5": "cf6775b775287462099ae0681485a6bc",
+    "bytes": 201402066,
+    "matches_source": true
+  },
+  "prott5_identity_attestation": {
+    "attested": true,
+    "revision": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+    "statement": "revision matches the pre-existing snapshot at /scratch/chenry/hf_cache that KBDLHorizyn uses (same SHA)"
+  },
+  "genslm_esmc_code_sha256": {
+    "modeling.py": "e4c2c9f8388351ecc30da1af1f1199f51b560b71413ca8adb17ac0b606c9af95",
+    "configuration.py": "aa7add8bf9eb2cbbedd6eb61129f89cb0e0771651cce405a89d69276d5c31b66",
+    "identical_across_sizes": true
+  },
+  "file_inventory_note": "The reply gives per-repo file counts, types and total bytes, verified complete against the HF API file list, but not per-file names and sizes. kbu-smoke-v2 records the per-file inventory (names and sizes only) from the snapshot directories into its JSON, and the registry takes it from there.",
+  "observations": [
+    "esm2_t36_3B_UR50D, esm2_t48_15B_UR50D and prot_t5_xl_half_uniref50-enc ship pytorch_model*.bin, not safetensors",
+    "biohub/ESMC-* snapshots include modeling_esmc_remote.py (the Biohub shim named by auto_map); the PRD loads ESM-C with trust_remote_code=False so it is never executed",
+    "esm2_3b snapshot includes an incidental tf_model.h5.index.json (68 KB, no TF weights)"
+  ]
+}

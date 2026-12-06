@@ -816,8 +816,37 @@ class SqliteStore:
 
         if check_version:
             self._assert_schema_version()
+            self._backfill_additive_columns()
 
     # -- plumbing ---------------------------------------------------------
+
+    def _backfill_additive_columns(self) -> None:
+        """Add any missing :data:`.schema.ADDITIVE_COLUMNS` at OPEN time.
+
+        An additive column reaches a live store on open, not on an operator's
+        next ``kbu council db migrate``.  The reason is that the column's
+        reader is running code: ``endpoint_state.halt_cause`` is SELECTed by
+        every ``get_endpoint_state`` call, so a store that has not been
+        migrated does not degrade gracefully -- it raises ``no such column``
+        on the halt path, which is exactly the path that is already in
+        trouble.  The ALTER is cheap, idempotent and additive, and the
+        inspection that precedes it opens no write transaction when there is
+        nothing to add, so an up-to-date store pays only a schema read.
+
+        Failure is SWALLOWED, deliberately.  A read-only snapshot and a store
+        another process is mid-write on must both still open: refusing to
+        open is strictly worse than opening without a column whose absence
+        only the halt path notices.  ``migrate()`` remains the explicit,
+        reporting route for the same work (see :meth:`add_missing_columns`).
+        """
+        try:
+            self.add_missing_columns()
+        except sa.exc.SQLAlchemyError as exc:
+            logger.debug(
+                "council store %s: could not backfill additive columns on open: %s",
+                self.url,
+                exc,
+            )
 
     @property
     def engine(self) -> sa.Engine:
@@ -1451,14 +1480,28 @@ class SqliteStore:
         kind: str,
         message: str = "",
         *,
+        cause: Optional[str] = None,
         user: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Halt an endpoint: no further calls are claimed for it."""
+        """Halt an endpoint: no further calls are claimed for it.
+
+        *cause* is the closed cause code (a member of
+        ``council.halt_causes.HALT_CAUSES``) saying WHY, for a caller deciding
+        whether the halt may be resumed automatically.  ``None`` -- the
+        default, and what every budget halt and every supervisor-written halt
+        passes -- means no recognised signal, which such a caller must read as
+        not resumable.  Written unconditionally, so re-halting an endpoint
+        with no cause clears a stale cause rather than leaving the previous
+        halt's code attached to this one's kind.
+        """
         with self.transaction() as conn:
             self._endpoint_row(conn, endpoint)
             conn.execute(
                 self._endpoint_update(endpoint).values(
-                    halt_kind=kind, halt_message=message, updated_at=_utcnow()
+                    halt_kind=kind,
+                    halt_message=message,
+                    halt_cause=cause,
+                    updated_at=_utcnow(),
                 )
             )
         return self.get_endpoint_state(endpoint)
@@ -1476,7 +1519,10 @@ class SqliteStore:
             self._endpoint_row(conn, endpoint)
             conn.execute(
                 self._endpoint_update(endpoint).values(
-                    halt_kind=None, halt_message=None, updated_at=_utcnow()
+                    halt_kind=None,
+                    halt_message=None,
+                    halt_cause=None,
+                    updated_at=_utcnow(),
                 )
             )
         return self.get_endpoint_state(endpoint)
@@ -1500,6 +1546,7 @@ class SqliteStore:
             if row["halt_kind"] in ("budget_exhausted", "budget_usage_unknown"):
                 values["halt_kind"] = None
                 values["halt_message"] = None
+                values["halt_cause"] = None
             conn.execute(self._endpoint_update(endpoint).values(**values))
         return self.get_endpoint_state(endpoint)
 
@@ -1943,6 +1990,7 @@ class SqliteStore:
         usage: Optional[Mapping[str, Any]] = None,
         worker_id: Optional[str] = None,
         queued_at: Optional[datetime] = None,
+        reply_text: Optional[str] = None,
     ) -> None:
         """Record one try at a call.
 
@@ -1951,6 +1999,19 @@ class SqliteStore:
         ``None`` (its default, and the column's own default) by any caller
         that never measured a queue wait, which is "nothing to say" and not
         the same claim as zero.
+
+        ``reply_text`` writes the additive ``attempts.reply_text`` column:
+        WHAT THE MODEL SENT on an attempt that produced no usable answer,
+        truncated to the first :data:`.schema.ATTEMPT_REPLY_TEXT_MAX_CHARS`
+        characters.  Truncation happens HERE rather than at each call site so
+        one rule covers every writer, including a caller that never heard of
+        the cap.  An empty string is stored as NULL: a reply with no body is
+        "nothing to say", the same as not passing the argument at all.
+
+        It is the model's untouched output.  A caller must never hand this a
+        repaired or re-serialised answer -- the column exists to show what
+        arrived, and the repaired shape is in ``calls.reply_parsed`` /
+        ``calls.normalised`` already.
 
         Raises:
             ValueError: any argument carries prompt text -- a dict, at any
@@ -1968,6 +2029,10 @@ class SqliteStore:
         # dict instead makes a future parameter covered automatically, with
         # no second place to remember.
         q.refuse_prompt_text(**{k: v for k, v in locals().items() if k != "self"})
+        # AFTER the refusal, never before: the guard is meant to see the
+        # argument the caller actually passed, and capping first would hand
+        # it a value no caller chose.
+        capped = (reply_text or "")[: sch.ATTEMPT_REPLY_TEXT_MAX_CHARS] or None
         with self.transaction() as conn:
             conn.execute(
                 sch.attempts.insert(),
@@ -1982,6 +2047,7 @@ class SqliteStore:
                         "usage": usage,
                         "worker_id": worker_id,
                         "queued_at": queued_at,
+                        "reply_text": capped,
                     },
                 ),
             )
@@ -2499,6 +2565,19 @@ class SqliteStore:
                 caller does not need a second ``get_job``.
             ``n_items``: the job's stored item count.
             ``by_status``: item counts keyed by item status.
+            ``errored_items``: how many items settled as ``error``, lifted out
+                of ``by_status`` because a caller that only glanced at
+                ``status`` would otherwise never see them.
+            ``outcome``: HOW a finished job finished -- ``None`` while it is
+                unfinished, else ``clean``, ``with_errors`` or
+                ``all_errored``.  ``status`` says only WHETHER the work is
+                over: a job whose every item errored still reads ``done``
+                with empty ``blockers`` (nothing is outstanding, so nothing
+                is blocked), and two live runs were read as successes that
+                way (issue #78).  The status vocabulary is deliberately
+                unchanged -- daemon, worker scoping, the store and the BERDL
+                archive all branch on ``done``/``cancelled`` -- so the
+                distinction lands here instead.
             ``percent_complete``: settled items / ``n_items`` * 100, to one
                 decimal.  A job with no items reads 100.0 -- there is nothing
                 outstanding, and 0.0 would make it look stuck forever.
@@ -2534,6 +2613,21 @@ class SqliteStore:
 
         n_items = int(job["n_items"] or 0)
         settled = sum(n for s, n in by_status.items() if s in q.SETTLED_ITEM_STATUSES)
+        errored_items = int(by_status.get("error", 0))
+        # A cancelled item never had a chance to error, so it is discounted
+        # from "all of them errored": a job cancelled halfway with its worked
+        # items all failed is still all_errored about the work it did.  A job
+        # with nothing errored is clean whatever else happened to it,
+        # including a job with no items at all.
+        cancelled_items = int(by_status.get("cancelled", 0))
+        outcome: Optional[str] = None
+        if job["status"] == "done":
+            if errored_items == 0:
+                outcome = "clean"
+            elif errored_items == n_items - cancelled_items:
+                outcome = "all_errored"
+            else:
+                outcome = "with_errors"
         by_role_endpoint: Dict[str, Dict[str, int]] = {}
         for call in pending:
             per_endpoint = by_role_endpoint.setdefault(str(call["role"]), {})
@@ -2545,6 +2639,8 @@ class SqliteStore:
             "status": job["status"],
             "n_items": n_items,
             "by_status": by_status,
+            "errored_items": errored_items,
+            "outcome": outcome,
             "percent_complete": round(settled / n_items * 100, 1) if n_items else 100.0,
             "pending_calls_by_role_endpoint": by_role_endpoint,
             "blockers": self._blockers(job, pending, now),

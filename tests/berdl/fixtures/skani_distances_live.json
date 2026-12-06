@@ -1,0 +1,174 @@
+{
+  "recorded_on": "2026-11-28",
+  "source": "kbaseincubator.genome_clearhouse.skani_distances",
+  "access": "BerdlCapability.query off-pod, read-only SELECT/DESCRIBE",
+  "query": "SELECT * FROM kbaseincubator.genome_clearhouse.skani_distances WHERE (genome_id = 'GCF_000470655.1' AND source_catalog = 'GTDB' AND db_name = 'gtdb_r220_consolidated') OR (genome_id = 'GCF_000023945.1' AND source_catalog = 'GTDB' AND db_name = 'gtdb_r220_consolidated') OR (genome_id = 'spire_mag_00105611' AND source_catalog = 'SPIRE' AND db_name = 'gtdb_r220_consolidated') OR (genome_id = 'spire_mag_00106547' AND source_catalog = 'SPIRE' AND db_name = 'gtdb_r220_consolidated') OR (genome_id = '287.15733' AND source_catalog = 'BVBRC' AND db_name = 'atb_novel_hq_v1') OR (genome_id = 'NASQAN2010_233_B_bin_3' AND source_catalog = 'GROW' AND db_name = 'gtdb_r220_consolidated') OR (genome_id = 'Ignavibacterium.5' AND source_catalog = 'GeorgeWells' AND db_name = 'novel_all_representatives') OR (genome_id = 'ANME_1_cluster_archaeon_ex4572_4' AND source_catalog = 'ANME_genesis' AND db_name = 'novel_all_consolidated') OR (genome_id = 'ANME_2a_sp__CONS7142G09b1' AND source_catalog = 'ANME_genesis' AND db_name = 'novel_all_consolidated') ORDER BY genome_id, db_name",
+  "table_row_count_at_recording": 12038333,
+  "describe": [
+    {
+      "Column": "genome_id",
+      "Type": "varchar"
+    },
+    {
+      "Column": "source_catalog",
+      "Type": "varchar"
+    },
+    {
+      "Column": "kbdl_object_id",
+      "Type": "varchar"
+    },
+    {
+      "Column": "db_name",
+      "Type": "varchar"
+    },
+    {
+      "Column": "db_object_id",
+      "Type": "varchar"
+    },
+    {
+      "Column": "n_hits",
+      "Type": "integer"
+    },
+    {
+      "Column": "top_hit",
+      "Type": "varchar"
+    },
+    {
+      "Column": "top_ani",
+      "Type": "double"
+    },
+    {
+      "Column": "distances",
+      "Type": "varchar"
+    },
+    {
+      "Column": "run_at",
+      "Type": "timestamp(6) with time zone"
+    }
+  ],
+  "columns": [
+    "genome_id",
+    "source_catalog",
+    "kbdl_object_id",
+    "db_name",
+    "db_object_id",
+    "n_hits",
+    "top_hit",
+    "top_ani",
+    "distances",
+    "run_at"
+  ],
+  "total_count": 9,
+  "rows_pulled": 9,
+  "has_more": false,
+  "data": [
+    {
+      "genome_id": "287.15733",
+      "source_catalog": "BVBRC",
+      "kbdl_object_id": "1e86d4931860ab1d75c44953c88181a793b940b5c21a16d5aee5c7809015f802",
+      "db_name": "atb_novel_hq_v1",
+      "db_object_id": "ref:ddbe99fa14194a8734f24d5a0f04a2c17e1c187d3c1d6554c1b0dddf3c15999d",
+      "n_hits": 2,
+      "top_hit": "SAMD00194696",
+      "top_ani": 83.39,
+      "distances": "{\"SAMD00194696\": 0.16610000000000003, \"SAMN11619415\": 0.16620000000000001}",
+      "run_at": "2026-09-11T08:19:02Z"
+    },
+    {
+      "genome_id": "ANME_1_cluster_archaeon_ex4572_4",
+      "source_catalog": "ANME_genesis",
+      "kbdl_object_id": "72cd20e3bfc4012cca49b5f953253a284ef71bda9b992bcf53ec52316f14c9c9",
+      "db_name": "novel_all_consolidated",
+      "db_object_id": "ref:20fe7283a0c46fc7bb25d984ed8cb1617b0a45c1262b72f7a2eb8e14cdc7bc4f",
+      "n_hits": 0,
+      "top_hit": null,
+      "top_ani": 0.0,
+      "distances": "{\"ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae\": {\"genome_id\": \"GCA_003194425.1_genomic.fna\", \"distance\": 0.011900000000000022, \"database\": \"ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae\"}}",
+      "run_at": "2026-10-14T17:53:27.045403Z"
+    },
+    {
+      "genome_id": "ANME_2a_sp__CONS7142G09b1",
+      "source_catalog": "ANME_genesis",
+      "kbdl_object_id": "ebdcafdc64a8ecd9ffb4150b31f1c83db75b582da3a1336d82256394728a5a45",
+      "db_name": "novel_all_consolidated",
+      "db_object_id": "ref:20fe7283a0c46fc7bb25d984ed8cb1617b0a45c1262b72f7a2eb8e14cdc7bc4f",
+      "n_hits": 0,
+      "top_hit": null,
+      "top_ani": 0.0,
+      "distances": "{\"ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae\": {\"genome_id\": \"GCA_009649835.1_genomic.fna\", \"distance\": 0.023199999999999887, \"database\": \"ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae\"}}",
+      "run_at": "2026-10-14T17:53:27.045403Z"
+    },
+    {
+      "genome_id": "GCF_000023945.1",
+      "source_catalog": "GTDB",
+      "kbdl_object_id": "e16a0582707b409bee639eca64056d15d658ab592070417b8a2f3544ea3255de",
+      "db_name": "gtdb_r220_consolidated",
+      "db_object_id": "ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae",
+      "n_hits": 3,
+      "top_hit": "GCF_000023945.1_genomic.fna",
+      "top_ani": 100.0,
+      "distances": "{\"GCF_000023945.1_genomic.fna\": 0.0, \"GCF_029229925.1_genomic.fna\": 0.08290000000000008, \"GCF_000470655.1_genomic.fna\": 0.14049999999999996}",
+      "run_at": "2026-10-17T16:02:17Z"
+    },
+    {
+      "genome_id": "GCF_000470655.1",
+      "source_catalog": "GTDB",
+      "kbdl_object_id": "e16a0582707b409bee639eca64056d15d658ab592070417b8a2f3544ea3255de",
+      "db_name": "gtdb_r220_consolidated",
+      "db_object_id": "ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae",
+      "n_hits": 3,
+      "top_hit": "GCF_000470655.1_genomic.fna",
+      "top_ani": 100.0,
+      "distances": "{\"GCF_000470655.1_genomic.fna\": 0.0, \"GCF_029229925.1_genomic.fna\": 0.13319999999999999, \"GCF_000023945.1_genomic.fna\": 0.14049999999999996}",
+      "run_at": "2026-10-17T16:02:17Z"
+    },
+    {
+      "genome_id": "Ignavibacterium.5",
+      "source_catalog": "GeorgeWells",
+      "kbdl_object_id": "397bc597043024e73baf9b599506f323b9d40c8ad50693b72c53e4ddf934048a",
+      "db_name": "novel_all_representatives",
+      "db_object_id": "ref:1be8415b2a773d2632949cc46f1b68d3956c4ce67eab4088a9446fadf5157404",
+      "n_hits": 0,
+      "top_hit": null,
+      "top_ani": 0.0,
+      "distances": "{}",
+      "run_at": "2026-10-21T02:55:32Z"
+    },
+    {
+      "genome_id": "NASQAN2010_233_B_bin_3",
+      "source_catalog": "GROW",
+      "kbdl_object_id": "8c8d6f753a01d4dd953799ba7dff668b46d1240627b6c6d4a6b0a5067fba4c41",
+      "db_name": "gtdb_r220_consolidated",
+      "db_object_id": "ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae",
+      "n_hits": 1,
+      "top_hit": "GCA_903908165.1_genomic.fna",
+      "top_ani": 99.4,
+      "distances": "{\"GCA_903908165.1_genomic.fna\": 0.005999999999999894}",
+      "run_at": "2026-11-21T04:44:01Z"
+    },
+    {
+      "genome_id": "spire_mag_00105611",
+      "source_catalog": "SPIRE",
+      "kbdl_object_id": "c1fab24a42d03d9745f6679a6097b59bfc5f6075632c159e20da759bf038dbae",
+      "db_name": "gtdb_r220_consolidated",
+      "db_object_id": "ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae",
+      "n_hits": 8,
+      "top_hit": "GCF_000020225.1_genomic.fna",
+      "top_ani": 98.7,
+      "distances": "{\"GCF_000020225.1_genomic.fna\": 0.013000000000000012, \"GCA_905200945.1_genomic.fna\": 0.05700000000000005, \"GCF_030848305.1_genomic.fna\": 0.06469999999999998, \"GCF_023516715.1_genomic.fna\": 0.11709999999999998, \"GCA_947624785.1_genomic.fna\": 0.12170000000000003, \"GCF_002884975.1_genomic.fna\": 0.13260000000000005, \"GCF_018709685.1_genomic.fna\": 0.1359999999999999, \"GCF_020860705.1_genomic.fna\": 0.13639999999999997}",
+      "run_at": "2026-09-20T04:47:39Z"
+    },
+    {
+      "genome_id": "spire_mag_00106547",
+      "source_catalog": "SPIRE",
+      "kbdl_object_id": "c1fab24a42d03d9745f6679a6097b59bfc5f6075632c159e20da759bf038dbae",
+      "db_name": "gtdb_r220_consolidated",
+      "db_object_id": "ref:cee67d7f33f57c07d569f9fb0a0537a0263094f380fa0b10faa56aafdfcc56ae",
+      "n_hits": 5,
+      "top_hit": "GCF_000020225.1_genomic.fna",
+      "top_ani": 97.61,
+      "distances": "{\"GCF_000020225.1_genomic.fna\": 0.023900000000000032, \"GCF_030848305.1_genomic.fna\": 0.05459999999999998, \"GCA_905200945.1_genomic.fna\": 0.056299999999999906, \"GCF_023516715.1_genomic.fna\": 0.09650000000000003, \"GCA_947624785.1_genomic.fna\": 0.09699999999999998}",
+      "run_at": "2026-09-20T04:47:39Z"
+    }
+  ]
+}

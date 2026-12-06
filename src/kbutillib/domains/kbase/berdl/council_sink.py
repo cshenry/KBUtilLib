@@ -455,6 +455,19 @@ class BerdlCouncilSink:
     unexercised end to end. Treat anything needing the pod as awaiting
     operator acceptance.
 
+    lw-16 changed the append path and it is STILL UNVERIFIED LIVE (pyspark is
+    not installed here; the tests use a fake Spark session). ``append_rows``
+    used to hand ``load()`` a pandas DataFrame, which the installed
+    ``data_lakehouse_ingest`` rejects by RETURNING ``success=False`` with
+    ``tables=[]``; the old code returned that unchecked, so it would have
+    reported rows appended and written nothing. It now converts the encoded
+    rows to a Spark DataFrame from the written table's declared schema
+    (``spark.table(<namespace>.<table>).schema``, via the capability's
+    ``spark_session()``) with ``clearinghouse_capability.rows_to_spark_dataframe``,
+    and raises :class:`CouncilSinkError` when the ingest result reports failure
+    (``ClearinghouseCapability._check_ingest_result``). pandas is no longer
+    needed on this path.
+
     Args:
         capability: A ``BerdlCapability`` (or anything exposing its
             ``load`` / ``query``).
@@ -510,14 +523,27 @@ class BerdlCouncilSink:
         name = table_name(table)
         if not encoded:
             return {"table": name, "rows": 0}
+        from .clearinghouse_capability import (
+            ClearinghouseCapability,
+            ClearinghouseIngestFailedError,
+            rows_to_spark_dataframe,
+        )
+
+        # lw-16: data_lakehouse_ingest accepts only dict[str, pyspark DataFrame]
+        # and answers anything else with success=False (it does not raise), so
+        # the rows are converted from the WRITTEN table's declared schema by
+        # the same helper the clearinghouse uses, and the ingest result is
+        # checked by the same function. Both are imported, not copied.
+        fqn = self.physical_name(table)
+        getter = getattr(self._capability, "spark_session", None)
+        spark = getter() if callable(getter) else None
         try:
-            import pandas as pd
-        except ImportError as exc:  # pragma: no cover - pandas is a pod dep
+            frame = rows_to_spark_dataframe(spark, fqn, encoded)
+        except (ValueError, RuntimeError) as exc:
             raise CouncilSinkError(
-                "appending to the council namespace needs pandas to build "
-                "the DataFrame data_lakehouse_ingest consumes"
+                f"could not convert the {name!r} rows for {fqn!r} to a Spark "
+                f"DataFrame; nothing was written: {exc}"
             ) from exc
-        frame = pd.DataFrame(encoded, columns=list(column_names(table)))
         result = self._capability.load(
             dataset=self.dataset,
             tables=[{"name": name, "mode": "append"}],
@@ -526,6 +552,17 @@ class BerdlCouncilSink:
             dataframes={name: frame},
             namespace=self.namespace,
         )
+        # A failed ingest is RETURNED by load(), never raised. Surface it as the
+        # sink's own error type (CouncilSinkError), the one contract every
+        # council caller already has, chaining the clearinghouse error; never
+        # report a row count for rows that did not land.
+        try:
+            ClearinghouseCapability._check_ingest_result(result, [name])
+        except ClearinghouseIngestFailedError as exc:
+            raise CouncilSinkError(
+                f"appending {len(encoded)} row(s) to {fqn!r} failed; nothing "
+                f"was written: {exc}"
+            ) from exc
         return {"table": name, "rows": len(encoded), "load_result": result}
 
     def _predicate(

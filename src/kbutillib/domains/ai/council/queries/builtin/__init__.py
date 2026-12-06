@@ -1,7 +1,9 @@
 """The query types, renderers and adapters this installation ships.
 
-Two query types are built in -- ``go_mf`` and ``reaction_pickup`` -- and each
-names a renderer and an adapter as ``"<name>@<version>"``.  The version is
+Three query types are built in -- ``go_mf``, at three versions (``@1``, ``@3``
+and ``@4``), ``go_mf_adjudicate``, and ``reaction_pickup`` at two (``@1`` and
+``@2``) -- and each names a renderer and an adapter as
+``"<name>@<version>"``.  The version is
 load-bearing: a spec read out of a shared PostgreSQL store was written by some
 other installation, and an installation that does not have the version it
 names REFUSES the query (:class:`..errors.UnknownRenderer` /
@@ -12,11 +14,16 @@ scores a different question with nothing downstream able to tell.
 
 A bare ``"go_mf_v3"`` with no ``@`` is accepted and means "whatever version is
 installed", which is what a spec written by hand in a local YAML wants.
+
+The QUERY TYPES are addressed the other way round, by an explicit
+``(name, version)``: a renderer name has one installed version, but ``go_mf``
+has three, and they ask different questions.  See
+:data:`BUILTIN_SPEC_FILES` and :func:`load_builtin_spec`.
 """
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, NamedTuple, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from ..errors import UnknownAdapter, UnknownRenderer
 from . import adapters as _adapters
@@ -24,12 +31,14 @@ from . import renderers as _renderers
 
 __all__ = [
     "BUILTIN_QUERY_TYPES",
+    "BUILTIN_SPEC_FILES",
     "BUILTIN_RENDERERS",
     "BUILTIN_ADAPTERS",
     "Builtin",
     "resolve_renderer",
     "resolve_adapter",
     "builtin_spec_paths",
+    "builtin_versions",
     "load_builtin_spec",
 ]
 
@@ -44,13 +53,61 @@ class Builtin(NamedTuple):
 
 #: ``(name, version)`` of every builtin query type YAML shipped beside this
 #: module.  ``QueryRegistry.seed_builtins`` registers exactly these.
+#:
+#: A name may appear more than once: ``go_mf`` ships ``@1``, ``@3`` and ``@4``,
+#: which are three DIFFERENT questions, not three spellings of one.  ``@4`` is
+#: the version the 2026-10 GO corpus was decided under, so a bench that is not
+#: run under it is not comparable to that baseline; ``@3`` is committed beside
+#: it because the only difference between them is one schema field and keeping
+#: both makes that provable (see ``tests/.../test_go_mf_v4_builtin.py``).
+#: ``@2`` is deliberately absent -- it was an intermediate that nothing was
+#: decided under.
+#:
+#: ``go_mf_adjudicate@1`` is a SEPARATE NAME rather than a fourth ``go_mf``
+#: version: it does not map an annotation, it judges two finished ``go_mf``
+#: mappings of one against a written policy, so a caller asking for
+#: "the newest go_mf" must never be handed it.
+#:
+#: ``reaction_pickup`` ships ``@1`` and ``@2`` for the same reason ``go_mf``
+#: ships ``@1`` beside ``@3``: ``@1`` is the byte-exact port of Jose Faria's
+#: CONCORDIA council and the reference fixtures pin it as one, while ``@2``
+#: is the only version a CLI (codex) seat can serve -- ``@1``'s schemas omit
+#: a ``required`` key, which OpenAI strict structured outputs refuse before
+#: a model is reached.  Prefer ``@2`` for new work; keep ``@1`` because
+#: deleting it would delete the evidence that the port was faithful.
 BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf", "1"),
+    ("go_mf", "3"),
+    ("go_mf", "4"),
+    ("go_mf_adjudicate", "1"),
     ("reaction_pickup", "1"),
+    ("reaction_pickup", "2"),
 )
+
+#: ``(name, version)`` -> the YAML file beside this module that holds it.
+#:
+#: A MAP rather than a naming rule, because the rule would need a special case
+#: already: ``go_mf@1`` and ``reaction_pickup@1`` predate versioned builtins
+#: and are named for the query type alone.  Addressing a spec file by name
+#: ALONE is the specific bug this replaces -- it loaded ``go_mf.yaml`` for
+#: every ``go_mf`` entry, so a second version registered the FIRST version's
+#: prompts under the second version's number, which nothing downstream could
+#: have detected.  Every key here must appear in :data:`BUILTIN_QUERY_TYPES`
+#: and vice versa.
+BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
+    ("go_mf", "1"): "go_mf.yaml",
+    ("go_mf", "3"): "go_mf_v3.yaml",
+    ("go_mf", "4"): "go_mf_v4.yaml",
+    ("go_mf_adjudicate", "1"): "go_mf_adjudicate_v1.yaml",
+    ("reaction_pickup", "1"): "reaction_pickup.yaml",
+    ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
+}
 
 BUILTIN_RENDERERS: Dict[str, Builtin] = {
     "go_mf_v3": Builtin("go_mf_v3", "1", _renderers.go_mf_v3),
+    "go_mf_adjudicate": Builtin(
+        "go_mf_adjudicate", "1", _renderers.go_mf_adjudicate
+    ),
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _renderers.reaction_pickup_v4
     ),
@@ -58,6 +115,9 @@ BUILTIN_RENDERERS: Dict[str, Builtin] = {
 
 BUILTIN_ADAPTERS: Dict[str, Builtin] = {
     "go_mf_v3": Builtin("go_mf_v3", "1", _adapters.go_mf_v3),
+    "go_mf_adjudicate": Builtin(
+        "go_mf_adjudicate", "1", _adapters.go_mf_adjudicate
+    ),
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _adapters.reaction_pickup_v4
     ),
@@ -98,11 +158,28 @@ def builtin_spec_paths() -> List[Any]:
     from importlib.resources import files
 
     root = files(__package__)
-    return [root.joinpath(f"{name}.yaml") for name, _ in BUILTIN_QUERY_TYPES]
+    return [root.joinpath(BUILTIN_SPEC_FILES[entry]) for entry in BUILTIN_QUERY_TYPES]
 
 
-def load_builtin_spec(name: str) -> Dict[str, Any]:
-    """Read one shipped builtin query-type YAML into a spec mapping."""
+def builtin_versions(name: str) -> List[str]:
+    """Every shipped version of builtin query type *name*, in shipped order."""
+    return [version for entry, version in BUILTIN_QUERY_TYPES if entry == name]
+
+
+def load_builtin_spec(name: str, version: Optional[str] = None) -> Dict[str, Any]:
+    """Read one shipped builtin query-type YAML into a spec mapping.
+
+    *version* may be omitted only when the name ships exactly ONE version.
+    Where it ships several -- ``go_mf`` ships ``@1``, ``@3`` and ``@4`` -- the
+    omission is REFUSED rather than resolved to the newest, for the same
+    reason a spec naming an absent renderer version is refused: the versions
+    are different prompts and different answer schemas, so guessing hands the
+    caller a different question under a name it thought it had pinned.
+
+    Raises:
+        UnknownRenderer: no such builtin name, no such version of it, or the
+            name is ambiguous and *version* was not given.
+    """
     from importlib.resources import files
 
     import yaml
@@ -112,5 +189,32 @@ def load_builtin_spec(name: str) -> Dict[str, Any]:
         raise UnknownRenderer(
             f"no builtin query type named {name!r}; available: {', '.join(sorted(known))}"
         )
-    text = files(__package__).joinpath(f"{name}.yaml").read_text()
-    return dict(yaml.safe_load(text) or {})
+    versions = builtin_versions(name)
+    if version is None:
+        if len(versions) != 1:
+            raise UnknownRenderer(
+                f"builtin query type {name!r} ships {len(versions)} versions "
+                f"({', '.join(versions)}); name the one you want -- they are "
+                "different questions, not spellings of one"
+            )
+        version = versions[0]
+    version = str(version)
+    filename = BUILTIN_SPEC_FILES.get((name, version))
+    if filename is None:
+        raise UnknownRenderer(
+            f"builtin query type {name!r} has no version {version!r} in this "
+            f"installation (it ships {', '.join(versions)})"
+        )
+    text = files(__package__).joinpath(filename).read_text()
+    spec = dict(yaml.safe_load(text) or {})
+    # The file is addressed by (name, version); it must also SAY so.  A map
+    # entry pointing at the wrong file is otherwise invisible: the spec would
+    # be stored under the key asked for while carrying another version's
+    # prompts, and every prompt hash taken from it would be wrong.
+    if (spec.get("name"), str(spec.get("version", "1"))) != (name, version):
+        raise UnknownRenderer(
+            f"builtin spec file {filename!r} declares "
+            f"{spec.get('name')!r}@{spec.get('version')!r} but is registered "
+            f"as {name!r}@{version!r}"
+        )
+    return spec

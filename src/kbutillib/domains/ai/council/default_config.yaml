@@ -64,6 +64,284 @@ endpoints:
   #     headers:
   #       X-AmSC-MAG-Provider: <provider>   # from the MyAmSC portal docs
 
+  # ANTHROPIC'S OWN API (kind: anthropic) -- a fixed API credit spent through
+  # POST /v1/messages. Needs `pip install 'kbutillib[anthropic]'` (Python >=
+  # 3.10) and an API key in the variable api_key_env names; nothing else
+  # carries the key. base_url is omitted: it defaults to
+  # https://api.anthropic.com.
+  #
+  # ONE ALIAS PER RATE-LIMIT BUCKET -- not one per wallet, not one per model.
+  # The `account` key names the RATE-LIMIT BUCKET, not the wallet. Anthropic
+  # enforces requests/min and input/output tokens/min PER MODEL-CLASS BUCKET:
+  # Opus 5, Sonnet 5 and Haiku 4.5 each hold a separate allowance, Opus
+  # 4.8/4.7/4.6/4.5 share one, Sonnet 4.6/4.5 share another. The same
+  # `account` key groups the engine's semaphore and rate pacer AND buckets the
+  # dollar quote, so naming it after the wallet would throttle the run to the
+  # slowest model's rate, and naming it per model would split one shared
+  # allowance into independent pools -- which is how the 2026-10-21 MAG pilot
+  # errored 427 of 500 items. Config load REFUSES an account that is not the
+  # bucket name; billing_wallet names the payer (one value for every alias
+  # paid from the same credit).
+  #
+  # NEITHER max_requests_per_minute NOR max_concurrency can express what binds
+  # this provider. Anthropic limits requests/min AND input tokens/min AND
+  # output tokens/min per bucket, and for a council's large prompts the TOKEN
+  # limits bind first. max_requests_per_minute paces requests (set it from your
+  # console's limits page, or measure it -- see the operator runbook) and
+  # max_concurrency defaults low (4), but a correct value for both still does
+  # not keep you inside the token limits. What catches that is the halt after
+  # a sustained run of 429s: detection, not prevention. Setting
+  # max_requests_per_minute does not mean "now I am within my limits".
+  # Limits are per organisation/workspace, not per API key: several keys can
+  # share one quota.
+  #
+  # max_total_tokens is PER ENDPOINT. Several aliases mean several budgets and
+  # NOTHING SUMS THEM: a single fixed wallet is not expressible as one enforced
+  # ceiling today. Setting a budget on each alias does not protect the wallet
+  # as a whole -- fence it with a console spend limit as well.
+  #
+  # A seat's max_output_tokens must cover THINKING PLUS THE ANSWER. Thinking is
+  # on by default and adaptive on the current Claude models, its tokens are
+  # billed and counted as OUTPUT, and the seat default of 4000 is often not
+  # enough; a truncated answer is a wasted call. `effort` may be passed in a
+  # model's params to trade depth against spend; no value is chosen here.
+  #
+  # NO SAMPLING PARAMETER IS SENT BY DEFAULT: the current Claude models reject
+  # temperature, top_p and top_k with HTTP 400. On a model that accepts them, a
+  # seat may set one explicitly in its params -- the provider's default is
+  # 1.0, not 0.
+  #
+  # This credit is a SECOND WALLET AT THE SAME PRICE, NOT A DISCOUNT: ARGO was
+  # measured billing Claude at vendor list within 1.5% on the 2026-10-20 bill.
+  # What it buys is independence from the ARGO cap and models ARGO does not
+  # serve. ARGO already serves Sonnet 5 and Opus 5 under the SAME canonical
+  # identity, so a roster cannot seat both routes for one model --
+  # Roster._check_independence refuses it, deliberately, because that is what
+  # stops one model being counted as two votes. The models this wallet newly
+  # makes seatable are Haiku 4.5 and Sonnet 4.6.
+  #
+  # Dollar quotes: `rates` may be keyed per model as
+  # "<account>/<canonical-model>", falling back to "<account>", and every rate
+  # must carry a provenance. Claude Haiku 5.5's input pricing is TIERED BY
+  # PROMPT SIZE, which a single input_per_mtok cannot express -- do not declare
+  # a rate for it and expect an exact quote.
+  #
+  # anthropic-haiku:
+  #   kind: anthropic
+  #   api_key_env: ANTHROPIC_API_KEY
+  #   billing: api
+  #   account: anthropic-haiku-4.5          # = the bucket name, enforced
+  #   billing_wallet: anthropic-credit
+  #   max_concurrency: 4
+  #   max_requests_per_minute: <rpm>        # your console's limit for this bucket
+  # anthropic-sonnet4:
+  #   kind: anthropic
+  #   api_key_env: ANTHROPIC_API_KEY
+  #   billing: api
+  #   account: anthropic-sonnet-4           # Sonnet 4.6 / 4.5 share this bucket
+  #   billing_wallet: anthropic-credit
+  #   max_concurrency: 4
+  #   max_requests_per_minute: <rpm>
+  # anthropic-opus4:
+  #   kind: anthropic
+  #   api_key_env: ANTHROPIC_API_KEY
+  #   billing: api
+  #   account: anthropic-opus-4             # Opus 4.8 / 4.7 / 4.6 / 4.5 share this bucket
+  #   billing_wallet: anthropic-credit
+  #   max_concurrency: 4
+  #   max_requests_per_minute: <rpm>
+  #
+  # ...with matching entries under `models:` (canonical identity comes from the
+  # built-in DEFAULT_CANONICAL_BY_KIND["anthropic"] table):
+  #
+  #   haiku45-api:
+  #     endpoint: anthropic-haiku
+  #     served_name: claude-haiku-4-5
+  #     params: {max_output_tokens: 16000}
+  #   sonnet46-api:
+  #     endpoint: anthropic-sonnet4
+  #     served_name: claude-sonnet-4-6
+  #   opus48-api:
+  #     endpoint: anthropic-opus4
+  #     served_name: claude-opus-4-8
+  #
+  # A newly released Claude model is added HERE -- a `models:` entry with an
+  # explicit `canonical:`, plus a top-level `rate_limit_buckets:` entry if its
+  # bucket is not built in -- and needs no code change. Take its id from
+  # GET /v1/models, which is free and returns the live list; never guess one.
+
+  # >>> BEGIN ALCF BLOCK (commented; the packaged config declares no live ALCF endpoint) >>>
+  #
+  # ALCF INFERENCE ENDPOINTS (kind: alcf) -- a SECOND ROUTE, chosen per job.
+  # This is an ADDITION, not a migration: councils keep running against
+  # frontier models through ARGO, Anthropic and the CLIs. Nothing below is
+  # live. It spans four top-level keys (endpoints, models, profiles, rates):
+  # uncomment each part under the matching key in this file or in the
+  # `ai_council` section of ~/.kbutillib/config.yaml.
+  #
+  # ENDPOINTS. One per cluster in use. An alcf endpoint is addressed as
+  # {service_root}/{cluster}/{framework}/v1, so options.cluster and
+  # options.framework are required and base_url is DERIVED (under
+  # https://inference-api.alcf.anl.gov/resource_server); declare exactly one
+  # token source. The command below is the argv confirmed live on 2026-11-14
+  # (agent-io/work-records/alcf-live-smoke.md): it exits 0 and prints one
+  # 91-character opaque Globus token on a single line. It is run WITHOUT a
+  # shell, so it is a list; the worker's PATH must resolve `alcf-tokens`.
+  #
+  # NO SOPHIA ENDPOINT AND NO SOPHIA MODEL. On 2026-11-12 all nine Sophia chat
+  # models failed, mostly HTTP 503 internal_endpoint_error in under a second
+  # -- "no backend", not a cold start. That removes Meta's Llama line,
+  # Mixtral, Trinity and AuroraGPT from the pool. Worth reporting to ALCF.
+  #
+  # account: alcf-inference on ALL of them, deliberately shared. ALCF's
+  # binding limit is 20 requests/second per CALLER, account-wide, and both the
+  # rate pacer and quote._gateway_of key on `account`, so one shared name makes
+  # one shared pacer. THE HONEST LIMIT: the pacer's state lives INSIDE one
+  # worker, so a shared account bounds ONE worker's rate, not the caller's.
+  # Several queue workers, or any other client on the same Globus identity,
+  # can exceed 20/s together. The halt after a sustained run of 429s is the
+  # backstop (detection, not prevention).
+  #
+  # timeout: 300. DEFAULT_TIMEOUT_S is 180 and real calls needed more
+  # (inkling-bf16 took 28-52s, beam-1.0-fp8 15.9-30.6s). max_requests_per_minute
+  # 1200 is the 20/s ceiling expressed per minute.
+  #
+  # alcf-tara:
+  #   kind: alcf
+  #   account: alcf-inference
+  #   timeout: 300
+  #   max_requests_per_minute: 1200
+  #   options:
+  #     cluster: tara
+  #     framework: api
+  #     token_command: [alcf-tokens, get-token, inference]
+  #     # request_response_format defaults to true for this kind. Keep it:
+  #     # gemma-4-31B-it-262k is UNPARSEABLE without response_format.
+  # alcf-metis:
+  #   kind: alcf
+  #   account: alcf-inference
+  #   timeout: 300
+  #   max_requests_per_minute: 1200
+  #   options:
+  #     cluster: metis
+  #     framework: api
+  #     token_command: [alcf-tokens, get-token, inference]
+  # alcf-minerva:
+  #   kind: alcf
+  #   account: alcf-inference
+  #   timeout: 300
+  #   max_requests_per_minute: 1200
+  #   options:
+  #     cluster: minerva
+  #     framework: api
+  #     token_command: [alcf-tokens, get-token, inference]
+  #
+  # MODELS (go under `models:`). Bench A's measured seating, which ran 495 of
+  # 500 items through the real engine. Every alcf seat MUST carry an explicit
+  # max_output_tokens (or max_tokens) >= 32000 under `params:`; config load
+  # refuses it otherwise, because a reasoning model can spend its whole ceiling
+  # on hidden reasoning tokens (max_tokens caps TOTAL generated tokens, and
+  # completion_tokens is inclusive of reasoning). The five spellings below are
+  # in the built-in canonical table for kind alcf, so no `canonical:` is
+  # needed; an alcf model outside that table needs an explicit `canonical:`.
+  # Note tara's model ids are vendor-prefixed (openai/gpt-oss-120b) while
+  # metis's are not.
+  #
+  #   gpt-oss-120b@tara:               # proposer; 2.4s, ~475 completion tokens
+  #     endpoint: alcf-tara
+  #     served_name: openai/gpt-oss-120b
+  #     params: {max_output_tokens: 32000}
+  #   gpt-oss-20b@tara:                # proposer; 1.3-5.7s, 367-1737 tokens
+  #     endpoint: alcf-tara
+  #     served_name: openai/gpt-oss-20b
+  #     params: {max_output_tokens: 32000}
+  #   gemma-4-31B-it-262k@tara:        # proposer; 1.7s, ~78 tokens. UNPARSEABLE
+  #     endpoint: alcf-tara            # without response_format, which is why
+  #     served_name: google/gemma-4-31B-it-262k   # options.request_response_format
+  #     params: {max_output_tokens: 32000}        # defaults true for this kind
+  #   beam-1.0-fp8@tara:               # critic; 15.9-30.6s, 2235-4750 tokens
+  #     endpoint: alcf-tara
+  #     served_name: beam-1.0-fp8
+  #     params: {max_output_tokens: 32000}
+  #   inkling-bf16@tara:               # meta; 28.8-52.4s, 1285-2266 tokens
+  #     endpoint: alcf-tara
+  #     served_name: inkling-bf16
+  #     params: {max_output_tokens: 32000}
+  #
+  # FAILOVER ROUTES, not extra seats: the same models on metis, for use when
+  # tara is down. They share canonicals with their tara twins, so
+  # Roster._check_independence REFUSES them as ADDITIONAL proposers (one
+  # model must not be counted as two votes). Swap one in for its twin.
+  #
+  #   gpt-oss-120b@metis:
+  #     endpoint: alcf-metis
+  #     served_name: gpt-oss-120b
+  #     params: {max_output_tokens: 32000}
+  #   gemma-4-31B-it@metis:
+  #     endpoint: alcf-metis
+  #     served_name: gemma-4-31B-it
+  #     params: {max_output_tokens: 32000}
+  #
+  # PROFILE (goes under `profiles:`). SEATING RATIONALE: it mirrors the live
+  # frontier bench's STRUCTURE -- two sizes of one vendor plus one other among
+  # the proposers (the live bench pairs gpt-5.6-sol and gpt-5.6-luna) -- so the
+  # comparison isolates ONE variable, open versus frontier models. A
+  # maximum-diversity bench changes models and structure at once and answers a
+  # different question; nemotron-35-super-vl, mistral-large-4-nvfp4@minerva and
+  # muse-spark-bf16 are its unseated pool. All three proposer slots are filled.
+  #
+  #   alcf-open:
+  #     proposers: [gpt-oss-120b@tara, gpt-oss-20b@tara, gemma-4-31B-it-262k@tara]
+  #     critic: beam-1.0-fp8@tara
+  #     meta: inkling-bf16@tara
+  #
+  # DO NOT SEAT Mistral-Large-3-675B-Instruct-2512 (metis). It returns a
+  # complete JSON object, then prose, then a SECOND object selecting a
+  # DIFFERENT GO term; response_format does not fix it (metis accepts and
+  # ignores the parameter for this model).
+  #
+  # LATENCY. Do not assign a seat on one burst of latency: beam-1.0-fp8
+  # measured 15.9s, 22.1s and 30.6s on comparable work. At concurrency 8 over
+  # 48,437 items a 2.4s proposer is about 4 hours and a 26s one about 44.
+  #
+  # CONCURRENCY. The 500-item run used 16 and sustained only ~1 request/s
+  # against the 20/s limit, so CONCURRENCY binds and the rate cap does not.
+  # Raising concurrency is the throughput lever; watch for 429s on the shared
+  # capacity.
+  #
+  # FULL CORPUS. Both constraints are load-bearing. (1) Run it through
+  # `kbu ontomap council-run`, not a direct submit, staged in ~2,000-item
+  # chunks with ONE chunk in flight: claim_calls cost is LINEAR in the pending
+  # set (217ms at 19k pending vs 10.4ms at 2k) and previously inflated service
+  # times 6-9x. (2) Use a FRESH STORE: the live store is 1.57 GB over 331,613
+  # calls and its 48,437 verdicts are the comparison baseline. Expected:
+  # 4.85 s/item at concurrency 16, about 65 h and ~212M completion tokens for
+  # 48,437 items.
+  #
+  # RATES (goes at the top level, beside `endpoints:`). Free and unlimited for
+  # ANL work (Chris, 2026-11-11). This is deliberately NOT a built-in default:
+  # RateConfig is opt-in and never guessed, and shipped code asserting a
+  # provider is free would keep asserting it after the policy changed. Keyed
+  # by the gateway, i.e. the shared `account`.
+  #
+  # rates:
+  #   alcf-inference:
+  #     input_per_mtok: 0
+  #     output_per_mtok: 0
+  #     provenance: "free and unlimited for ANL work (Chris, 2026-11-11)"
+  #
+  # DEPLOYMENT. No new Python wheel is needed in any venv, but `alcf-tokens`
+  # must be on the worker's PATH (it lives in its own uv tool venv and is not
+  # importable from the council venv). The token hook is SYNCHRONOUS, so a slow
+  # token tool can freeze the worker's event loop for up to
+  # options.token_timeout_s (default 30). The Globus re-authentication lapses
+  # after 30 days, and that due date is not readable without a login. A
+  # RUNNING WORKER MUST BE RESTARTED after this lands: CouncilWorker caches
+  # each endpoint's servability for its life, so existing workers (frontier
+  # ones included) keep the old readiness reading until restarted.
+  #
+  # <<< END ALCF BLOCK <<<
+
 models:
   # ARGO aliases. served_name defaults to the alias (ARGO's own model names),
   # and canonical identity comes from the built-in DEFAULT_CANONICAL table.
@@ -120,6 +398,120 @@ profiles:
     proposers: [gemini35flash, gpt54-cli, gpt55-cli]
     critic: sonnet-cli
     meta: opus-cli
+
+  # >>> BEGIN ADJUDICATE BLOCK (commented; the packaged config declares no adjudicate profile) >>>
+  #
+  # THE ADJUDICATION SEATING for query type `go_mf_adjudicate@1`. Nothing below
+  # is live. It spans two top-level keys (models, profiles): uncomment each part
+  # under the matching key in this file or in the `ai_council` section of
+  # ~/.kbutillib/config.yaml.
+  #
+  # WHAT IT IS FOR. `go_mf_adjudicate@1` does not map annotations -- it JUDGES
+  # go_mf CONFLICTS. Each item is one protein annotation string on which two
+  # go_mf mappings disagreed, and the council decides which terms the written
+  # mapping policy (go_tuning.policy.MAPPING_POLICY, rules P1-P6) calls for and
+  # which of the two answers is closer to it. It is therefore a measuring
+  # instrument pointed at go_mf's output, not a second mapper.
+  #
+  # A CHANGED ROSTER INVALIDATES CALIBRATION. The adjudicators' agreement rate,
+  # their failure_type distribution and the critic's disapproval rate are
+  # properties of THIS five-seat roster, not of the query type. Swap a seat and
+  # the numbers are not comparable to anything measured before the swap: a run
+  # under a different roster is a new baseline, not more data for the old one.
+  # Record the roster with every batch and do not mix batches across rosters.
+  #
+  # SEATS (h100's real alias names). Three adjudicators spread across three
+  # vendors, so no two of them share a canonical model:
+  #
+  #   proposers:  opus-cli       claude_cli, served_name opus   -> anthropic/claude-opus-5
+  #               gpt-5.6-sol    codex_cli                      -> openai/gpt-5.6-sol
+  #               gemini35flash  ARGO                           -> google/gemini-3.5-flash
+  #   critic:     sonnet-cli     claude_cli, served_name sonnet -> anthropic/claude-sonnet-5
+  #   meta:       argo-opus5     ARGO, served_name claudeopus5  -> anthropic/claude-opus-5
+  #
+  # MODELS (go under `models:`). CORRECTED 2026-11-17 against h100's real
+  # ~/.kbutillib/config.yaml (live smoke, task-c2ad0f0f). Two claims that were
+  # here before are wrong and the corrections matter:
+  #
+  #   * The two claude_cli seats do NOT have to be added to
+  #     ~/.kbutillib/config.yaml. `_merge` overlays the user's `ai_council`
+  #     section PER ENTRY inside `models:`, not whole-section, so the packaged
+  #     opus-cli / sonnet-cli below survive h100's own `models:` untouched and
+  #     `load_council_config()` already seats them. They only have to be
+  #     written out when a STANDALONE config file is passed (`kbu council
+  #     --config FILE` / KBU_COUNCIL_CONFIG), which bypasses the packaged
+  #     default altogether.
+  #   * There is NO alias `gpt-5.6-sol` in h100's user config. That file calls
+  #     the codex GPT-5.6 Sol chair `codex-gpt56sol` (and the dead MAG one
+  #     `mag-gpt56sol`); its served_name and canonical are exactly as written
+  #     below, so the ENTRY is right and only the alias NAME differs. Seat
+  #     `codex-gpt56sol` on h100 -- adding the `gpt-5.6-sol` entry verbatim
+  #     works too, and is what a machine without that alias needs.
+  #
+  # The ARGO seats are in h100's file -- leave those alone and do not re-derive
+  # their served_name or canonical from this block; h100's own file is the
+  # authority on them. The entries, exactly:
+  #
+  #   opus-cli:
+  #     endpoint: claude
+  #     served_name: opus
+  #   sonnet-cli:
+  #     endpoint: claude
+  #     served_name: sonnet
+  #   gpt-5.6-sol:                       # h100 calls this one `codex-gpt56sol`
+  #     endpoint: codex
+  #     served_name: gpt-5.6-sol
+  #     canonical: openai/gpt-5.6-sol
+  #   argo-opus5:                        # already present on h100
+  #     endpoint: argo
+  #     served_name: claudeopus5
+  #   gemini35flash:                     # already present on h100, and packaged above
+  #     endpoint: argo
+  #
+  # Do NOT reuse the packaged gpt54-cli / gpt55-cli entries for the codex seat.
+  # Their served names are an open operator item (OP-2) and they are marked
+  # `verified: false`; gpt-5.6-sol is a separate chair that h100 already has.
+  #
+  # PROFILE (goes under `profiles:`).
+  #
+  #   adjudicate:
+  #     proposers: [opus-cli, gpt-5.6-sol, gemini35flash]
+  #     critic: sonnet-cli
+  #     meta: argo-opus5
+  #     allow_meta_overlap: true
+  #
+  # ON H100 the codex proposer is spelled `codex-gpt56sol`, as corrected above,
+  # so the bench reads [opus-cli, codex-gpt56sol, gemini35flash]. Ran live
+  # 2026-11-17 (task-c2ad0f0f): doctor reported all five seats `ready` and a
+  # five-item batch finished 21/21 calls with no seat failure.
+  #
+  # WHY allow_meta_overlap IS SET, AND WHEN TO MOVE THE META SEAT. With the
+  # spellings above, argo-opus5 (ARGO `claudeopus5`) and the opus-cli proposer
+  # (claude CLI `opus`) BOTH resolve to anthropic/claude-opus-5 through the
+  # built-in identity tables, so Roster._check_independence refuses the seating
+  # outright without the flag -- correctly, because one model would be both an
+  # adjudicator and the arbiter of its own vote. CONFIRMED ON H100 2026-11-17
+  # (task-c2ad0f0f): with h100's real config, argo-opus5 declares
+  # `canonical: anthropic/claude-opus-5` outright and opus-cli derives the same
+  # string from the claude_cli identity table, so they ARE one canonical model
+  # there. If argo-opus5 and opus-cli do
+  # resolve to the same canonical model on your machine, THE META SEAT MOVES TO
+  # argo-sonnet5:
+  #
+  #   argo-sonnet5:
+  #     endpoint: argo
+  #     served_name: claudesonnet5
+  #
+  # MEASURED CAVEAT on that fallback, so it is not discovered at run time:
+  # argo-sonnet5 resolves to anthropic/claude-sonnet-5, which is the sonnet-cli
+  # CRITIC's canonical, so meta and critic then collide instead and the flag is
+  # still required. Getting a roster with no overlap at all means moving the
+  # critic off sonnet-cli as well (or confirming that h100's ARGO aliases are
+  # distinct models and declaring their `canonical:` explicitly). The three
+  # PROPOSERS are independent either way, which is the invariant the vote tally
+  # rests on; meta overlap is a weaker concern and is why the flag exists.
+  #
+  # <<< END ADJUDICATE BLOCK <<<
 
 default_profile: mixed-subscription
 

@@ -18,6 +18,7 @@ import json
 from datetime import datetime, timezone
 
 import pytest
+from types import SimpleNamespace
 
 from kbutillib.domains.kbase.berdl.council_schema import (
     ARCHIVED_TABLES,
@@ -26,12 +27,16 @@ from kbutillib.domains.kbase.berdl.council_schema import (
 )
 from kbutillib.domains.kbase.berdl.council_sink import (
     BerdlCouncilSink,
+    CouncilSinkError,
     SqliteCouncilSink,
     UnknownColumnError,
     encode_row,
     encode_value,
     open_sink,
+    table_configs as council_table_configs,
 )
+
+from .fake_spark import FakeDataFrame, FakeSpark, FakeType
 
 
 @pytest.fixture
@@ -207,24 +212,98 @@ class TestThePodSink:
         sink = BerdlCouncilSink(self._Refusing())
         assert sink.physical_name("jobs") == f"{COUNCIL_NAMESPACE}.jobs"
 
+    # -- lw-16: the append path hands load() a Spark DataFrame ------------
+
+    class _CouncilSpark(FakeSpark):
+        """FakeSpark whose ``table()`` answers from the COUNCIL declarations."""
+
+        def table(self, fqn):
+            self.tables_read.append(fqn)
+            name = fqn.split(".")[-1]
+            for config in council_table_configs():
+                if config["name"] == name:
+                    fields = []
+                    for part in config["schema_sql"].split(","):
+                        col, sql_type = part.strip().split(None, 1)
+                        fields.append(
+                            SimpleNamespace(name=col, dataType=FakeType(sql_type.strip()))
+                        )
+                    return SimpleNamespace(schema=SimpleNamespace(fields=fields))
+            raise KeyError(name)
+
+    class _Lake:
+        def __init__(self, ingest_result=None):
+            self.calls = []
+            self.spark = TestThePodSink._CouncilSpark()
+            self.ingest_result = ingest_result
+
+        def spark_session(self):
+            return self.spark
+
+        def load(self, **kwargs):
+            self.calls.append(kwargs)
+            ingest = self.ingest_result
+            if ingest is None:
+                ingest = {"success": True, "tables": [{"name": "workers"}]}
+            return {"ingest_result": ingest, "tables": [{"name": "workers", "row_count": 1}]}
+
     def test_an_append_requests_mode_append_and_never_overwrite(self):
-        class _Recording:
-            def __init__(self):
-                self.calls = []
-
-            def load(self, **kwargs):
-                self.calls.append(kwargs)
-                return {"ok": True}
-
-        pytest.importorskip("pandas", reason="the pod append path builds a DataFrame")
-        capability = _Recording()
+        capability = self._Lake()
         sink = BerdlCouncilSink(capability)
-        sink.append_rows("workers", [_identity(worker_id="w1")])
+        result = sink.append_rows("workers", [_identity(worker_id="w1")])
         tables = capability.calls[0]["tables"]
         assert [t["mode"] for t in tables] == ["append"]
         assert all(t["mode"] != "overwrite" for t in tables)
+        assert result["rows"] == 1
+
+    def test_load_gets_a_spark_frame_built_from_the_declared_schema(self):
+        capability = self._Lake()
+        BerdlCouncilSink(capability).append_rows("workers", [_identity(worker_id="w1")])
         frame = capability.calls[0]["dataframes"]["workers"]
-        assert list(frame.columns) == list(column_names("workers"))
+        assert isinstance(frame, FakeDataFrame)
+        declared = list(column_names("workers"))
+        assert [f.name for f in frame.schema.fields] == declared
+        # the schema was read from the WRITTEN table, namespace-qualified
+        assert capability.spark.tables_read == [f"{COUNCIL_NAMESPACE}.workers"]
+        created = capability.spark.created
+        assert len(created) == 1 and created[0]["schema"] is frame.schema
+        # tuples in schema order, absent column -> None
+        row = created[0]["rows"][0]
+        assert len(row) == len(declared)
+        assert row[declared.index("worker_id")] == "w1"
+        assert row[declared.index("store_id")] == "poplar/council-1"
+
+    def test_a_failed_ingest_raises_and_reports_no_row_count(self):
+        capability = self._Lake({"success": False, "tables": []})
+        with pytest.raises(CouncilSinkError, match="nothing was written"):
+            BerdlCouncilSink(capability).append_rows("workers", [_identity(worker_id="w1")])
+
+    def test_an_ingest_that_reports_no_table_raises(self):
+        capability = self._Lake({"success": True, "tables": []})
+        with pytest.raises(CouncilSinkError):
+            BerdlCouncilSink(capability).append_rows("workers", [_identity(worker_id="w1")])
+
+    def test_a_column_the_pod_table_lacks_raises_before_load(self):
+        capability = self._Lake()
+
+        class _Narrow(self._CouncilSpark):
+            def table(self, fqn):
+                ns = super().table(fqn)
+                ns.schema.fields = ns.schema.fields[:-1]  # the pod table is missing a column
+                return ns
+
+        capability.spark = _Narrow()
+        with pytest.raises(CouncilSinkError, match="not columns of the table"):
+            BerdlCouncilSink(capability).append_rows("workers", [_identity(worker_id="w1")])
+        assert capability.calls == []
+
+    def test_no_spark_session_refuses_rather_than_writing_nothing(self):
+        class _NoSpark:
+            def load(self, **kwargs):  # pragma: no cover
+                raise AssertionError("load() must not be called")
+
+        with pytest.raises(CouncilSinkError, match="no Spark session"):
+            BerdlCouncilSink(_NoSpark()).append_rows("workers", [_identity(worker_id="w1")])
 
     def test_a_filter_is_bound_as_a_parameter_never_formatted(self):
         class _Capturing:

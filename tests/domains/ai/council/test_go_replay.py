@@ -302,7 +302,7 @@ class TestTheNormalisedRows:
         store.init_schema()
         registry = QueryRegistry(store)
         registry.seed_builtins()
-        query = registry.get("go_mf")
+        query = registry.get("go_mf", "1")
 
         by_id = {str(r["result"]["input_id"]): r for r in fixture_rows}
         for item_id in EXPECTED_NORMALISED:
@@ -341,7 +341,7 @@ class TestTheNormalisedRows:
         store.init_schema()
         registry = QueryRegistry(store)
         registry.seed_builtins()
-        query = registry.get("go_mf")
+        query = registry.get("go_mf", "1")
 
         disagreed = []
         for row in fixture_rows:
@@ -367,7 +367,7 @@ class TestNothingWasFaked:
         QueryRegistry(store).seed_builtins()
 
         reader = open_store(f"sqlite:///{tmp_path}/seeded.sqlite")
-        query = QueryRegistry(reader).get("go_mf")
+        query = QueryRegistry(reader).get("go_mf", "1")
         assert query.name == "go_mf"
         assert query.version == "1"
         assert query.renderer == "go_mf_v3@1"

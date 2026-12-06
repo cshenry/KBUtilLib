@@ -26,11 +26,19 @@ dependencies = [
 "tomli-w >=1.0",
 "tomli >=2.0 ; python_version < '3.11'",
 "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
 
 ]
 
 
 [project.optional-dependencies]
+# Read the KBase login cookie from a local browser (`kbu token`,
+# kbutillib.domains.kbase.kbase_token.from_browser). Imported lazily, so
+# everything else in that module works without it.
+browser = [
+  "browser_cookie3 >=0.19",
+]
 # Test/dev dependencies, duplicated from [dependency-groups].dev below.
 # BOTH are required and neither is redundant: PEP 735 dependency-groups are
 # reachable by `uv sync --group dev` but NOT by pip extras, and .github/
@@ -45,6 +53,11 @@ dev = [
   "pandas >=1.3.0",
   "ipykernel >=6.0",  # provides the python3 kernelspec that tests/harness notebook execution needs
   "duckdb >=0.10",  # dev-only local SQL engine for off-pod clearinghouse-schema testing
+  # The `anthropic` api type's SDK, so CI (which installs `.[dev]`) actually
+  # exercises tests/domains/ai/llm/test_anthropic_backend.py. MARKED: on the
+  # 3.9 leg it resolves to nothing and those tests skip. Keep in step with the
+  # `anthropic` extra below.
+  "anthropic >=2.3,<3 ; python_version >= '3.10'",
 ]
 # Backfill source drivers (kbu clearinghouse backfill). pymongo is the ONLY
 # entry: the mongo source adapter is the one adapter that needs a driver, and
@@ -59,6 +72,26 @@ dev = [
 # which CI installs, and a Mongo driver is neither a transport nor a docs dep.
 backfill = [
   "pymongo >=4.6",
+]
+# Native Anthropic Messages API backend (llm api type `anthropic`,
+# domains/ai/llm/apis/anthropic.py). Imported LAZILY inside the backend's
+# constructor -- never at module scope -- so `import kbutillib` and every other
+# api type work without it; a missing package surfaces as an ImportError
+# naming BOTH `kbutillib[anthropic]` AND the Python >= 3.10 requirement.
+#
+# The environment MARKER is load-bearing: the SDK declares Requires-Python
+# >=3.10 while this project supports 3.9, and on 3.9 this extra therefore
+# resolves to NOTHING (which is also why the import error has to name the
+# Python floor -- "install the extra" alone is advice that cannot work there).
+# Same precedent as `mcp` below.
+#
+# The single-major PIN is load-bearing too: this SDK has moved its HTTP stack
+# (httpx -> httpx2) and changed its async raw-response surface across releases,
+# so an open floor would let two installs behave differently with no signal.
+# 2.x is the major inspected for the backend (2.3.0, current on PyPI at the
+# time of writing); see agent-io/work-records/anthropic-sdk-smoke.md.
+anthropic = [
+  "anthropic >=2.3,<3 ; python_version >= '3.10'",
 ]
 # Transport adapters (kept optional so `import kbutillib` and the core library
 # never require these heavy server deps). Install with e.g. `pip install .[mcp]`.
@@ -78,6 +111,8 @@ api = [
 # gracefully instead of crashing when httpx is absent.
 ai = [
   "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
 ]
 # Store layer for the LLM council (domains/ai/council/store/*). SQLAlchemy
 # Core 2.x -- not the ORM -- is the only query layer the store uses, and it is
@@ -97,6 +132,27 @@ ai = [
 council = [
   "SQLAlchemy >=2.0",
 ]
+# The council's human-in-the-loop tuning sheet: an .xlsx a reviewer marks up in
+# Excel (frozen header row, wrapped rationale cells, an R/W/? dropdown on the
+# mark column) and hands back. openpyxl is the only entry and nothing else in
+# KBUtilLib uses it, which is why it is an extra rather than a core dependency
+# -- `import kbutillib`, the council engine and the store all work without it,
+# and the one test that exercises it skips with an install hint when it is
+# absent (tests/domains/ai/council/test_openpyxl_roundtrip.py).
+#
+# The >=3.1.5 floor is the current 3.1.x release and the version the round-trip
+# smoke was actually run against (see agent-io/work-records/
+# openpyxl-tuning-sheet-smoke.md), not an invented bound: 3.1 is the series
+# that carries the DataValidation + freeze_panes behaviour the sheet depends
+# on. Upper bound deliberately left open; openpyxl has held this API stable
+# across 3.1.x.
+#
+# Deliberately NOT in `all`, on the same rationale as `backfill` and `council`:
+# `all` is "every transport plus the docs build", and a spreadsheet writer is
+# neither.
+council-tuning = [
+  "openpyxl >=3.1.5",
+]
 # Remote LP-Solver service runtime deps (kbutillib/services/lp_solver/app.py).
 # Deployed into a dedicated venv (~/venvs/lp-solver) per
 # agent-io/prds/remote-lp-solver/fullprompt.md "Deployment on H100", not
@@ -110,32 +166,10 @@ apidocs = [
   "mkdocs-material >=9.5",
   "mkdocstrings[python] >=0.24",
 ]
-# Heavy, GPU-oriented dependencies of ProtT5Utils (domains.ai.prott5_utils),
-# kept optional so `import kbutillib` and a core install never require torch.
-# prott5_utils imports torch/transformers lazily inside _load() and raises a
-# clean ImportError with an install hint when they are absent; this extra is the
-# supported way to satisfy that hint.
-#
-# sentencepiece is listed explicitly because ProtT5's T5Tokenizer requires it;
-# without it the failure surfaces as a confusing tokenizer error rather than a
-# clean ImportError, so it must be pulled in alongside torch/transformers.
-#
-# All three are intentionally UNPINNED (no lower bound). The sibling extras
-# carry floors (mcp >=1.27,<2; fastapi >=0.110; httpx[socks] >=0.28) because
-# those versions are exercised in CI; this extra is NEVER installed in CI, so
-# any floor written here would be invented rather than tested. torch also has a
-# version/build matrix (CUDA vs CPU, platform wheels) that a single floor cannot
-# express correctly. An unpinned extra installs the current release and fails
-# visibly if incompatible; an invented floor fails obscurely and constrains
-# users for years.
-#
-# CPU-only note: `pip install kbutillib[prott5]` pulls a CUDA-enabled torch on
-# Linux (several GB, pointless on a CPU-only box). CPU-only users should install
-# torch first from the PyTorch CPU index --
-#   pip install torch --index-url https://download.pytorch.org/whl/cpu
-# -- and then install the extra, which will find the torch requirement already
-# satisfied.
-prott5 = ["torch", "transformers", "sentencepiece"]
+# Heavy model runtime packages remain optional and unpinned here. The registry
+# declares constraints for each runtime. Keep prott5 as an alias of embeddings.
+embeddings = ["torch", "transformers", "sentencepiece", "huggingface_hub", "safetensors"]
+prott5 = ["torch", "transformers", "sentencepiece", "huggingface_hub", "safetensors"]
 # Community modeling stack (domains.modeling.ms_community_utils). The community
 # analysis + Escher-map rendering surface depends on the GitHub-only MSCommunity
 # and editEscher packages, which are resolved through dependencies.yaml rather
@@ -144,9 +178,16 @@ prott5 = ["torch", "transformers", "sentencepiece"]
 # nothing this module calls needs them, so they are intentionally omitted.
 community = ["beautifulsoup4", "lxml"]
 # Function -> GO mapping (kbu.ontology_mapping.function_to_go). The vendored
-# OntoMap go-text models are scikit-learn pickles; 1.9.0 is the version they
-# load cleanly under (no InconsistentVersionWarning), so it is pinned exactly.
-ontology_mapping = ["numpy >=1.24", "scipy >=1.10", "scikit-learn ==1.9.0", "joblib >=1.3"]
+# OntoMap go-text models are scikit-learn pickles built with 1.9.0. That
+# version was once pinned exactly (`==1.9.0`), but 1.9.0 requires Python >=
+# 3.11 while this project supports >= 3.9, so uv -- which resolves for every
+# supported Python at once -- could not resolve the project at all, and every
+# `uv sync`/`uv run` CI job (mypy, coverage) failed. The pin is deliberately
+# RELAXED (Chris's call, 2026-11-04): any scikit-learn installs, and loading
+# the pickles under a version other than 1.9.0 may emit sklearn's
+# InconsistentVersionWarning. Install scikit-learn==1.9.0 yourself (Python >=
+# 3.11) for the exact build-time environment.
+ontology_mapping = ["numpy >=1.24", "scipy >=1.10", "scikit-learn", "joblib >=1.3"]
 # Reaction-similarity module (kbu.rxnsim). Imported lazily, so the package
 # imports fine without these; install with: pip install KBUtilLib[reaction_similarity]
 reaction_similarity = [
@@ -160,12 +201,60 @@ reaction_similarity = [
 reaction_similarity_extra = [
   "hdbscan >=0.8.33",
 ]
+# The metabolic-reconstruction stack: what the KBase-free reconstruction layer
+# (domains/modeling/ms_reconstruction_utils.py) needs in order to build a model
+# from a supplied MSTemplate + MSGenome, with no KBDL and no GAA import.
+#
+# modelseedpy is pinned by Git URL + COMMIT SHA, not by branch and not by
+# version, because a version string does not identify this code: the fork in
+# /scratch/chenry/venvs/kbdl and upstream dev both report 0.4.2 while their
+# MSBuilder.build() differs in arity AND return type (fork: build(model_or_id,
+# index, ...) -> cobra model; upstream: build(model_or_id, gapfill_media, ...)
+# -> 4-tuple). e1155a41 is upstream c0b94e3 plus the opt-in alias-matching
+# change (match_role_aliases / allow_incomplete_complexes on
+# build_base_model), which the layer verifies BEHAVIOURALLY at startup --
+# installing anything else makes initialize_reconstruction_environment raise
+# ModelSEEDpyCapabilityError rather than silently build a worse model.
+#
+# d55034c (KBDL_TARGET_FITNESS_SHA, branch kbdl-target on the cshenry fork) is
+# that same e1155a41 plus Jose Faria's six-commit fitness-weighted analysis
+# port (modelseedpy/core/msfitnessweighted.py,
+# modelseedpy/fbapkg/fitnessweightedfluxpkg.py), the ObjectivePkg top-level
+# export, and one fix holding biomass at the weighted solve's value during the
+# restricted FVA.  domains/modeling/ms_fitness_utils.py needs it:
+# MSFitnessWeightedAnalysis does not exist at e1155a41, so with the old pin
+# run_fitness_weighted_analysis raises ImportError at call time.
+#
+# edafdb1 is a fast-forward of d55034c (fix commit 452d601) that adds exactly
+# one behaviour: a None-objective guard in msatpcorrection.py:326 and
+# gapfillingpkg.py:651, so that an infeasible ATP-filter solve (whose
+# `objective_value` is None) makes `test_gapfill_database` return False
+# instead of raising `TypeError: '<' not supported between 'NoneType' and
+# 'float'` from inside the filter. modelseedpy/core/msfitnessweighted.py is
+# byte-identical to d55034c; nothing else changes.
+#
+# cobra and swiglpk are NOT listed: modelseedpy requires cobra, which requires
+# optlang, which requires swiglpk -- so the GLPK backend the layer defaults to
+# is already guaranteed. gurobipy is NOT declared either, so there is nothing
+# here to constrain; if it is ever added it must be `gurobipy <14`, because
+# poplar's floating licence rejects version 14 outright ("license not valid for
+# Gurobi version 14" -- KBDL issue #35, measured 2026-11-14).
+#
+# Extra only, with no matching [dependency-groups] entry: the dev/dev
+# duplication above exists because CI installs `.[dev]` AND `uv sync --group
+# dev`; nothing syncs a `model` group.
+model = [
+  "modelseedpy @ git+https://github.com/cshenry/ModelSEEDpy.git@edafdb1b6ff0b4d694528cd417af32f0581cf607",
+]
 # Everything needed to run all transports + build docs.
 all = [
   "mcp >=1.27,<2 ; python_version >= '3.10'",
+  "anthropic >=2.3,<3 ; python_version >= '3.10'",
   "fastapi >=0.110",
   "uvicorn[standard] >=0.29",
   "httpx[socks] >=0.28",
+"jsonschema >=4.0",
+"numpy >=1.24",
   "mkdocs-material >=9.5",
   "mkdocstrings[python] >=0.24",
 ]
@@ -188,7 +277,7 @@ dev = [
   "pandas >=1.3.0",
   "ipykernel >=6.0",
   "duckdb >=0.10",  # dev-only local SQL engine for off-pod clearinghouse-schema testing
-
+  "anthropic >=2.3,<3 ; python_version >= '3.10'",  # see the `dev` extra
 ]
 lint = [
   "ruff >=0.5.5",
@@ -235,6 +324,7 @@ where = ["src"]
 # `pip install` (not just an editable install) still ships each bundle.json +
 # skill.md alongside the kbutillib package.
 kbutillib = [
+    "domains/ai/embeddings/*.json",
     "kind_app/*.json", "kind_app/*.md",
     "kind_app/verab/*.json", "kind_app/verab/*.md",
     "kind_app_wake/*.json", "kind_app_wake/*.md",
@@ -253,6 +343,16 @@ kbutillib = [
     # travels inside the wheel beside the manifest.
     "domains/kbase/berdl/backfills/*.toml",
     "domains/kbase/berdl/backfills/*.parquet",
+    # The KBDL DATASET MIRROR catalog and the two partner-facing READMEs
+    # beside it. datasets.toml is OPERATIONAL INPUT, not documentation:
+    # dataset_publish.load_catalog reads it to learn which lakehouse table a
+    # dataset name means and whether its README has been approved, and
+    # read_readme reads the .md file next to it because the manifest embeds
+    # that exact text. A non-editable install that shipped neither could
+    # publish nothing at all and could not even answer `status`.
+    "domains/kbase/berdl/datasets.toml",
+    "domains/kbase/berdl/genome_quality.md",
+    "domains/kbase/berdl/skani_distances.md",
     # The packaged default council configuration
     # (domains/ai/council/default_config.yaml). load_council_config() with no
     # argument reads it through importlib.resources, so a non-editable install
@@ -266,9 +366,11 @@ kbutillib = [
     "data/ontology_mapping/*.json",
     "data/ontology_mapping/go_text/*",
     "data/ontology_mapping/go_text/*/*",
-    # The council's query types. The two builtin YAMLs ARE the prompts
-    # go_mf@1 and reaction_pickup@1 ask -- QueryRegistry.seed_builtins reads
-    # them through importlib.resources -- and generic_schemas.json is the
+    # The council's query types. The builtin YAMLs ARE the prompts go_mf@1,
+    # go_mf@3, go_mf@4 and reaction_pickup@1 ask -- QueryRegistry.seed_builtins
+    # reads them through importlib.resources, one file per (name, version), so
+    # the glob below is what makes a second version of a name shippable at all
+    # rather than silently absent -- and generic_schemas.json is the
     # authority a user-registered query type's answer schemas are compared
     # against, so a wheel without them can neither seed the builtins nor
     # validate a user spec. querytype.schema.json and the worked
@@ -336,6 +438,7 @@ markers = [
     "kbu_model: mark test as requiring the kbu modeling stack (cobra/modelseedpy); skipped when unavailable",
     "kind_install: mark test as covering the `kbu kind` KIND self-install verb group",
     "prott5_model: mark test as loading the real ProtT5 model (slow, GPU-hungry; skipped unless PROTT5_LIVE_TESTS=1)",
+    "embedding_model: mark test as loading a staged embedding model (opt-in)",
     "not_applicable_for_fake: koros_arc_store contract assertion that concerns real-store-only DDL; skipped for the fake with reason 'not_applicable_for_fake'",
 ]
 

@@ -1,0 +1,81 @@
+{
+  "_provenance": "Documents copied from the poplar source smoke record (KBERDL research/poplar-source-smoke.md, lw-2, sampled 2026-11-27) except where a document is marked SYNTHETIC. '@A'/'@B'/'@C'/'@D' in _id and locus are replaced by the sha256 of the fixture sequence: the smoke record shows only the first 60 characters of each sequence, so the record's own _id cannot be re-derived for A and B. C is the record's 42-character sequence in full and its _id 7d63c3e9... is the record's own. z_seq is built from 'sequence' by the tests (zlib, binary).",
+  "seq_protein": {
+    "@A": {"_id": "@A", "sequence": "MIDNIQVGKTIAKLRQNKNMTQQQLAAALSVSHQAVSKWETGAALPDVQTLVALTRLFGI"},
+    "@B": {"_id": "@B", "sequence": "MVTSVPALAKIDPTSNLTRYLQEIRKFPLLSREEEVSTAHSWIEDNDIQSAHKLVTSHLR"},
+    "@C": {"_id": "@C", "sequence": "MGSFFLGSKMHRGKGTKVFKAYNLNPETIFIPVSKSVLSMFL"},
+    "@D": {"_id": "@D", "sequence": "MKKLLPTAAAGLLLLAAQPAMA", "_note": "SYNTHETIC"}
+  },
+  "seq_protein_cdm": {
+    "@A": {"_id": "@A", "cdm_id": "CDM:prot-69ab7f0c-21fd-4912-8645-131f01264ed4"},
+    "@B": {"_id": "@B", "cdm_id": "CDM:prot-ed1499c9-e287-41b1-9307-c5731de38ee8"},
+    "@C": {"_id": "@C", "cdm_id": "CDM:prot-9a88bbbd-f2db-419d-80e5-b72045f5e4df"}
+  },
+  "seq_protein_bakta": {
+    "@A": {
+      "_id": "@A",
+      "description": "",
+      "aa": "MGGPRGLTLAIVSLILIGIAVAGYLTYVHYADIDPVCAGGSGGCHTVQASDYAELVGIPV",
+      "length": 149,
+      "type": "cds",
+      "locus": "@A",
+      "aa_hexdigest": "9401c7a8c67f125499ead134fc92454f",
+      "ups": {"uniparc_id": "UPI001DE48718", "uniref100_id": "UniRef100_A0A959WCA0", "db_xrefs": ["SO:0001217", "UniParc:UPI001DE48718", "UniRef:UniRef100_A0A959WCA0"]},
+      "ips": {"uniref100_id": "UniRef100_A0A959WCA0", "uniref90_id": "UniRef90_A0A959WCA0"},
+      "psc": {"uniref90_id": "UniRef90_A0A959WCA0", "product": "Vitamin K epoxide reductase family protein", "uniref50_id": "UniRef50_A0A538LTF6"},
+      "pscc": {"uniref50_id": "UniRef50_A0A538LTF6", "db_xrefs": ["SO:0001217", "UniRef:UniRef50_A0A538LTF6"], "product": "Vitamin K epoxide reductase family protein"},
+      "product": "Vitamin K epoxide reductase family protein",
+      "gene": null,
+      "genes": [],
+      "db_xrefs": ["SO:0001217", "UniParc:UPI001DE48718", "UniRef:UniRef100_A0A959WCA0", "UniRef:UniRef50_A0A538LTF6", "UniRef:UniRef90_A0A959WCA0"]
+    },
+    "@B": {
+      "_id": "@B",
+      "description": "",
+      "aa": "MDRILKSARLEGQTASKEELALINRQALRPLEPEEVFTFRLAACDTKADRDWERFTRNAL",
+      "length": 230,
+      "type": "cds",
+      "locus": "@B",
+      "aa_hexdigest": "606e5ed56fdbe9788e359289cbc42b39",
+      "psc": {"uniref90_id": "UniRef90_UPI0025F83A62", "query_cov": 0.9869565217391304, "subject_cov": 0.9869565217391304, "identity": 0.736, "score": 320.0, "evalue": 1.65e-108, "valid": false, "uniref50_id": "UniRef50_A0A2U1BC22"},
+      "pscc": {"uniref50_id": "UniRef50_A0A2U1BC22", "db_xrefs": ["SO:0001217", "UniRef:UniRef50_A0A2U1BC22"], "product": "Phage protein"},
+      "product": "Phage protein",
+      "gene": null,
+      "genes": [],
+      "db_xrefs": ["SO:0001217", "UniRef:UniRef50_A0A2U1BC22"]
+    },
+    "@C": {
+      "_id": "@C",
+      "description": "",
+      "aa": "MELLRNSKIGTKLNILITISSIACIVLSLIGFWGLERGKSTSSNMYEDNLLPIEWIGIVE",
+      "length": 574,
+      "type": "cds",
+      "locus": "@C",
+      "aa_hexdigest": "709ee94dc306a84321066bdbccaba05a",
+      "psc": {"uniref90_id": "UniRef90_W8Y5Q6", "query_cov": 1.0156794425087108, "subject_cov": 1.0, "identity": 0.943, "score": 781.0, "evalue": 1.95e-279, "valid": true, "gene": "Tar", "product": "Methyl-accepting chemotaxis protein", "uniref50_id": "UniRef50_A0A0G8F3K7", "cog_id": "COG0840", "cog_category": "T"},
+      "pscc": {"uniref50_id": "UniRef50_A0A0G8F3K7", "db_xrefs": ["SO:0001217", "UniRef:UniRef50_A0A0G8F3K7"], "product": "Methyl-accepting chemotaxis protein"},
+      "product": "Methyl-accepting chemotaxis protein",
+      "gene": "tar",
+      "genes": ["tar"],
+      "db_xrefs": ["COG:COG0840", "COG:T", "SO:0001217", "UniRef:UniRef50_A0A0G8F3K7", "UniRef:UniRef90_W8Y5Q6"]
+    },
+    "@D": {
+      "_id": "@D", "_note": "SYNTHETIC: the record's shape with a stop-listed product",
+      "description": "", "aa": "MKKLLPTAAAGLLLLAAQPAMA", "length": 22, "type": "cds", "locus": "@D",
+      "aa_hexdigest": "ffffffffffffffffffffffffffffffff",
+      "product": "hypothetical protein", "hypothetical": true, "gene": null, "genes": [], "db_xrefs": []
+    }
+  },
+  "protein_to_rast2": {
+    "@A": {"_id": "@A", "annotations": [["Function updated to Glycerate kinase (EC 2.7.1.31)", "annotate_proteins_kmer_v2", 1776812241.65463, "7456E3AA-3DD5-11F1-A975-0C98CEE88D6E"]], "function": "Glycerate kinase (EC 2.7.1.31)", "quality": {"weighted_hit_count": "414.018", "hit_count": "252"}},
+    "@B": {"_id": "@B", "quality": {"weighted_hit_count": "81.7479", "hit_count": "117"}, "annotations": [["Function updated to Antigen", "annotate_proteins_kmer_v2", 1776757395.37072, "C1640284-3D55-11F1-BAFC-A5DBCDE88D6E"]], "function": "Antigen"},
+    "@C": {"_id": "@C", "function": "Sulfate permease", "annotations": [["Function updated to Sulfate permease", "annotate_proteins_kmer_v2", 1776827084.5031, "0370089C-3DF8-11F1-9BE0-BC96CEE88D6E"]], "quality": {"weighted_hit_count": "223.7057", "hit_count": "97"}},
+    "@D": {"_id": "@D", "_note": "the record: 30/100 documents hold only _id"}
+  },
+  "seq_protein_kofam2": {
+    "@A": {"_id": "@A", "kos": null},
+    "@B": {"_id": "@B", "kos": ["K12285"]},
+    "@C": {"_id": "@C", "kos": ["K00001", "K00004"], "_note": "two-element array shape from the record; KO values are the W1 fixture KOs"},
+    "@D": {"_id": "@D", "kos": ["K00243"], "_note": "SYNTHETIC value: K00243 is the W1 fixture's stop-listed KO"}
+  }
+}

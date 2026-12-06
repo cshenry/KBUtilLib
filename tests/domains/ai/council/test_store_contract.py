@@ -1695,6 +1695,56 @@ class TestRecordAttempt:
         assert len(rows) == 1
         assert rows[0]["queued_at"] is None
 
+    def test_a_reply_text_is_stored_verbatim_up_to_the_cap(self, store):
+        store.create_job(
+            job_row(), [item_row("item-1")], [call_row("item-1", "proposer_1")]
+        )
+        (claim,) = store.claim_calls("w1", {"argo"}, 10, now=T0)
+        store.record_attempt(
+            claim["call_id"],
+            1,
+            T0,
+            T0,
+            "invalid_output",
+            reply_text='{"picked": "not-a-list"',
+        )
+        rows = self._attempts(store)
+        assert len(rows) == 1
+        assert rows[0]["reply_text"] == '{"picked": "not-a-list"'
+
+    def test_an_over_long_reply_is_truncated_to_the_cap(self, store):
+        """A model that answers with a megabyte must not set the row width.
+
+        Truncation is the STORE's, not the caller's, so one rule covers
+        every writer -- including a caller that has never heard of the cap.
+        """
+        store.create_job(
+            job_row(), [item_row("item-1")], [call_row("item-1", "proposer_1")]
+        )
+        (claim,) = store.claim_calls("w1", {"argo"}, 10, now=T0)
+        oversized = "x" * 100_000
+        store.record_attempt(
+            claim["call_id"], 1, T0, T0, "invalid_output", reply_text=oversized
+        )
+        stored = self._attempts(store)[0]["reply_text"]
+        assert len(stored) == sch.ATTEMPT_REPLY_TEXT_MAX_CHARS == 65_536
+        # The FIRST characters, not the last: a reply's defect is usually at
+        # the start (a prose preamble, a wrong top-level shape), and a
+        # head-truncated string cannot be read as JSON at all.
+        assert stored == oversized[:65_536]
+
+    def test_an_empty_reply_is_stored_as_null(self, store):
+        """A transport failure with no body has nothing to say, which is the
+        same thing as not passing the argument."""
+        store.create_job(
+            job_row(), [item_row("item-1")], [call_row("item-1", "proposer_1")]
+        )
+        (claim,) = store.claim_calls("w1", {"argo"}, 10, now=T0)
+        store.record_attempt(claim["call_id"], 1, T0, T0, "transport", reply_text="")
+        store.record_attempt(claim["call_id"], 2, T0, T0, "transport")
+        rows = sorted(self._attempts(store), key=lambda r: r["attempt_no"])
+        assert [row["reply_text"] for row in rows] == [None, None]
+
     def test_guard_coverage_is_structural_not_a_hand_maintained_list(self, store):
         """The property this task actually buys: a parameter is covered by
         construction, not because someone remembered to list it.
@@ -1726,7 +1776,12 @@ class TestRecordAttempt:
         ]
         # Fails loudly rather than vacuously passing if record_attempt's
         # signature ever loses its optional parameters.
-        assert set(optional_params) >= {"usage", "worker_id", "queued_at"}
+        assert set(optional_params) >= {
+            "usage",
+            "worker_id",
+            "queued_at",
+            "reply_text",
+        }
         for name in optional_params:
             kwargs = dict(base_args)
             kwargs[name] = {"system": "leaked prompt"}
@@ -2153,6 +2208,99 @@ class TestJobStatus:
     def test_an_unknown_job_is_a_value_error(self, store):
         with pytest.raises(ValueError, match="no such job"):
             store.job_status("ghost")
+
+
+class TestJobOutcome:
+    """``errored_items`` and ``outcome``: HOW a finished job finished (#78).
+
+    The status vocabulary is untouched on purpose -- the daemon, the worker's
+    job scoping, the store and the BERDL archive all branch on
+    ``done``/``cancelled`` -- so "every item errored" has to be readable
+    without a new status.  ``blockers`` is no help: a done job has no
+    outstanding calls, so it is empty by construction, which is exactly how
+    two live runs were read as successes.
+    """
+
+    def _job(self, store, *settlements, status="done", n=None):
+        """A job of *settlements* ``(item_id, status)``, left in *status*."""
+        items = [item_row(item_id) for item_id, _ in settlements]
+        job_id = store.create_job(job_row(), items, [])
+        for item_id, item_status in settlements:
+            store.settle_item(job_id, item_id, item_status, {})
+        if status != "queued":
+            store.set_job_status(job_id, status)
+        return job_id
+
+    def test_an_unfinished_job_counts_its_errors_but_has_no_outcome_yet(self, store):
+        """A running job's errors are real; its outcome is not decided."""
+        job_id = store.create_job(
+            job_row(),
+            [item_row("item-1"), item_row("item-2")],
+            [call_row("item-2", "proposer_1")],
+        )
+        store.settle_item(job_id, "item-1", "error", None)
+        status = store.job_status(job_id)
+        assert status["status"] == "queued"
+        assert status["errored_items"] == 1
+        assert status["outcome"] is None
+
+    def test_a_done_job_with_no_errors_is_clean(self, store):
+        status = store.job_status(self._job(store, ("item-1", "ok"), ("item-2", "ok")))
+        assert status["status"] == "done"
+        assert status["errored_items"] == 0
+        assert status["outcome"] == "clean"
+
+    def test_a_done_job_with_some_errors_is_with_errors(self, store):
+        status = store.job_status(
+            self._job(store, ("item-1", "ok"), ("item-2", "error"))
+        )
+        assert status["errored_items"] == 1
+        assert status["outcome"] == "with_errors"
+
+    def test_a_done_job_whose_every_item_errored_is_all_errored(self, store):
+        """The shape issue #78 was filed about: done, 100%, nothing blocked."""
+        status = store.job_status(
+            self._job(store, ("item-1", "error"), ("item-2", "error"))
+        )
+        assert status["status"] == "done"
+        assert status["percent_complete"] == 100.0
+        assert status["blockers"] == []
+        assert status["errored_items"] == status["n_items"] == 2
+        assert status["outcome"] == "all_errored"
+
+    def test_cancelled_items_do_not_dilute_all_errored(self, store):
+        """A job cancelled mid-flight still all_errored about what it worked."""
+        status = store.job_status(
+            self._job(store, ("item-1", "error"), ("item-2", "cancelled"))
+        )
+        assert status["errored_items"] == 1
+        assert status["outcome"] == "all_errored"
+
+    def test_a_done_job_with_no_items_at_all_is_clean(self, store):
+        job_id = store.create_job(job_row(), [], [])
+        store.set_job_status(job_id, "done")
+        status = store.job_status(job_id)
+        assert status["n_items"] == 0
+        assert status["errored_items"] == 0
+        assert status["outcome"] == "clean"
+
+    def test_a_done_job_whose_every_item_was_cancelled_is_clean(self, store):
+        """Nothing errored, so nothing to warn about -- whatever else happened."""
+        status = store.job_status(
+            self._job(store, ("item-1", "cancelled"), ("item-2", "cancelled"))
+        )
+        assert status["errored_items"] == 0
+        assert status["outcome"] == "clean"
+
+    def test_a_cancelled_job_has_no_outcome_even_with_errored_items(self, store):
+        """``outcome`` answers "how did it finish", and cancelled did not."""
+        job_id = store.create_job(job_row(), [item_row("item-1")], [])
+        store.settle_item(job_id, "item-1", "error", None)
+        store.cancel_job(job_id)
+        status = store.job_status(job_id)
+        assert status["status"] == "cancelled"
+        assert status["errored_items"] == 1
+        assert status["outcome"] is None
 
 
 # ---------------------------------------------------------------------------

@@ -38,11 +38,18 @@ from .menus import ItemMenu
 #: which is correct for ALCF and codex and must never be assumed for Anthropic
 #: -- :func:`run_seat` refuses an unpriced ARGO seat rather than billing it 0.
 BLENDED_USD_PER_MTOK = {
+    # MEASURED: fitted exactly from seven November runs (DESIGN section 0).
     "claudesonnet5": 4.24,
     "claudeopus5": 8.42,
+    # NOT MEASURED. Priced at the nearest measured model of the same tier, and
+    # deliberately on the HIGH side: these feed a pre-flight ceiling check, so
+    # an underestimate silently permits an overspend while an overestimate only
+    # stops the run early. opus-4.5 takes opus-5's price; haiku takes SONNET's
+    # (haiku is cheaper than sonnet in every published tier, so this is an
+    # upper bound, not a guess at the true figure).
     "claudeopus45": 8.42,
-    "claudehaiku45": 1.00,
-    "claudehaiku": 1.00,
+    "claudehaiku45": 4.24,
+    "claudehaiku55": 4.24,
 }
 
 #: Endpoint kinds whose calls cost real money in this study.
@@ -75,6 +82,12 @@ class CallRecord:
     off_menu: Tuple[str, ...] = ()
     usd: float = 0.0
     error: Optional[str] = None
+    #: The provider's parsed answer, VERBATIM.  Kept because a critic/meta
+    #: replay must reconstruct the proposer's ballot -- picks with their
+    #: confidence and rationale -- and the selected-id set alone cannot: a
+    #: reviewer shown only ids sees a different question than the one the live
+    #: council's reviewer saw.
+    parsed: Optional[Dict[str, Any]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -316,6 +329,7 @@ async def run_seat(
             finish_reason=res.finish_reason, truncated=bool(res.truncated),
             schema_enforced=res.schema_enforced, schema_ok=bool(res.ok and shaped),
             declined=bool(res.ok and not ids), off_menu=off, usd=round(usd, 6),
+            parsed=(dict(res.parsed) if isinstance(res.parsed, Mapping) else None),
             error=(f"{res.error.kind}: {res.error.message}"[:300] if res.error else None),
         )
 

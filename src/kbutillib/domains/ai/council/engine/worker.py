@@ -1404,6 +1404,12 @@ class CouncilWorker:
                 _utcnow(),
                 seats=self.seats,
                 roles=self.roles,
+                # Scope the CLAIM, do not claim-then-release.  The
+                # release-after branch below is kept as a safety net for a
+                # store that ignores the filter, but it must never be the
+                # mechanism: it livelocked a scoped run at released=5456,
+                # claimed=0 (see queries.select_claimable).
+                job_id=job_id,
             )
             survivors: List[Dict[str, Any]] = []
             for row in rows:

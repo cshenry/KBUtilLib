@@ -222,7 +222,14 @@ class FakeStaging:
 
 
 class FakeKBDL:
-    """A :class:`dp.KBDLPort`: content-addressed uploads, pollable jobs, a registry."""
+    """A :class:`dp.KBDLPort`: content-addressed uploads, pollable jobs, a registry.
+
+    Return SHAPES follow the real ``KBDLServiceUtils``, not just its method
+    names: ``poll_jobs_until_terminal`` answers status records with no
+    ``result`` and no object id, and the id comes only from
+    ``get_job_result``. A fake that put the id in the poll is how issue #135
+    shipped with every test green.
+    """
 
     def __init__(
         self,
@@ -245,6 +252,7 @@ class FakeKBDL:
         self.dedup_filenames = set(dedup_filenames)
         self.uploads: List[Dict[str, Any]] = []
         self.polls: List[List[str]] = []
+        self.result_reads: List[str] = []
         self.registrations: List[tuple] = []
         self.version_reads: List[tuple] = []
         self._jobs: Dict[str, Dict[str, Any]] = {}
@@ -299,8 +307,24 @@ class FakeKBDL:
     def poll_jobs_until_terminal(
         self, job_ids: Sequence[str], **kwargs: Any
     ) -> Dict[str, Dict[str, Any]]:
+        # The real poller's status record: state and timings, NO result.
         self.polls.append(list(job_ids))
-        return {job_id: dict(self._jobs[job_id]) for job_id in job_ids}
+        return {
+            job_id: {
+                "job_type": "KBDLUploadObject",
+                "state": self._jobs[job_id]["state"],
+                "failure": None,
+            }
+            for job_id in job_ids
+        }
+
+    def get_job_result(self, job_id: str) -> Dict[str, Any]:
+        # GET /jobs/{id}/result: 409 until the job has completed.
+        self.result_reads.append(job_id)
+        job = self._jobs[job_id]
+        if job["state"] != "completed":
+            raise KBDLConflictError(f"job {job_id} is {job['state']}, not completed")
+        return dict(job["result"])
 
     def publish_dataset_version(
         self, name: str, manifest_object_id: str
@@ -1013,6 +1037,27 @@ def test_an_object_id_that_is_not_the_sha256_aborts(tmp_path: Path) -> None:
         publisher.publish(DATASET)
     assert "f" * 64 in str(caught.value)
     assert client.registrations == []
+
+
+def test_the_stored_id_is_read_from_get_job_result_not_the_status_poll(
+    tmp_path: Path,
+) -> None:
+    """Issue #135. The poll carries no id; each completed job's result does."""
+    publisher, _, _, client = build(tmp_path)
+    publisher.publish(DATASET)
+    job_ids = [record["job_id"] for record in client.uploads]
+    assert sorted(client.result_reads) == sorted(job_ids)
+    statuses = client.poll_jobs_until_terminal(job_ids)
+    assert all("result" not in s and "object_id" not in s for s in statuses.values())
+    assert len(client.registrations) == 1
+
+
+def test_a_failed_upload_job_is_never_asked_for_its_result(tmp_path: Path) -> None:
+    client = FakeKBDL(fail_filenames=["part-00000.parquet"])
+    publisher, _, _, _ = build(tmp_path, kbdl=client)
+    with pytest.raises(dp.UploadNotConfirmedError):
+        publisher.publish(DATASET)
+    assert client.result_reads == []
 
 
 def test_a_confirmed_upload_with_no_object_id_aborts(tmp_path: Path) -> None:

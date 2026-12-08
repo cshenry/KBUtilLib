@@ -328,8 +328,8 @@ def _publisher() -> Any:
 
     The ``KBDLServiceUtils`` instance is what satisfies ``KBDLPort``
     structurally -- it has ``upload_object``, ``poll_jobs_until_terminal``,
-    ``get_dataset_version`` and ``publish_dataset_version`` -- with no import
-    in either direction.
+    ``get_job_result``, ``get_dataset_version`` and ``publish_dataset_version``
+    -- with no import in either direction.
     """
     from ...domains.kbase.berdl.dataset_publish import (
         DatasetPublisher,

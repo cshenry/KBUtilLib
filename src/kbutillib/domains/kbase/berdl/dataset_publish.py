@@ -311,11 +311,18 @@ class StagingPort(Protocol):
 class KBDLPort(Protocol):
     """The subset of ``KBDLServiceUtils`` this publisher calls.
 
-    A Protocol, NOT an import: ``upload_object`` and
-    ``poll_jobs_until_terminal`` already exist on the real client, while
+    A Protocol, NOT an import: ``upload_object``, ``poll_jobs_until_terminal``
+    and ``get_job_result`` already exist on the real client, while
     ``get_dataset_version`` and ``publish_dataset_version`` are added by the
     next task of this PRD. Writing against the shape lets both halves land
     independently, and lets the tests here run with no HTTP client at all.
+
+    Because nothing checks a Protocol at runtime, the SHAPE of each return
+    value matters as much as the method names. ``poll_jobs_until_terminal`` is
+    a bulk STATUS poller: its records never carry a job's result or an object
+    id. The id a ``KBDLUploadObject`` job stored comes only from
+    ``get_job_result`` (KBUtilLib issue #135: the first real publish,
+    2026-12-06, failed because this module read it from the poller).
     """
 
     def upload_object(
@@ -334,7 +341,18 @@ class KBDLPort(Protocol):
     def poll_jobs_until_terminal(
         self, job_ids: Sequence[str], **kwargs: Any
     ) -> Dict[str, Dict[str, Any]]:
-        """Wait until every job id is terminal; returns ``{id: status}``."""
+        """Wait until every job id is terminal; returns ``{id: status}``.
+
+        Each status carries ``state`` and timing/failure fields only -- NO
+        ``result`` and NO object id.
+        """
+        ...
+
+    def get_job_result(self, job_id: str) -> Dict[str, Any]:
+        """``GET /jobs/{id}/result`` of a COMPLETED job.
+
+        For ``KBDLUploadObject`` that is ``{"object_id": <sha256>}``.
+        """
         ...
 
     def get_dataset_version(self, name: str, version: str) -> Dict[str, Any]:
@@ -1138,19 +1156,20 @@ def _tombstone_of(value: Any) -> Optional[Any]:
     return None
 
 
-def _job_object_id(status: Mapping[str, Any]) -> Optional[str]:
-    """The object id a completed ``KBDLUploadObject`` job registered."""
-    if not isinstance(status, Mapping):
+def _job_object_id(result: Mapping[str, Any]) -> Optional[str]:
+    """The object id in a completed ``KBDLUploadObject`` job's RESULT.
+
+    ``result`` is what ``get_job_result`` returns -- ``{"object_id":
+    <sha256>}`` -- never a status record from ``poll_jobs_until_terminal``,
+    which carries no id at all (issue #135).
+    """
+    if not isinstance(result, Mapping):
         return None
-    result = status.get("result")
-    if isinstance(result, Mapping):
-        if isinstance(result.get("object_id"), str):
-            return result["object_id"]
-        ids = result.get("object_ids")
-        if isinstance(ids, (list, tuple)) and ids and isinstance(ids[0], str):
-            return ids[0]
-    if isinstance(status.get("object_id"), str):
-        return status["object_id"]
+    if isinstance(result.get("object_id"), str):
+        return result["object_id"]
+    ids = result.get("object_ids")
+    if isinstance(ids, (list, tuple)) and ids and isinstance(ids[0], str):
+        return ids[0]
     return None
 
 
@@ -1816,6 +1835,11 @@ class DatasetPublisher:
         NOTHING is registered and the workdir is KEPT, because the next run
         must be able to re-upload the identical manifest rather than build a
         second one.
+
+        The poll says only WHETHER each job completed. The id it stored is
+        read afterwards, one ``get_job_result`` per completed job (issue
+        #135); a publish uploads a handful of files, so that is a handful of
+        requests.
         """
         job_ids = [record["job_id"] for record in uploads if record["job_id"]]
         results = self._kbdl.poll_jobs_until_terminal(job_ids) if job_ids else {}
@@ -1835,7 +1859,9 @@ class DatasetPublisher:
         for record in uploads:
             observed = record["object_id"]
             if observed is None and record["job_id"]:
-                observed = _job_object_id(results.get(record["job_id"]) or {})
+                observed = _job_object_id(
+                    self._kbdl.get_job_result(record["job_id"]) or {}
+                )
             if observed is None:
                 raise ObjectIdMismatchError(
                     f"KBDL confirmed the upload of {record['name']} but reported "

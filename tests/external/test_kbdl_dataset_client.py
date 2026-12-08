@@ -515,3 +515,56 @@ def test_a_real_client_over_a_fake_session_satisfies_KBDLPort():
     assert verdict["target"] == target_snapshot
     assert session.calls[0]["method"] == "GET"
     assert session.calls[0]["url"] == f"{TEST_BASE_URL}/datasets/{DATASET}/latest"
+
+
+def test_confirm_uploads_reads_each_id_through_the_real_client(tmp_path):
+    """Issue #135, end to end in the KBDL direction.
+
+    ``_confirm_uploads`` runs over a REAL ``KBDLServiceUtils`` whose session
+    answers with the service's real shapes: ``POST /jobs/status`` carries
+    state only, and ``GET /jobs/{id}/result`` carries ``{"object_id": ...}``.
+    Before the fix this raised ``ObjectIdMismatchError`` ("reported no object
+    id"), exactly as the 2026-12-06 publish of genome_quality did.
+    """
+    pytest.importorskip("pyarrow")
+    from kbutillib.domains.kbase.berdl import dataset_publish as dp
+
+    part_id, manifest_id = "c" * 64, "e" * 64
+    status = {
+        "job_type": "KBDLUploadObject",
+        "state": "completed",
+        "submitted_at": "2026-12-06T19:52:24Z",
+        "started_at": "2026-12-06T19:52:25Z",
+        "finished_at": "2026-12-06T19:52:26Z",
+        "failure": None,
+        "auto_retry_count": 0,
+    }
+    session = FakeSession(
+        [
+            FakeResponse(
+                200,
+                {"jobs": {"job-part": dict(status), "job-man": dict(status)},
+                 "unknown": []},
+            ),
+            FakeResponse(200, {"object_id": part_id}),
+            FakeResponse(200, {"object_id": manifest_id}),
+        ]
+    )
+    publisher = dp.DatasetPublisher(
+        object(), object(), make_client(session), staging_root=None
+    )
+    uploads = [
+        {"name": "part-00000.parquet", "job_id": "job-part", "object_id": None,
+         "expected_object_id": part_id},
+        {"name": "MANIFEST.json", "job_id": "job-man", "object_id": None,
+         "expected_object_id": manifest_id},
+    ]
+
+    publisher._confirm_uploads(uploads, tmp_path)
+
+    assert [u["object_id"] for u in uploads] == [part_id, manifest_id]
+    assert [(c["method"], c["url"]) for c in session.calls] == [
+        ("POST", f"{TEST_BASE_URL}/jobs/status"),
+        ("GET", f"{TEST_BASE_URL}/jobs/job-part/result"),
+        ("GET", f"{TEST_BASE_URL}/jobs/job-man/result"),
+    ]

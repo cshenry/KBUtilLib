@@ -267,3 +267,37 @@ class TestCompareArms:
         b = score_arm("base", "rxn", {}, {"i0": frozenset({"rxn1"})})
         with pytest.raises(ValueError, match="different questions"):
             compare_arms(a, b)
+
+
+class TestUsageTokens:
+    """Provider token-key conventions differ, and the difference is silent.
+
+    Measured 2026-12-07: ALCF gpt-oss-120b returned
+    {"prompt_tokens": 2614, "completion_tokens": 321} while the reader looked
+    only for input_tokens/output_tokens, so every call recorded None tokens --
+    and a spend check fed by that silence bills nothing.
+    """
+
+    def test_openai_convention(self):
+        from kbutillib.domains.ai.council.sweep.proposer import _usage_tokens
+
+        assert _usage_tokens({"prompt_tokens": 2614, "completion_tokens": 321}) == (
+            2614, 321, 2935,
+        )
+
+    def test_anthropic_convention(self):
+        from kbutillib.domains.ai.council.sweep.proposer import _usage_tokens
+
+        assert _usage_tokens({"input_tokens": 10, "output_tokens": 4}) == (10, 4, 14)
+
+    def test_explicit_total_wins_over_sum(self):
+        from kbutillib.domains.ai.council.sweep.proposer import _usage_tokens
+
+        assert _usage_tokens(
+            {"prompt_tokens": 10, "completion_tokens": 4, "total_tokens": 99}
+        ) == (10, 4, 99)
+
+    def test_empty_usage_is_all_none(self):
+        from kbutillib.domains.ai.council.sweep.proposer import _usage_tokens
+
+        assert _usage_tokens(None) == (None, None, None)

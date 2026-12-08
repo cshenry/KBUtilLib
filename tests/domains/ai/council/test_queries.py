@@ -706,6 +706,8 @@ class TestRegistry:
         first = registry.seed_builtins()
         assert sorted((s.name, s.version) for s in first) == [
             ("ec_map", "1"),
+            ("ec_map", "2"),
+            ("ec_map", "3"),
             ("go_mf", "1"),
             ("go_mf", "3"),
             ("go_mf", "4"),
@@ -718,6 +720,8 @@ class TestRegistry:
         rows = registry.list()
         assert sorted((r["name"], r["version"]) for r in rows) == [
             ("ec_map", "1"),
+            ("ec_map", "2"),
+            ("ec_map", "3"),
             ("go_mf", "1"),
             ("go_mf", "3"),
             ("go_mf", "4"),

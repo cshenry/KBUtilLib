@@ -40,6 +40,8 @@ __all__ = [
     "go_mf_adjudicate",
     "reaction_pickup_v4",
     "ec_map_v1",
+    "ec_map_v2",
+    "ec_map_v3",
     "pickup_critic_approved",
     "PICKUP_MAX_PICKS",
     "CONSISTENT_VERDICTS",
@@ -328,5 +330,62 @@ def ec_map_v1(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]
     ec_map with its neighbours should find the same two slots filled, and find
     here the reason this one is empty of logic rather than wondering whether a
     translation was forgotten.
+    """
+    return generic_postprocess(spec, role, parsed)
+
+
+def ec_map_v2(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
+    """EC, closed menu: the generic rename, and ``menu_gap`` dropped.
+
+    The proposer and meta shapes are @1's and so are the package's generic ones
+    with ``id_field: ec``; :func:`generic_postprocess` does all of that.
+
+    The CRITIC answers with a sixth field @1 has no use for.  ``menu_gap`` says
+    the annotation had a clear EC assignment and the MENU DID NOT CONTAIN IT --
+    a retrieval failure rather than a council failure, and the cheap corpus-wide
+    measurement of whether k=25 over ``candidates-current.tsv`` was deep enough.
+    It is asked for because it is worth knowing, and DROPPED here because the
+    engine's generic critic shape has five fields: a sixth reaching the engine
+    would invite it to start interpreting a signal that is about retrieval, not
+    about the council.  It is not lost -- ``calls.reply_parsed`` holds the reply
+    in this query type's own vocabulary, which is where ``go_mf_adjudicate``'s
+    research fields survive for the same reason.
+
+    ``generic_postprocess`` is called rather than reimplemented, so the drop is
+    a consequence of the generic shape having five keys rather than a list of
+    fields kept here that would drift from it.
+    """
+    return generic_postprocess(spec, role, parsed)
+
+
+def ec_map_v3(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
+    """EC, closed menu WITH partial roll-ups: the rename, two critic fields gone.
+
+    :func:`ec_map_v2`'s shape with a second research field on the critic.  @3's
+    critic answers SEVEN fields; the engine's generic critic shape has five, and
+    both extras are dropped:
+
+    * ``menu_gap`` -- the annotation has a clear assignment the menu does not
+      contain AT ANY LEVEL.  Narrower than @2's field of the same name by
+      design: under @3 a missing leaf whose correct roll-up IS offered is not a
+      gap.  A measurement about RETRIEVAL.
+    * ``rollup_misuse`` -- the council answered at the wrong LEVEL of
+      specificity, in either direction.  This is the measurement that decides
+      whether @3 is an improvement on @2 or merely vaguer, and it cannot be read
+      off the final ids: a set can sit at the wrong level while every id in it
+      is chemically reasonable.  A measurement about the ANSWER'S LEVEL.
+
+    Neither is about whether the COUNCIL was right, which is all the engine
+    counts, and a generic shape carrying them would invite the engine to start
+    interpreting them.  Both survive in full in ``calls.reply_parsed``, which
+    holds the reply in this query type's own vocabulary -- the treatment
+    ``go_mf_adjudicate`` gives its research fields and ``ec_map_v2`` gives
+    ``menu_gap``.
+
+    NOT HANDLED HERE, because this is the wrong layer: a verdict containing both
+    a leaf and a roll-up that covers it.  An adapter sees one seat's reply, not
+    the final set, and ``tally`` checks menu MEMBERSHIP with no notion of EC
+    prefixes.  It is a post-hoc sweep over ``selected_ids``; see the query
+    type's ``attribution``.
     """
     return generic_postprocess(spec, role, parsed)

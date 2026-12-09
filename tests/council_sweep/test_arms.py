@@ -9,6 +9,7 @@ from kbutillib.domains.ai.council.sweep.arms import (
     BASE,
     apply_item_transform,
     arm_by_name,
+    OracleUnavailable,
     inject_gold,
     overlay_decline,
     overlay_guideline,
@@ -75,30 +76,109 @@ class TestMenuSizeArms:
 
 
 class TestOracleArm:
-    def test_missing_gold_is_appended_not_promoted(self):
-        # Gold absent from the top 25.
-        m = menu(gold=("1.1.1.40",))
-        out = inject_gold(m, 25)
-        assert len(out.entries) == 26
-        assert out.entries[-1].id == "1.1.1.40"
-        assert out.entries[-1].metadata["origin"] == "oracle"
-        # Putting it first would measure position bias, not selection.
-        assert out.entries[0].id == "1.1.1.1"
+    """The oracle entry must be INDISTINGUISHABLE, not merely present.
+
+    The first implementation appended
+    ``MenuEntry(id=gold, label="(gold, injected)", description=None)`` and the
+    arm measured NOTHING: three models picked the injected entry 0 times across
+    273 items. The old test asserted the ID was on the menu, which was true and
+    passes under both hypotheses -- it could not distinguish "the answer is
+    available" from "the answer is available but unpickable". These tests assert
+    pickability instead.
+    """
+
+    LOOKUP = {
+        "rxn00134": {"id": "rxn00134", "name": "ATP:adenosine 5'-phosphotransferase",
+                     "equation": "(1) cpd00002[0] + (1) cpd00182[0] => (1) cpd00008[0]"},
+        "rxn99999": {"id": "rxn99999", "name": "test reaction",
+                     "equation": "(1) cpd00001[0] => (1) cpd00009[0]"},
+    }
+
+    def _rxn_menu(self, gold, n=25, item_id="i1"):
+        return ItemMenu(
+            item_id=item_id, query_type="rxn", query_string="some role",
+            entries=tuple(
+                MenuEntry(id=f"rxn{k:05d}", label=f"real name {k}",
+                          description=f"(1) A[c] => (1) B{k}[c]", rank=k,
+                          score=0.333, metadata={"skos": "relatedMatch"})
+                for k in range(1, n + 1)
+            ),
+            gold=frozenset(gold),
+        )
+
+    def test_injected_label_is_the_real_name_not_a_placeholder(self):
+        out = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        inj = [e for e in out.entries if e.id == "rxn00134"][0]
+        assert inj.label == "ATP:adenosine 5'-phosphotransferase"
+        for banned in ("inject", "gold", "oracle", "placeholder"):
+            assert banned not in inj.label.lower()
+
+    def test_injected_entry_carries_an_equation(self):
+        out = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        inj = [e for e in out.entries if e.id == "rxn00134"][0]
+        assert inj.description and "=>" in inj.description
+
+    def test_injected_score_is_inside_the_menus_own_range(self):
+        # 0.000 against a populated distribution is a tell on its own.
+        out = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        inj = [e for e in out.entries if e.id == "rxn00134"][0]
+        others = [e.score for e in out.entries if e.id != "rxn00134"]
+        assert min(others) <= inj.score <= max(others)
+
+    def test_injected_entry_matches_its_neighbours_match_vocabulary(self):
+        out = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        inj = [e for e in out.entries if e.id == "rxn00134"][0]
+        assert inj.metadata.get("skos") == "relatedMatch"
+
+    def test_injection_is_not_always_last(self):
+        # Always-last is as strong a tell as always-first.
+        positions = set()
+        for n in range(12):
+            m = self._rxn_menu(["rxn00134"], item_id=f"item{n}")
+            out = inject_gold(m, 25, lookup=self.LOOKUP)
+            inj = [e for e in out.entries if e.id == "rxn00134"][0]
+            positions.add(inj.rank)
+        assert len(positions) > 1, f"injection rank never varied: {positions}"
+        assert positions != {26}, "injection is always last"
+
+    def test_ranks_are_renumbered_contiguously_after_insertion(self):
+        out = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        assert [e.rank for e in out.entries] == list(range(1, len(out.entries) + 1))
+
+    def test_injection_is_deterministic(self):
+        a = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        b = inject_gold(self._rxn_menu(["rxn00134"]), 25, lookup=self.LOOKUP)
+        assert [e.id for e in a.entries] == [e.id for e in b.entries]
 
     def test_gold_already_present_is_left_alone(self):
-        out = inject_gold(menu(gold=("1.1.1.3",)), 25)
+        out = inject_gold(self._rxn_menu(["rxn00003"]), 25, lookup=self.LOOKUP)
         assert len(out.entries) == 25
-        assert all(e.metadata.get("origin") != "oracle" for e in out.entries)
+        assert all((e.metadata or {}).get("origin") != "oracle" for e in out.entries)
 
-    def test_oracle_makes_gold_reachable_by_construction(self):
-        m = menu(gold=("1.1.1.44",))
+    def test_oracle_makes_gold_reachable(self):
+        m = self._rxn_menu(["rxn00134"])
         assert not m.gold_on_menu(25)
-        assert inject_gold(m, 25).gold_on_menu(26)
+        assert inject_gold(m, 25, lookup=self.LOOKUP).gold_on_menu()
 
     def test_multi_gold_all_injected(self):
-        m = menu(gold=("1.1.1.40", "1.1.1.41"))
-        out = inject_gold(m, 10)
+        m = self._rxn_menu(["rxn00134", "rxn99999"])
+        out = inject_gold(m, 25, lookup=self.LOOKUP)
         assert out.gold <= {e.id for e in out.entries}
+
+    def test_unresolvable_gold_is_refused_not_placeheld(self):
+        # 15 of 549 gold reaction ids have no lookup row. Those items must be
+        # EXCLUDED from the arm; a placeholder is the bug this class records.
+        m = self._rxn_menu(["sul00003"])
+        with pytest.raises(OracleUnavailable, match="absent from the reaction lookup"):
+            inject_gold(m, 25, lookup=self.LOOKUP)
+
+    def test_non_reaction_query_types_are_refused_rather_than_faked(self):
+        m = ItemMenu(item_id="i1", query_type="ec", query_string="r",
+                     entries=(MenuEntry(id="1.1.1.1", label="x", description="d",
+                                        rank=1, score=1.0),),
+                     gold=frozenset({"9.9.9.9"}))
+        with pytest.raises(OracleUnavailable, match="not built"):
+            inject_gold(m, 25, lookup=self.LOOKUP)
 
 
 class TestEntryFormatArms:

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .ids import ec_id
@@ -53,31 +54,136 @@ BASE = {
 # ---------------------------------------------------------------------------
 
 
-def inject_gold(menu: ItemMenu, k: Optional[int]) -> ItemMenu:
-    """The ORACLE menu (arm B5): ensure every gold id is on the menu.
+#: CONCORDIA's own id -> {id, name, equation} table (27,553 reactions). The
+#: SAME table its retrieved menu entries are built from, which is the point: an
+#: injected entry drawn from anywhere else would differ in wording or units and
+#: become identifiable again.
+REACTION_LOOKUP = Path("/scratch/jplfaria/CONCORDIA-live/data/modelseed_reactions_lookup.json")
 
-    Gold already present is left where the retriever put it; anything missing
-    is appended with a metadata origin of ``oracle`` so it can never be
-    mistaken for a retrieval hit in a later analysis.  Appended rather than
-    inserted at the top: putting the answer first would measure position bias
-    rather than selection.
+_RXN_LOOKUP: Optional[Dict[str, Mapping[str, str]]] = None
 
-    This arm exists to separate retrieval failure from selection failure, and
-    on the reaction half it is the most informative arm in the screen --
-    measured retriever recall@25 there is 0.318, so a closed-menu reaction arm
-    cannot score above it however good the prompt is.
+
+def reaction_lookup() -> Dict[str, Mapping[str, str]]:
+    global _RXN_LOOKUP
+    if _RXN_LOOKUP is None:
+        import json
+
+        _RXN_LOOKUP = {
+            r["id"]: r for r in json.loads(REACTION_LOOKUP.read_text()) if r.get("id")
+        }
+    return _RXN_LOOKUP
+
+
+class OracleUnavailable(RuntimeError):
+    """The gold for this item cannot be given a realistic menu entry."""
+
+
+def _insertion_rank(item_id: str, n: int) -> int:
+    """A deterministic but position-neutral slot in ``1..n+1``.
+
+    NOT last, and not first.  Always-last is as strong a tell as always-first:
+    a model that learns "the injected answer is the final row" is reading the
+    layout, not the chemistry.  Seeded on the item id so the arm is
+    reproducible and auditable without being systematic.
+    """
+    import hashlib
+
+    h = int(hashlib.sha256(item_id.encode("utf8")).hexdigest()[:8], 16)
+    return 1 + (h % max(1, n))
+
+
+def inject_gold(
+    menu: ItemMenu, k: Optional[int], *, lookup: Optional[Mapping[str, Mapping[str, str]]] = None
+) -> ItemMenu:
+    """The ORACLE menu (arm B5): put the gold on the menu, INDISTINGUISHABLY.
+
+    WHY THIS IS NOT "APPEND THE ID".  The first version of this function
+    appended ``MenuEntry(id=gold, label="(gold, injected)", description=None)``
+    and the arm measured NOTHING: across 273 items whose gold the retriever had
+    missed, three models picked the injected entry **0 times**.  The rendered
+    row was
+
+        26 | rxn00134 | (gold, injected) | - | 0.000 |  |
+
+    against a real row
+
+        25 | rxn29996 | Carbamate kinase | - | 0.333 | relatedMatch |
+
+    -- four independent tells: a self-naming label, no equation, a score of
+    0.000 against a populated distribution, and always-last placement.  The arm
+    could only ever have reported "models cannot select even when shown the
+    answer", which would have been a conclusion about the placeholder.
+
+    So the injected entry now carries the gold reaction's REAL name and its
+    named-compound equation from the same table CONCORDIA serves, a score
+    inside the menu's own range, the same match vocabulary as its neighbours,
+    and a position-neutral rank.  ``metadata.origin`` stays ``"oracle"`` for
+    analysis and is NOT rendered into the prompt (verified: the string
+    "oracle" does not appear in a rendered oracle prompt).
+
+    Raises:
+        OracleUnavailable: a gold id has no entry in the lookup, so no honest
+            menu row can be built for it.  15 of 549 gold reaction ids are in
+            this state, affecting 22 of 400 items.  Those items are EXCLUDED
+            from the arm rather than injected as placeholders -- a placeholder
+            is exactly the defect this docstring exists to record.
     """
     entries = list(menu.entries if k is None else menu.entries[:k])
     present = {e.id for e in entries}
     missing = [g for g in sorted(menu.gold) if g not in present]
-    for g in missing:
-        entries.append(
-            MenuEntry(
-                id=g, label="(gold, injected)", description=None,
-                rank=len(entries) + 1, score=None,
-                metadata={"origin": "oracle"},
-            )
+    if not missing:
+        return ItemMenu(
+            item_id=menu.item_id, query_type=menu.query_type,
+            query_string=menu.query_string, entries=tuple(entries), gold=menu.gold,
         )
+    if menu.query_type != "rxn":
+        # EC and GO entries carry label+definition from their own candidate
+        # tables; injecting those is a separate job and is not needed yet.
+        raise OracleUnavailable(
+            f"oracle injection for query_type {menu.query_type!r} is not built; "
+            "only reactions have a lookup wired"
+        )
+
+    table = dict(lookup) if lookup is not None else reaction_lookup()
+    unknown = [g for g in missing if g not in table]
+    if unknown:
+        raise OracleUnavailable(
+            f"{menu.item_id}: gold {unknown} absent from the reaction lookup, so "
+            "no entry indistinguishable from a retrieved one can be built; "
+            "EXCLUDE this item from the oracle arm rather than injecting a "
+            "placeholder (a placeholder measures nothing -- it was picked 0 of "
+            "273 times)"
+        )
+
+    # Score and match vocabulary taken from the menu's own distribution.
+    scores = [e.score for e in entries if e.score is not None]
+    plausible = (sum(scores) / len(scores)) if scores else None
+    skos_vals = [
+        str((e.metadata or {}).get("skos") or "") for e in entries
+    ]
+    skos_vals = [v for v in skos_vals if v]
+    skos = max(set(skos_vals), key=skos_vals.count) if skos_vals else "relatedMatch"
+
+    from .menus import name_equation
+
+    for g in missing:
+        row = table[g]
+        entries.insert(
+            _insertion_rank(menu.item_id + g, len(entries)) - 1,
+            MenuEntry(
+                id=g,
+                label=str(row.get("name") or ""),
+                description=name_equation(str(row.get("equation") or "")) or None,
+                rank=0,  # renumbered below
+                score=None if plausible is None else round(float(plausible), 6),
+                metadata={"origin": "oracle", "skos": skos},
+            ),
+        )
+    entries = [
+        MenuEntry(id=e.id, label=e.label, description=e.description, rank=i,
+                  score=e.score, metadata=dict(e.metadata))
+        for i, e in enumerate(entries, start=1)
+    ]
     return ItemMenu(
         item_id=menu.item_id, query_type=menu.query_type,
         query_string=menu.query_string, entries=tuple(entries), gold=menu.gold,

@@ -405,7 +405,157 @@ def _rxn_menu(arg):
     return item_id, entries
 
 
-_BUILDERS = {"ec": (_ec_menu, init_ec), "go": (_go_menu, init_go), "rxn": (_rxn_menu, init_rxn)}
+# ---------------------------------------------------------------------------
+# reaction retriever v2: Vibhav's Type 1 selected_hybrid, text_only profile
+# ---------------------------------------------------------------------------
+
+#: His reaction study tree. READ-ONLY -- nothing is written into it, and
+#: ``sys.dont_write_bytecode`` is set before his module is exec'd so importing
+#: it cannot drop a ``__pycache__`` beside his source.
+VIBHAV_RXN = Path(
+    "/scratch/vsetlur/function-ontology-mapping-program/studies/02_function_to_reaction"
+)
+RXN_V2_SOURCE = VIBHAV_RXN / "pipelines/type_1/selected_hybrid/source.py"
+
+#: WHY v2 EXISTS. v1 used CONCORDIA's GenericCandidateSource, chosen in
+#: November because his reaction ranker then took KEGG KO ids. In this sweep
+#: that retriever is crippled three ways: its EC route never fires (the pilot
+#: queries are EC-stripped and it is called with ec=""), it ranks token
+#: Jaccard against reaction NAMES only, and it searches all of ModelSEED.
+#: Measured v1 recall@25 on the full-gold criterion was 0.318.
+#:
+#: v2 is his Type 1 ``selected_hybrid`` at the ``text_only`` profile:
+#: 0.65 * field-aware BM25 (k1=1.2, b=0.75) + 0.35 * character-trigram cosine
+#: over 43,774 candidate documents, with deterministic candidate-id tie
+#: breaking. The EC bonus in his formula applies ONLY to ``text_plus_ec`` and
+#: is therefore never reached here.
+
+_RXN2_MOD = None
+_RXN2_DOCS: Optional[List[Mapping[str, object]]] = None
+_RXN2_INDEX = None
+_RXN2_EC: Dict[str, str] = {}
+_RXN2_FALLBACK: Dict[str, Mapping[str, str]] = {}
+_RXN2_LOOKUP: Dict[str, Mapping[str, str]] = {}
+
+
+def _normalise_compartments(text: str) -> str:
+    """His ``definition`` writes ``[0]``/``[1]``; CONCORDIA renders ``[c]``/``[e]``.
+
+    Normalised so a fallback entry is visually indistinguishable from a
+    CONCORDIA-sourced one.  Measured over 4,000 shared ids: after this
+    substitution 89.3% of equations and 97.0% of names are character-identical
+    between the two sources, so the fallback is a drop-in.
+    """
+    return (text or "").replace("[0]", "[c]").replace("[1]", "[e]")
+
+
+def init_rxn_v2() -> Dict[str, object]:
+    """Load his Type 1 text_only retriever and the entry-rendering sources."""
+    global _RXN2_MOD, _RXN2_DOCS, _RXN2_INDEX, _RXN2_EC, _RXN2_FALLBACK, _RXN2_LOOKUP
+    import gzip
+    import re as _re
+    import sys as _sys
+
+    _sys.dont_write_bytecode = True  # never write into his tree
+    mod = _load_module("selected_hybrid_rxn", RXN_V2_SOURCE, VIBHAV_RXN / "pipelines" / "support")
+    cfg = mod.config_load()
+    mod.assert_inputs(cfg)  # his own lineage/hash gate; raises if inputs drifted
+    docs = mod.load_candidates("text_only")
+    index = mod.build_index(docs)
+    _RXN2_MOD, _RXN2_DOCS, _RXN2_INDEX = mod, docs, index
+    # EC per reaction, computed by HIS candidate_ec() -- display only. It is
+    # never an input to text_only ranking, exactly as CONCORDIA's ec was
+    # display-only in v1, and it is what the rxn-equation-plus-ec arm appends.
+    _RXN2_EC = {d["id"]: "; ".join(d["ec"]) for d in docs}
+
+    # Rendering sources: CONCORDIA's lookup is primary (so v2 entries render
+    # exactly as v1's did); his own name/definition is the fallback for the
+    # 37% of his universe CONCORDIA does not carry. Leaving those blank would
+    # make them differ in KIND from their neighbours, which is the defect that
+    # invalidated the first oracle arm.
+    from .arms import reaction_lookup
+
+    _RXN2_LOOKUP = dict(reaction_lookup())
+    fb: Dict[str, Mapping[str, str]] = {}
+    pat_name = _re.compile(r"(?m)^name: (.*)$")
+    pat_def = _re.compile(r"(?m)^definition: (.*)$")
+    with gzip.open(
+        VIBHAV_RXN / "data/candidate/candidate-text-text_only.jsonl.gz", "rt", encoding="utf8"
+    ) as fh:
+        for line in fh:
+            o = json.loads(line)
+            t = o["text"]
+            mn, md = pat_name.search(t), pat_def.search(t)
+            fb[o["candidate_id"]] = {
+                "name": (mn.group(1) if mn else ""),
+                "equation": _normalise_compartments(md.group(1) if md else ""),
+            }
+    _RXN2_FALLBACK = fb
+    return {
+        "retriever": "vibhav/type_1/selected_hybrid",
+        "profile": "text_only",
+        "source_tree": str(VIBHAV_RXN),
+        "universe": len(docs),
+        "formula": cfg["formula"],
+        "manifest_id": cfg["expected"]["manifest_id"],
+        "candidate_hash": cfg["expected"]["candidate_hash"],
+        "label_source_primary": "concordia/modelseed_reactions_lookup.json",
+        "label_source_fallback": "vibhav candidate-text-text_only (name/definition)",
+        "ec_in_retrieval": False,
+        "template_filter": False,
+    }
+
+
+def _rxn_v2_menu(arg):
+    item_id, query, k_max, _force = arg
+    # text ONLY: no EC argument reaches his ranker, and text_only never applies
+    # the EC bonus even if one were present.
+    q = {
+        "query_id": item_id, "profile": "text_only", "text": query,
+        "ec": None, "ec_state": "missing", "source": "ours",
+        "gold_state": "unknown", "gold_ids": (), "split": "ours",
+    }
+    ranked = _RXN2_MOD.rank(q, _RXN2_DOCS, _RXN2_INDEX)
+    entries = []
+    for pos, (cid, score) in enumerate(
+        zip(ranked.candidate_ids[:k_max], ranked.scores[:k_max]), start=1
+    ):
+        row = _RXN2_LOOKUP.get(cid)
+        if row:
+            label = str(row.get("name") or "")
+            desc = name_equation(str(row.get("equation") or ""))
+            src = "concordia"
+        else:
+            fb = _RXN2_FALLBACK.get(cid, {})
+            label = str(fb.get("name") or "")
+            desc = str(fb.get("equation") or "")
+            src = "vibhav"
+        entries.append(
+            {
+                "id": rxn_id(cid),
+                "label": label,
+                "description": desc or None,
+                "rank": pos,
+                "score": round(float(score), 6),
+                "metadata": {
+                    "ec": _RXN2_EC.get(cid, ""),
+                    # Blank on EVERY entry: CONCORDIA's match vocabulary has no
+                    # Type 1 equivalent, so no entry may carry one.
+                    "skos": "",
+                    "origin": "type1_text_only",
+                    "label_source": src,
+                },
+            }
+        )
+    return item_id, entries
+
+
+_BUILDERS = {
+    "ec": (_ec_menu, init_ec),
+    "go": (_go_menu, init_go),
+    "rxn": (_rxn_menu, init_rxn),
+    "rxn_v2": (_rxn_v2_menu, init_rxn_v2),
+}
 
 
 def build_menus(

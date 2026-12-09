@@ -85,6 +85,12 @@ TEMPLATE_DIR = Path(
 K_MAX = 50
 BASE_K = 25
 
+#: builder key -> SEMANTIC query type. A retriever variant is not a new query
+#: type: the gold, the scorer and the arms are all keyed on "rxn". Conflating
+#: the two zeroed every gold set on the first v2 build (recall 0.000 with no
+#: empty menus) and would also have made inject_gold refuse every item.
+BUILDER_QUERY_TYPE = {"ec": "ec", "go": "go", "rxn": "rxn", "rxn_v2": "rxn"}
+
 #: ModelSEED compartment index -> the letter the prompts explain.
 COMPARTMENTS = {"0": "c", "1": "e"}
 
@@ -578,8 +584,9 @@ def build_menus(
         raise ValueError(f"unknown query_type {query_type!r}") from None
 
     identity = init()
+    semantic = BUILDER_QUERY_TYPE.get(query_type, query_type)
     jobs = [(i.item_id, i.query_string, k_max, force_explicit_ec) for i in items]
-    gold_by_id = {i.item_id: i.gold_for(query_type) for i in items}
+    gold_by_id = {i.item_id: i.gold_for(semantic) for i in items}
     query_by_id = {i.item_id: i.query_string for i in items}
 
     if nproc > 1 and len(jobs) > 1:
@@ -591,7 +598,7 @@ def build_menus(
     menus = [
         ItemMenu(
             item_id=item_id,
-            query_type=query_type,
+            query_type=semantic,
             query_string=query_by_id[item_id],
             entries=tuple(MenuEntry(**e) for e in entries),
             gold=gold_by_id[item_id],
@@ -600,7 +607,8 @@ def build_menus(
     ]
     identity = {
         **identity,
-        "query_type": query_type,
+        "builder": query_type,
+        "query_type": semantic,
         "k_max": k_max,
         "base_k": BASE_K,
         "force_explicit_ec": bool(force_explicit_ec),
@@ -612,6 +620,27 @@ def build_menus(
 # ---------------------------------------------------------------------------
 # recall and writing
 # ---------------------------------------------------------------------------
+
+
+def assert_gold_attached(menus: Sequence[ItemMenu]) -> None:
+    """Refuse a menu set with no gold anywhere.
+
+    Recall of exactly 0.000 at every k, with zero empty menus, is not a
+    retrieval result -- it is the gold failing to attach. That happened on the
+    first v2 build, because the BUILDER key ("rxn_v2") was used as the gold key
+    and ``gold_for("rxn_v2")`` returns an empty set. Reporting it as a
+    retriever comparison would have been a wrong conclusion about Vibhav's
+    retriever, so this is checked before any recall number is written.
+    """
+    if not menus:
+        return
+    with_gold = sum(1 for m in menus if m.gold)
+    if with_gold == 0:
+        raise RuntimeError(
+            f"all {len(menus)} menus have an EMPTY gold set, so every recall "
+            "number would be 0.000. This is a gold-attachment bug, not a "
+            "retrieval result -- check BUILDER_QUERY_TYPE for this builder key."
+        )
 
 
 def menu_recall(menus: Sequence[ItemMenu], ks: Sequence[int] = (10, 25, 50)) -> Dict[str, object]:
@@ -647,6 +676,7 @@ def write_menus(
 ) -> Dict[str, object]:
     """Write ``menus_<type>.jsonl``, its sha256 and its stats."""
     out_dir = Path(out_dir)
+    assert_gold_attached(menus)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"menus_{query_type}.jsonl"
     with open(path, "w", encoding="utf8") as fh:

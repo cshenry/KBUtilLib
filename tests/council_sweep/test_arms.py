@@ -130,6 +130,27 @@ class TestOracleArm:
         inj = [e for e in out.entries if e.id == "rxn00134"][0]
         assert inj.metadata.get("skos") == "relatedMatch"
 
+    def test_blank_neighbour_vocabulary_is_mirrored_as_blank(self):
+        """v2 menus leave skos blank on every entry; the injection must too.
+
+        Dropping blanks and defaulting to "relatedMatch" made the injected row
+        render "| relatedMatch |" among blanks -- identifiable, which is the
+        defect that invalidated the original placeholder. 0 of 121 injected v2
+        entries matched their neighbours before the fix.
+        """
+        m = ItemMenu(
+            item_id="i1", query_type="rxn", query_string="r",
+            entries=tuple(
+                MenuEntry(id=f"rxn{k:05d}", label=f"n{k}", description="(1) A[c] => (1) B[c]",
+                          rank=k, score=0.5, metadata={"skos": ""})
+                for k in range(1, 26)
+            ),
+            gold=frozenset({"rxn00134"}),
+        )
+        out = inject_gold(m, 25, lookup=self.LOOKUP)
+        inj = [e for e in out.entries if e.id == "rxn00134"][0]
+        assert inj.metadata.get("skos") == ""
+
     def test_injection_is_not_always_last(self):
         # Always-last is as strong a tell as always-first.
         positions = set()
@@ -257,3 +278,46 @@ class TestSpecOverlays:
         out = overlay_guideline(self._spec())
         sysmsg = out["roles"]["proposer"]["system"].lower()
         assert "subunit" in sysmsg and "transporter" in sysmsg
+
+
+class TestBuilderQueryTypeMapping:
+    """A retriever variant is not a new query type.
+
+    The first v2 reaction build reported recall 0.000 at every k with zero
+    empty menus, because the BUILDER key "rxn_v2" was used as the gold key and
+    GoldItem.gold is keyed "rxn". Reporting that would have been a wrong
+    conclusion about someone else's retriever.
+    """
+
+    def test_builder_keys_map_to_semantic_types(self):
+        from kbutillib.domains.ai.council.sweep.menus import BUILDER_QUERY_TYPE
+
+        assert BUILDER_QUERY_TYPE["rxn_v2"] == "rxn"
+        assert BUILDER_QUERY_TYPE["rxn"] == "rxn"
+        assert set(BUILDER_QUERY_TYPE.values()) <= {"ec", "go", "rxn"}
+
+    def test_gold_resolves_through_the_mapping(self):
+        from kbutillib.domains.ai.council.sweep import gold as goldmod
+        from kbutillib.domains.ai.council.sweep.menus import BUILDER_QUERY_TYPE
+
+        item = goldmod.sweep_items("rxn")[0]
+        assert item.gold_for(BUILDER_QUERY_TYPE["rxn_v2"]), "gold must attach for rxn_v2"
+
+    def test_all_empty_gold_is_refused(self):
+        import pytest
+
+        from kbutillib.domains.ai.council.sweep.menus import (
+            ItemMenu,
+            MenuEntry,
+            assert_gold_attached,
+        )
+
+        bad = [
+            ItemMenu(item_id=f"i{n}", query_type="rxn", query_string="r",
+                     entries=(MenuEntry(id="rxn1", label="x", description="d",
+                                        rank=1, score=1.0),),
+                     gold=frozenset())
+            for n in range(3)
+        ]
+        with pytest.raises(RuntimeError, match="EMPTY gold set"):
+            assert_gold_attached(bad)

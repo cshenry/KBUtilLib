@@ -158,11 +158,16 @@ def inject_gold(
     # Score and match vocabulary taken from the menu's own distribution.
     scores = [e.score for e in entries if e.score is not None]
     plausible = (sum(scores) / len(scores)) if scores else None
-    skos_vals = [
-        str((e.metadata or {}).get("skos") or "") for e in entries
-    ]
-    skos_vals = [v for v in skos_vals if v]
-    skos = max(set(skos_vals), key=skos_vals.count) if skos_vals else "relatedMatch"
+    # Mirror the neighbours' match vocabulary EXACTLY, blanks included. The
+    # first version dropped blanks and then defaulted to "relatedMatch", which
+    # was right for v1 (CONCORDIA populates it) and WRONG for v2, where the
+    # column has no Type 1 equivalent and is blank on every entry -- so the
+    # injected row rendered "| relatedMatch |" among blanks and was
+    # identifiable again. Measured: 0 of 121 injected v2 entries matched their
+    # neighbours before this fix. Same defect class as the original
+    # placeholder; whatever the neighbours carry is what the injection carries.
+    skos_vals = [str((e.metadata or {}).get("skos") or "") for e in entries]
+    skos = max(set(skos_vals), key=skos_vals.count) if skos_vals else ""
 
     from .menus import name_equation
 

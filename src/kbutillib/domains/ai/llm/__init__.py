@@ -70,13 +70,25 @@ import threading
 import weakref
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
-from .protocol import REQUIRED_MEMBERS, ApiType, missing_members
+from .protocol import (
+    DEFERRED_MEMBERS,
+    REQUIRED_MEMBERS,
+    ApiType,
+    missing_deferred_members,
+    missing_members,
+)
+from .protocol import supports_deferred as _api_supports_deferred
 from .types import (
+    DEFERRED_STATES,
     LLM_ERROR_KINDS,
     AuthError,
     BillingGuardRefused,
     CallError,
     CallTimeout,
+    DeferredItem,
+    DeferredResults,
+    DeferredState,
+    DeferredSubmission,
     InvalidOutput,
     LLMError,
     LLMException,
@@ -95,6 +107,8 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "BUILTIN_API_TYPES",
+    "DEFERRED_MEMBERS",
+    "DEFERRED_STATES",
     "ENTRY_POINT_GROUP",
     "LLM_ERROR_KINDS",
     "REQUIRED_MEMBERS",
@@ -103,6 +117,10 @@ __all__ = [
     "BillingGuardRefused",
     "CallError",
     "CallTimeout",
+    "DeferredItem",
+    "DeferredResults",
+    "DeferredState",
+    "DeferredSubmission",
     "InvalidOutput",
     "LLMError",
     "LLMException",
@@ -126,7 +144,9 @@ __all__ = [
     "models_api",
     "preflight",
     "preflight_api",
+    "missing_deferred_members",
     "register_api_type",
+    "supports_deferred",
     "supports_web_search",
 ]
 
@@ -141,6 +161,7 @@ BUILTIN_API_TYPES = (
     "argo",
     "claude_cli",
     "codex_cli",
+    "google",
     "openai",
 )
 
@@ -462,6 +483,33 @@ def supports_web_search(
     return bool(getattr(get_api(api_type, endpoint), "supports_web_search", False))
 
 
+def supports_deferred(
+    api_type: str, endpoint: Optional[Mapping[str, Any]] = None
+) -> bool:
+    """Can *api_type* at *endpoint* take a DEFERRED (provider-batch) submission?
+
+    Synchronous and free, exactly like :func:`supports_web_search`: the
+    answer is a class attribute plus three method lookups, so nothing is
+    asked of a provider and nothing is spent.  ``google`` is true (Gemini
+    Batch Mode); every other shipped api type is false.
+
+    True requires BOTH the ``supports_deferred`` flag AND all of
+    :data:`DEFERRED_MEMBERS` -- see :func:`.protocol.supports_deferred` for
+    why each half alone is refused.  :func:`missing_deferred_members` says
+    which methods are absent, which is what a configuration error should
+    report.
+
+    Ask BEFORE routing work to a deferred queue.  A caller that submits to an
+    api type which cannot defer has, by then, already CLAIMED the calls it
+    meant to submit; learning it here costs nothing and strands nothing.
+
+    Raises:
+        KeyError: *api_type* is not registered -- the same configuration
+            mistake, reported the same way, as every other verb here.
+    """
+    return _api_supports_deferred(get_api(api_type, endpoint))
+
+
 async def kill_cli_children() -> int:
     """Kill and reap every CLI child process this PROCESS still has running.
 
@@ -694,6 +742,12 @@ def _make_openai(endpoint: Mapping[str, Any]) -> Any:
     return OpenAICompatibleBackend(endpoint)
 
 
+def _make_google(endpoint: Mapping[str, Any]) -> Any:
+    from .apis.google import GoogleBackend
+
+    return GoogleBackend(endpoint)
+
+
 def _make_claude_cli(endpoint: Mapping[str, Any]) -> Any:
     from .apis.cli import ClaudeCliBackend
 
@@ -719,6 +773,7 @@ def _register_builtin(name: str, factory: Callable[[Mapping[str, Any]], Any]) ->
 _register_builtin("alcf", _make_alcf)
 _register_builtin("anthropic", _make_anthropic)
 _register_builtin("argo", _make_argo)
+_register_builtin("google", _make_google)
 _register_builtin("openai", _make_openai)
 _register_builtin("claude_cli", _make_claude_cli)
 _register_builtin("codex_cli", _make_codex_cli)

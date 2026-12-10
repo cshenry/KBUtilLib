@@ -1708,8 +1708,9 @@ class SqliteStore:
         seats: Optional[Set[str]] = None,
         roles: Optional[Set[str]] = None,
         job_id: Optional[str] = None,
+        status: str = "pending",
     ) -> List[Dict[str, Any]]:
-        """Atomically claim up to *limit* due pending calls for this worker.
+        """Atomically claim up to *limit* due calls of *status* for this worker.
 
         Claims across the WHOLE store: every non-cancelled, non-paused,
         non-tombstoned job, whatever provenance label its ``submitted_by``
@@ -1728,6 +1729,14 @@ class SqliteStore:
         does not match -- livelocks, because the claim order is store-wide and
         the worker keeps re-reaching the same out-of-scope rows.  See
         :func:`queries.select_claimable` for the measurement.
+
+        *status* is ``"pending"`` for the ordinary queue and ``"submitted"``
+        (:data:`~.schema.DEFERRED_CALL_STATUS`) for the DEFERRED poll sweep,
+        whose rows are calls a provider has accepted and not yet answered.
+        The claimed row is ``claimed`` in both cases and carries a token in
+        both cases, so ``reclaim_stale``, the token check and every settle
+        path work on a poll exactly as they do on a call -- which is the
+        reason this is one parameter and not a second method.
 
         The select and the stamping happen inside one ``BEGIN IMMEDIATE``
         transaction, which is what makes the claim atomic: the write lock is
@@ -1753,6 +1762,7 @@ class SqliteStore:
                         seats=seats,
                         roles=roles,
                         job_id=job_id,
+                        status=status,
                     )
                 )
             )
@@ -1788,7 +1798,7 @@ class SqliteStore:
                         "lease_generation": None,
                     }
                 )
-            conn.execute(q.claim_update(), params)
+            conn.execute(q.claim_update(status), params)
         return claimed
 
     def complete_call(
@@ -1858,14 +1868,22 @@ class SqliteStore:
         claim_token: str,
         not_before: Optional[datetime] = None,
         increment_attempt: bool = True,
+        *,
+        to_status: str = "pending",
     ) -> None:
-        """Put a claimed call back to pending, clearing its token.
+        """Put a claimed call back on the queue, clearing its token.
 
         This is the retry path: a transport error or a timeout releases the
         call with a *not_before* backoff so the next claim does not hit the
         same endpoint immediately.  *increment_attempt* is False when the
         release is not the call's fault -- a worker shutting down, or an
         endpoint halting -- so it does not burn the retry budget.
+
+        *to_status* is ``"pending"`` for every ordinary release.  A DEFERRED
+        poll that found its batch still running passes ``"submitted"``: the
+        call is still in the provider's queue under a handle that is still
+        valid, and returning it to ``pending`` would offer it to the submit
+        path, which would buy the same answer a second time.
 
         Raises:
             StaleClaim: the token is not the row's current one.
@@ -1879,10 +1897,54 @@ class SqliteStore:
                     claim_token,
                     not_before=not_before,
                     increment_attempt=increment_attempt,
+                    to_status=to_status,
                 )
             )
             if not result.rowcount:  # pragma: no cover - the token check caught it
                 raise _stale_claim(call_id, "the claim was lost mid-release")
+
+    def submit_deferred(
+        self,
+        call_id: str,
+        claim_token: str,
+        handle: str,
+        *,
+        submitted_at: Optional[datetime] = None,
+        not_before: Optional[datetime] = None,
+    ) -> None:
+        """Record that a claimed call is now in a provider's deferred queue.
+
+        One statement (:func:`queries.submit_deferred_update`): the status
+        moves to :data:`~.schema.DEFERRED_CALL_STATUS`, the opaque *handle*
+        and *submitted_at* are stored, *not_before* becomes the first poll
+        time, and the claim is cleared.  No attempt is charged -- the attempt
+        is the answer, not the submission.
+
+        Raises:
+            StaleClaim: the token is not the row's current one.
+            ValueError: no such call, or *handle* is empty.  An empty handle
+                is refused rather than stored: a ``submitted`` row with no
+                handle can never be polled and can never be settled, which is
+                the one unrecoverable state in this design.
+        """
+        if not str(handle or "").strip():
+            raise ValueError(
+                f"call {call_id}: refusing to mark a call submitted with an empty "
+                "deferred handle -- such a row could never be polled or settled"
+            )
+        with self.transaction() as conn:
+            self._claimed_call(conn, call_id, claim_token)
+            result = conn.execute(
+                q.submit_deferred_update(
+                    call_id,
+                    claim_token,
+                    handle=str(handle).strip(),
+                    submitted_at=submitted_at or _utcnow(),
+                    not_before=not_before,
+                )
+            )
+            if not result.rowcount:  # pragma: no cover - the token check caught it
+                raise _stale_claim(call_id, "the claim was lost mid-submission")
 
     def note_call_error(
         self, call_id: str, error: Optional[Mapping[str, Any]]
@@ -2616,6 +2678,7 @@ class SqliteStore:
                 for r in conn.execute(q.select_item_status_counts(job_id))
             }
             pending = _dicts(conn.execute(q.select_pending_call_facets(job_id)))
+            deferred = _dicts(conn.execute(q.select_deferred_call_facets(job_id)))
             throughput = int(
                 conn.execute(
                     q.count_calls_finished_since(job_id, now - _THROUGHPUT_WINDOW)
@@ -2646,6 +2709,25 @@ class SqliteStore:
             endpoint = str(call["endpoint"])
             per_endpoint[endpoint] = per_endpoint.get(endpoint, 0) + 1
 
+        # Calls out at a provider's batch API: not pending, not in flight
+        # locally. Reported separately so an in-flight deferred run is not
+        # indistinguishable from a stalled one.
+        deferred_by_role_endpoint: Dict[str, Dict[str, int]] = {}
+        oldest_submit: Optional[datetime] = None
+        for call in deferred:
+            per_endpoint = deferred_by_role_endpoint.setdefault(str(call["role"]), {})
+            endpoint = str(call["endpoint"])
+            per_endpoint[endpoint] = per_endpoint.get(endpoint, 0) + 1
+            at = call.get("deferred_submitted_at")
+            if at is not None and (oldest_submit is None or at < oldest_submit):
+                oldest_submit = at
+        deferred_oldest_age_s: Optional[float] = None
+        if oldest_submit is not None:
+            at = oldest_submit
+            if at.tzinfo is None:
+                at = at.replace(tzinfo=timezone.utc)
+            deferred_oldest_age_s = round((now - at).total_seconds(), 1)
+
         return {
             "job_id": job_id,
             "status": job["status"],
@@ -2655,6 +2737,9 @@ class SqliteStore:
             "outcome": outcome,
             "percent_complete": round(settled / n_items * 100, 1) if n_items else 100.0,
             "pending_calls_by_role_endpoint": by_role_endpoint,
+            "deferred_calls_by_role_endpoint": deferred_by_role_endpoint,
+            "deferred_calls": len(deferred),
+            "deferred_oldest_age_s": deferred_oldest_age_s,
             "blockers": self._blockers(job, pending, now),
             "throughput_last_10min": throughput,
         }

@@ -235,7 +235,8 @@ def classify_http_halt_cause(status: int, body: Any = None) -> Optional[str]:
     ``engine.worker._note_rate_limit``, which halts only on a SUSTAINED run of
     them, and does so with no cause -- a windowed limit is neither resumable
     on the next tick nor permanently terminal, so neither set is honest about
-    it).
+    it).  A 402 IS a status rule, for the opposite reason: it is terminal and
+    does not clear by waiting.
     """
     error = _error_object(body)
     signals = _signals(error)
@@ -252,6 +253,16 @@ def classify_http_halt_cause(status: int, body: Any = None) -> Optional[str]:
         return TOKEN_EXPIRED
     if int(status) in (401, 403):
         return UNCLASSIFIED_AUTH_DENIAL
+    if int(status) == 402:
+        # PAYMENT REQUIRED means the wallet is spent, whatever the body says
+        # -- and the body is why this has to be a STATUS rule.  Google answers
+        # ``status: "RESOURCE_EXHAUSTED"`` to both 402 and 429, and that string
+        # is in neither signal set, so before this line a 402 reached the
+        # ``return None`` below and the depleted account halted nothing (see
+        # ``HttpBackend._status_error``, which paired this with the wrong error
+        # kind as well).  402 is the one payment status with no second reading:
+        # unlike 429 it is not windowed and does not clear on its own.
+        return QUOTA_EXHAUSTED
     if int(status) >= 500:
         return UPSTREAM_5XX
     return None

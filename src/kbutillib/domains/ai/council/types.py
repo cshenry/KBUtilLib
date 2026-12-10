@@ -120,6 +120,14 @@ ENDPOINT_KINDS = (
     "alcf",
     "claude_cli",
     "codex_cli",
+    # Google's Gemini API.  Its CHAT path is the same OpenAI-compatible
+    # ``/chat/completions`` an ``openai`` endpoint uses, and an endpoint
+    # declared ``openai`` against that URL works and is still supported; the
+    # separate kind exists because Google additionally has a DEFERRED batch
+    # queue, whose Files/Batches routes need a second credential header and a
+    # second URL family that have no business on the path a self-hosted vLLM
+    # port is reached through (see ``llm.apis.google``).
+    "google",
     "fake",
     "replay",
 )
@@ -503,8 +511,20 @@ class SeatSpec(BaseModel):
 
     seat_name: str
     endpoint: str
+    # Spelled out rather than built from ENDPOINT_KINDS because a Literal
+    # needs static members; a test pins that the two agree, so a kind added
+    # to one and not the other is caught rather than discovered when a seat
+    # on it fails to construct.
     endpoint_kind: Literal[
-        "argo", "openai", "anthropic", "alcf", "claude_cli", "codex_cli", "fake", "replay"
+        "argo",
+        "openai",
+        "anthropic",
+        "alcf",
+        "claude_cli",
+        "codex_cli",
+        "google",
+        "fake",
+        "replay",
     ]
     model: str
     canonical_model: str

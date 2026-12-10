@@ -235,6 +235,9 @@ _ENDPOINT_KEYS = frozenset(
         "max_total_tokens",
         "reuse_namespace",
         "deployment_revision",
+        "deferred",
+        "deferred_poll_interval_s",
+        "deferred_deadline_s",
         "options",
     }
 )
@@ -287,7 +290,30 @@ _RATE_KEYS = frozenset(
 #: The batchable backends: one invocation may answer several items at once.
 #: ``QueueConfig.batch_size > 1`` is refused for any seat whose endpoint kind
 #: is not one of these (see :meth:`CouncilConfig._validate_queues`).
+#:
+#: NOTHING TO DO WITH ``EndpointConfig.deferred``.  "Batchable" here means N
+#: items in ONE synchronous invocation, which only a CLI can do usefully; a
+#: DEFERRED endpoint sends N separate provider requests and collects them
+#: later.  The two are orthogonal and the deferred path consults neither this
+#: tuple nor ``batch_size``.
 _BATCHABLE_KINDS = CLI_KINDS
+
+#: How often a submitted deferred batch is polled, when the endpoint does not
+#: say.  60s against a provider whose own completion window is 24 hours: the
+#: measured h100 round trip for a 2-row batch was ~2 minutes, so a minute is
+#: short enough not to add meaningfully to the wait and long enough that a
+#: day-long batch costs ~1,440 cheap GETs rather than tens of thousands.
+DEFAULT_DEFERRED_POLL_INTERVAL_S = 60.0
+
+#: When a submitted batch is given up on and its calls failed terminally.
+#:
+#: 26 hours, and the two hours are the whole point.  Google's own
+#: ``completion_window`` is 24h, so anything shorter would abandon batches the
+#: provider was still entitled to finish; the uploaded input file expires at
+#: 48h (both measured on h100, 2026-12-07), so anything beyond that is
+#: polling a batch whose input no longer exists.  26h sits clear of the first
+#: bound and well inside the second.
+DEFAULT_DEFERRED_DEADLINE_S = 26 * 3600.0
 
 _CLI_DEFAULT_EXECUTABLE = {"claude_cli": "claude", "codex_cli": "codex"}
 
@@ -729,6 +755,37 @@ class EndpointConfig(BaseModel):
     max_total_tokens: Optional[int] = None
     reuse_namespace: Optional[str] = None
     deployment_revision: str = ""
+    #: Send this endpoint's calls through the provider's DEFERRED queue --
+    #: Google Batch Mode -- instead of asking interactively.  Opt-in, default
+    #: False, and refused at load for a ``kind`` whose api type cannot defer
+    #: (see :func:`_require_deferrable_kind`).
+    #:
+    #: NOT ``batch``.  ``QueueConfig.batch_size`` already means "N council
+    #: items in ONE synchronous invocation" and has since before this field
+    #: existed; the two are unrelated and composable in principle, so one word
+    #: for both would make every mention of batching in this file ambiguous.
+    #: "Deferred" names the only property that matters to a reader here: the
+    #: answer does not come back on this call.
+    #:
+    #: What an operator is buying: half the interactive rate on Google
+    #: (measured on every row of two independent rate sources, 2026-12-06),
+    #: paid for with a wait measured in minutes to hours. Offline annotation
+    #: runs want that trade; an interactive seat does not.
+    deferred: bool = False
+    #: Seconds between polls of a submitted batch.  Defaults to
+    #: :data:`DEFAULT_DEFERRED_POLL_INTERVAL_S`.  A poll is one cheap GET and
+    #: charges no attempt, so this is a politeness knob, not a budget one.
+    deferred_poll_interval_s: Optional[float] = None
+    #: Seconds after submission at which an unfinished batch is given up on
+    #: and every member call failed terminally.  Defaults to
+    #: :data:`DEFAULT_DEFERRED_DEADLINE_S`.
+    #:
+    #: There is no "no deadline" setting, on purpose.  A provider that never
+    #: answers would otherwise leave every member call ``submitted`` for ever:
+    #: not pending, so nothing re-queues it, and not settled, so the item
+    #: never decides and the job never finishes.  Silent, and the worst shape
+    #: a queue can be left in.
+    deferred_deadline_s: Optional[float] = None
     #: Fields a PLUG-IN api type defines for itself.  Preserved verbatim and
     #: handed to its factory, because this module cannot know what an api type
     #: nobody here wrote needs.  Non-secret by contract (a credential belongs
@@ -859,6 +916,38 @@ class EndpointConfig(BaseModel):
             self.max_concurrency = DEFAULT_MAX_CONCURRENCY.get(self.kind, 4)
         if self.billing_wallet is None:
             self.billing_wallet = self.account
+
+        for field in ("deferred_poll_interval_s", "deferred_deadline_s"):
+            value = getattr(self, field)
+            if value is not None and float(value) <= 0:
+                raise ConfigError(
+                    f"endpoint {self.name!r} sets {field}={value!r}; it must be a "
+                    "positive number of seconds"
+                )
+        if not self.deferred and (
+            self.deferred_poll_interval_s is not None
+            or self.deferred_deadline_s is not None
+        ):
+            # REFUSED rather than ignored.  A poll interval on a
+            # non-deferred endpoint is somebody who believes this endpoint
+            # batches and is wrong about it -- and the symptom of being wrong
+            # is a full-price bill, which nothing in a run would show them.
+            raise ConfigError(
+                f"endpoint {self.name!r} sets a deferred timing field but not "
+                "`deferred: true`, so none of its calls would be deferred and "
+                "every one would bill at the interactive rate. Set `deferred: "
+                "true` or drop the timing field."
+            )
+        if self.deferred:
+            poll = self.deferred_poll_interval_s or DEFAULT_DEFERRED_POLL_INTERVAL_S
+            deadline = self.deferred_deadline_s or DEFAULT_DEFERRED_DEADLINE_S
+            if poll >= deadline:
+                raise ConfigError(
+                    f"endpoint {self.name!r} has deferred_poll_interval_s={poll} at or "
+                    f"above deferred_deadline_s={deadline}: the batch would be given "
+                    "up on at or before its first poll, so no answer could ever be "
+                    "collected"
+                )
         return self
 
 
@@ -1677,6 +1766,53 @@ def _legacy_argo_endpoint(endpoints: Mapping[str, EndpointConfig]) -> Optional[E
     return argo[0] if len(argo) == 1 else None
 
 
+def _require_deferrable_kind(name: str, kind: str) -> None:
+    """Refuse ``deferred: true`` on a *kind* whose api type cannot defer.
+
+    Asked of the WRAPPER, not of a list in this module, for exactly the
+    reason :func:`_require_registered_kind` is: an api type from another
+    distribution may well support deferred execution, and a tuple here could
+    not know.  And asked AT LOAD, before a token is spent -- the alternative
+    is discovering it in the submit path with N calls already claimed, which
+    is both later and messier.
+
+    The predicate is ``llm.supports_deferred``, which insists on the flag AND
+    all three methods; :func:`llm.missing_deferred_members` supplies the
+    names for the message, because "cannot defer" without saying what is
+    absent is not actionable for someone writing a plug-in.
+    """
+    from ...ai import llm
+
+    try:
+        if llm.supports_deferred(kind):
+            return
+    except Exception as exc:  # noqa: BLE001 - a kind we cannot construct
+        # Construction needs no credential and no network (every api type
+        # here builds from a plain mapping), so a failure is a real defect in
+        # that api type -- reported as the config error it is, rather than
+        # letting `deferred: true` through unchecked on the optimistic
+        # assumption that it would have worked.
+        raise ConfigError(
+            f"endpoint {name!r} sets `deferred: true` but api type {kind!r} could "
+            f"not be constructed to ask whether it supports deferred execution: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+    try:
+        missing = llm.missing_deferred_members(llm.get_api(kind))
+    except Exception:  # noqa: BLE001 - diagnosis must not mask the refusal
+        missing = list(llm.DEFERRED_MEMBERS)
+    detail = (
+        f"it does not implement {', '.join(missing)}"
+        if missing
+        else "it does not set supports_deferred"
+    )
+    raise ConfigError(
+        f"endpoint {name!r} sets `deferred: true`, but api type {kind!r} cannot "
+        f"defer: {detail}. Deferred execution needs a provider-side batch queue; "
+        f"of the api types this package ships, only 'google' has one."
+    )
+
+
 def _require_registered_kind(name: str, kind: str) -> None:
     """Refuse an endpoint whose ``kind`` no installed api type answers to.
 
@@ -1786,6 +1922,8 @@ def load_council_config(
             fields["kind"] = "openai"
         _refuse_credential_values("endpoint", name, fields)
         _require_registered_kind(name, str(fields["kind"]))
+        if fields.get("deferred"):
+            _require_deferrable_kind(name, str(fields["kind"]))
         endpoints[name] = EndpointConfig(name=name, **fields)
 
     # -- models -------------------------------------------------------------

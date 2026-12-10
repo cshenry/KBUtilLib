@@ -35,6 +35,7 @@ import sqlalchemy as sa
 __all__ = [
     "SCHEMA_VERSION",
     "ADDITIVE_COLUMNS",
+    "DEFERRED_CALL_STATUS",
     "ATTEMPT_REPLY_TEXT_MAX_CHARS",
     "UtcDateTime",
     "metadata",
@@ -83,7 +84,24 @@ ADDITIVE_COLUMNS = (
     ("calls", "effective_params"),
     ("calls", "reuse_namespace"),
     ("jobs", "code_version"),
+    # DEFERRED (provider-side batch) execution.  Both are nullable with no
+    # default and are written only by the deferred submit path, so every row
+    # that predates them -- which is every row in every existing store -- says
+    # "this call was never deferred", which is true.
+    ("calls", "deferred_handle"),
+    ("calls", "deferred_submitted_at"),
 )
+
+#: ``calls.status`` while a call is in a provider's deferred queue: submitted,
+#: charged (or about to be), and not yet answered.
+#:
+#: A FIFTH status beside ``pending``, ``claimed``, ``ok`` and ``error``, and it
+#: has to be its own rather than a flag on ``pending``:
+#: ``queries.select_claimable`` matches ``status == 'pending'``, so a submitted
+#: call left pending would be claimed and submitted a SECOND time -- paying
+#: twice for one answer, with the first handle overwritten and its results
+#: unreachable.
+DEFERRED_CALL_STATUS = "submitted"
 
 #: How much of a failed attempt's reply is kept in ``attempts.reply_text``.
 #:
@@ -312,6 +330,28 @@ calls = sa.Table(
     sa.Column("fresh_usage", sa.JSON, nullable=True),
     sa.Column("error", sa.JSON, nullable=True),
     sa.Column("reused_from", _ID, nullable=True),
+    # THE PROVIDER'S OPAQUE HANDLE on a deferred submission -- Google's
+    # ``batches/id9g25pz...``.  Opaque on purpose: no reader here parses it,
+    # because a second provider's handle may look like anything.
+    #
+    # It is also the IDEMPOTENCE GUARD.  ``reclaim_stale`` returns a dead
+    # worker's claim to ``pending`` and keeps every other column, so a worker
+    # that died while polling leaves a ``pending`` row that has ALREADY been
+    # submitted and charged for.  The submit path reads this column and
+    # refuses to submit again (see ``CouncilWorker._submit_group``), which is
+    # the only thing standing between a crash and a double charge.
+    sa.Column("deferred_handle", _NAME, nullable=True),
+    # WHEN that submission happened.  Not derivable from anything else on the
+    # row: ``not_before`` is rewritten by every poll so it carries no history,
+    # ``claimed_at`` belongs to whichever worker last polled, and a poll
+    # charges no attempt so ``attempt_count`` does not move either.  Without
+    # it the worker cannot tell a batch 90 seconds into a normal wait from one
+    # that has been pending for three days -- which is exactly the
+    # "parked for ever" state the terminal deadline exists to end.  Google's
+    # own completion window is 24h and an uploaded input file expires in 48h
+    # (both measured 2026-12-07), so the honest deadline is a few hours past
+    # the first and well inside the second.
+    sa.Column("deferred_submitted_at", UtcDateTime, nullable=True),
     sa.Column("submitted_by", _NAME, nullable=False),
     sa.Column("created_at", UtcDateTime, nullable=False),
     sa.Column("finished_at", UtcDateTime, nullable=True),

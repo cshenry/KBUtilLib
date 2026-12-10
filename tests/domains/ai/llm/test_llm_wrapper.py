@@ -220,7 +220,7 @@ class TestBuiltins:
         assert isinstance(api, ApiType)
         run(llm.aclose_all())
 
-    def test_the_builtin_set_is_exactly_the_five_real_kinds(self) -> None:
+    def test_the_builtin_set_is_exactly_the_real_kinds(self) -> None:
         """``fake`` and ``replay`` are NOT registered, and that is the point.
 
         A packaged configuration naming ``kind: fake`` must fail at load
@@ -228,7 +228,8 @@ class TestBuiltins:
         test that wants them registers them itself.
         """
         assert llm.BUILTIN_API_TYPES == (
-            "alcf", "anthropic", "argo", "claude_cli", "codex_cli", "openai"
+            "alcf", "anthropic", "argo", "claude_cli", "codex_cli", "google",
+            "openai",
         )
         names = llm.api_types()
         assert set(llm.BUILTIN_API_TYPES) <= set(names)
@@ -262,7 +263,8 @@ class TestBuiltins:
             import sys
             from kbutillib.domains.ai import llm
             assert sorted(llm.api_types()) == [
-                "alcf", "anthropic", "argo", "claude_cli", "codex_cli", "openai"
+                "alcf", "anthropic", "argo", "claude_cli", "codex_cli",
+                "google", "openai",
             ], sorted(llm.api_types())
             leaked = [name for name in sys.modules if ".llm.apis." in name]
             assert not leaked, leaked

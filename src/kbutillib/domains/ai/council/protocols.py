@@ -145,6 +145,25 @@ class CouncilStore(Protocol):
     Methods are grouped below in contract order: schema, query types,
     jobs/items/calls, the queue, endpoint state, job control, workers,
     search.
+
+    DEFERRED (provider-side batch) execution adds store surface that is
+    deliberately NOT declared here, for the reason given in
+    ``llm.protocol`` about ``supports_web_search``: this protocol is
+    ``runtime_checkable``, so a member added to it makes every pre-existing
+    implementation -- including every test fake in these suites -- stop
+    satisfying ``isinstance``.  The three optional pieces are:
+
+    * ``submit_deferred(call_id, claim_token, handle, *, submitted_at,
+      not_before)`` -- move a claimed call to ``submitted``, recording the
+      provider's opaque handle.
+    * a ``status=`` keyword on :meth:`claim_calls`, which scans that status
+      instead of ``pending``.
+    * a ``to_status=`` keyword on :meth:`release_call`, which releases to
+      that status instead of ``pending``.
+
+    ``CouncilWorker`` checks for all three with ``getattr`` and reports a
+    store that lacks them as a configuration error naming what is missing,
+    rather than failing at submit time with a claimed call in hand.
     """
 
     # -- schema -----------------------------------------------------------

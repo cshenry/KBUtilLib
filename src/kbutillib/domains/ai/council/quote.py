@@ -1002,6 +1002,12 @@ class QuoteLine:
     prompt_chars: Optional[int] = None
     token_model_basis: Optional[str] = None
     token_model_n: Optional[int] = None
+    #: Does this line's endpoint bill at the provider's DEFERRED (batch)
+    #: rate?  Read from ``EndpointConfig.deferred``, which is the operator's
+    #: own declaration and the same flag the engine routes on -- so a quote
+    #: cannot claim a discount the worker will not actually take, nor miss
+    #: one it will.
+    deferred: bool = False
     note: str = ""
 
     @property
@@ -1582,22 +1588,113 @@ def _gateway_of(config: Any, seat: Any) -> str:
     return str(cfg.get("account") or seat.endpoint)
 
 
+#: Prefix marking a rate as the provider's DEFERRED (batch) price.
+#:
+#: A KEY PREFIX rather than a field on :class:`RateConfig`, for two reasons.
+#: A field would make every existing rate implicitly interactive, which is
+#: true today but is an assumption written nowhere and readable from nothing;
+#: and the two prices have independent provenance -- a batch rate comes off a
+#: different page, or in Chris's case a different card -- so they are two
+#: records about two prices, each saying where it came from, and not one
+#: record with two numbers and one citation.
+#:
+#: It also costs no schema change: ``CouncilConfig.rates`` is keyed by a free
+#: string and ``_RATE_KEYS`` is unchanged, so the prefix needs nothing added
+#: to the loader (and so cannot be silently dropped by ``_warn_unknown``,
+#: which is the trap a new FIELD would have walked into).
+BATCH_RATE_PREFIX = "batch:"
+
+#: What a deferred (batch) line costs as a multiple of the interactive rate,
+#: used ONLY when no explicit ``batch:`` rate is configured.
+#:
+#: Chris's decision, 2026-12-09, asked directly: "Yes, half of interactive."
+#: The alternative shipped first was to report ``unpriced``, on the grounds
+#: that :class:`~..config.RateConfig` is "opt-in and never guessed". That
+#: principle is NOT waived here -- it is honoured by labelling, because an
+#: unpriced quote is not a neutral answer either: it silently drops a
+#: gateway's tokens out of the headline, which is its own way of being wrong
+#: about money.
+#:
+#: The multiple is 0.5 on every row of two independent sources read on
+#: 2026-12-06: Google's published batch prices at aistudio.google.com/docs/
+#: pricing, and Chris's own rate card of the same date, which agree exactly.
+#: It is a GOOGLE fact, not a universal one -- another provider's batch
+#: discount may differ, and an explicit ``batch:`` rate always wins over this.
+DEFERRED_RATE_MULTIPLE = 0.5
+
+
 def _resolve_rate(
-    rates: Mapping[str, Any], gateway: str, canonical: Optional[str]
+    rates: Mapping[str, Any],
+    gateway: str,
+    canonical: Optional[str],
+    deferred: bool = False,
 ) -> Tuple[Optional[str], Any]:
     """``(rate key, RateConfig)`` for one model on one gateway, or ``(None, None)``.
 
     ``"<gateway>/<canonical_model>"`` first, then ``"<gateway>"``.
     ``CouncilConfig.rates`` is keyed by a free string, so the composite key
     needs no schema change.
+
+    When *deferred*, an EXPLICIT batch rate is preferred -- the two keys
+    ``"batch:<gateway>/<canonical_model>"`` then ``"batch:<gateway>"``.
+
+    Failing that, the interactive rate is DERIVED down by
+    :data:`DEFERRED_RATE_MULTIPLE` rather than reported ``unpriced``.  Chris
+    decided this on 2026-12-09 ("Yes, half of interactive"), and the earlier
+    refusal is preserved in that constant's comment.  Quoting the INTERACTIVE
+    rate unchanged for a deferred line would overstate it by exactly 2x, so
+    that is never done.
+
+    The derivation is labelled twice and cannot be mistaken for a measured
+    figure: the returned key carries a ``" (derived ...)"`` suffix, and the
+    returned rate's ``provenance`` says it was derived, from which key, by
+    what multiple, and quotes the original provenance.  ``is_floor`` is
+    carried through -- half of a floor is still a floor.
     """
+    prefix = BATCH_RATE_PREFIX if deferred else ""
     if canonical:
-        key = f"{gateway}/{canonical}"
+        key = f"{prefix}{gateway}/{canonical}"
         if key in rates:
             return key, rates[key]
-    if gateway in rates:
-        return gateway, rates[gateway]
+    key = f"{prefix}{gateway}"
+    if key in rates:
+        return key, rates[key]
+    if deferred:
+        # No explicit batch rate: derive from the interactive one if it exists.
+        base_key, base_rate = _resolve_rate(rates, gateway, canonical, False)
+        if base_rate is not None:
+            return _derive_batch_rate(base_key, base_rate)
     return None, None
+
+
+def _derive_batch_rate(base_key: Optional[str], base_rate: Any) -> Tuple[str, Any]:
+    """A deferred rate derived from the interactive *base_rate*, clearly labelled.
+
+    Returns the same ``(key, rate)`` shape as :func:`_resolve_rate` so every
+    caller is unchanged.  The rate is a NEW object -- the configured one is
+    never mutated, because the same interactive rate also prices the
+    interactive lines of the very same quote.
+    """
+    multiple = DEFERRED_RATE_MULTIPLE
+    derived_key = f"{BATCH_RATE_PREFIX}{base_key} (derived x{multiple:g})"
+    rate = base_rate.model_copy(
+        update={
+            "input_per_mtok": float(base_rate.input_per_mtok) * multiple,
+            "output_per_mtok": float(base_rate.output_per_mtok) * multiple,
+            "provenance": (
+                f"DERIVED, not measured: {multiple:g}x the interactive rate "
+                f"{base_key!r}, because no explicit "
+                f"'{BATCH_RATE_PREFIX}...' rate is configured for this model. "
+                f"The multiple is a GOOGLE fact (its published batch prices "
+                f"are exactly half its interactive ones on every row of two "
+                f"independent sources, 2026-12-06) and may not hold for "
+                f"another provider -- configure an explicit batch rate to "
+                f"override. Provenance of the rate it was derived from: "
+                f"{base_rate.provenance}"
+            ),
+        }
+    )
+    return derived_key, rate
 
 
 def _rate_dict(rate: Any) -> Dict[str, float]:
@@ -1605,6 +1702,27 @@ def _rate_dict(rate: Any) -> Dict[str, float]:
         "input_per_mtok": float(rate.input_per_mtok),
         "output_per_mtok": float(rate.output_per_mtok),
     }
+
+
+def _tried_keys(gateway: str, models: Mapping[Any, Any]) -> str:
+    """The rate keys that WERE looked for, as a message fragment.
+
+    Named explicitly rather than described, because the deferred keys carry
+    a prefix (:data:`BATCH_RATE_PREFIX`) that nobody reading an "unpriced"
+    message would guess -- and guessing wrong there means adding an
+    interactive rate and quoting a deferred run at twice its cost, with the
+    quote reporting itself as fully priced.
+    """
+    modes = {bool(key[1]) for key in models}
+    parts: List[str] = []
+    if False in modes:
+        parts.append(f"'{gateway}/<canonical_model>' then '{gateway}'")
+    if True in modes:
+        parts.append(
+            f"'{BATCH_RATE_PREFIX}{gateway}/<canonical_model>' then "
+            f"'{BATCH_RATE_PREFIX}{gateway}' for the DEFERRED lines"
+        )
+    return ", and ".join(parts) or "nothing"
 
 
 def _price_gateways(
@@ -1658,13 +1776,20 @@ def _price_gateways(
             would otherwise be added together silently.
     """
     rates = dict(getattr(config, "rates", {}) or {})
-    buckets: Dict[str, Dict[Optional[str], Dict[str, float]]] = {}
+    # Keyed by (canonical model, DEFERRED) and not by model alone: the same
+    # model on the same gateway bills at two different rates depending on
+    # whether its endpoint defers, and two endpoints on one account can
+    # differ.  Collapsing them would price the interactive tokens at the
+    # batch rate or the reverse, for whichever endpoint happened to be read
+    # second -- the most expensive kind of silent wrong answer this stage can
+    # give, because both halves look perfectly ordinary.
+    buckets: Dict[str, Dict[Tuple[Optional[str], bool], Dict[str, float]]] = {}
     for line in lines:
         gateway = line.gateway
         if gateway is None:
             continue
         sub = buckets.setdefault(gateway, {}).setdefault(
-            line.canonical_model,
+            (line.canonical_model, bool(line.deferred)),
             {"input": 0.0, "output_point": 0.0, "output_upper": 0.0},
         )
         sub["input"] += line.input_tokens_point
@@ -1675,8 +1800,8 @@ def _price_gateways(
     # headline adds dollars across gateways too.
     currencies: Dict[str, List[str]] = {}
     for gateway, models in buckets.items():
-        for canonical in models:
-            key, rate = _resolve_rate(rates, gateway, canonical)
+        for canonical, deferred in models:
+            key, rate = _resolve_rate(rates, gateway, canonical, deferred)
             if rate is not None:
                 currencies.setdefault(str(rate.currency), []).append(str(key))
     if len(currencies) > 1:
@@ -1710,11 +1835,13 @@ def _price_gateways(
         contributing: Dict[str, Any] = {}
         unpriced_models: List[Optional[str]] = []
         unpriced_tokens = 0.0
-        for canonical in sorted(models, key=lambda c: str(c or "")):
-            sub = models[canonical]
-            key, rate = _resolve_rate(rates, gateway, canonical)
+        for bucket_key in sorted(models, key=lambda k: (str(k[0] or ""), k[1])):
+            canonical, deferred = bucket_key
+            sub = models[bucket_key]
+            key, rate = _resolve_rate(rates, gateway, canonical, deferred)
             row: Dict[str, Any] = {
                 "canonical_model": canonical,
+                "deferred": deferred,
                 "input_tokens": round(sub["input"]),
                 "output_tokens_point": round(sub["output_point"]),
                 "output_tokens_upper": round(sub["output_upper"]),
@@ -1734,7 +1861,9 @@ def _price_gateways(
                         "dollars_upper": None,
                     }
                 )
-                unpriced_models.append(canonical)
+                unpriced_models.append(
+                    f"{canonical} (deferred)" if deferred else canonical
+                )
                 unpriced_tokens += sub["input"] + sub["output_point"]
             else:
                 per_in = float(rate.input_per_mtok) / 1e6
@@ -1775,8 +1904,9 @@ def _price_gateways(
                     "rate_provenance": None,
                     "unpriced_reason": (
                         f"no rate configured for gateway {gateway!r} under "
-                        "`ai_council.rates`. A vendor list rate is NOT "
-                        "substituted: it would be a floor, not a cost."
+                        f"`ai_council.rates` (tried {_tried_keys(gateway, models)}). "
+                        "A vendor list rate is NOT substituted: it would be a "
+                        "floor, not a cost."
                     ),
                 }
             )
@@ -1803,7 +1933,7 @@ def _price_gateways(
                     "unpriced_reason": (
                         f"gateway {gateway!r} is only PARTIALLY priced: no rate "
                         f"for {names} under `ai_council.rates` (tried "
-                        f"'{gateway}/<canonical_model>' then '{gateway}'). "
+                        f"{_tried_keys(gateway, models)}). "
                         "dollars_known_subtotal covers only part of the tokens and "
                         "is NOT a total; a vendor list rate is NOT substituted."
                     ),
@@ -2566,6 +2696,7 @@ def _seat_line(
         gateway=_gateway_of(config, seat),
         endpoint=seat.endpoint,
         endpoint_kind=seat.endpoint_kind,
+        deferred=bool(_endpoint_cfg(config, seat).get("deferred")),
         canonical_model=seat.canonical_model,
         calls_total=calls_total,
         calls_reused=calls_reused,

@@ -32,12 +32,17 @@ from pydantic import BaseModel
 from ....core.errors import KBUtilLibError
 
 __all__ = [
+    "DEFERRED_STATES",
     "LLM_ERROR_KINDS",
     "WEB_SEARCH_PARAM",
     "AuthError",
     "BillingGuardRefused",
     "CallError",
     "CallTimeout",
+    "DeferredItem",
+    "DeferredResults",
+    "DeferredState",
+    "DeferredSubmission",
     "InvalidOutput",
     "LLMError",
     "LLMException",
@@ -317,6 +322,119 @@ class LLMResult(BaseModel):
     schema_enforced: Optional[bool] = None
     error: Optional[LLMError] = None
     from_cache: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Deferred (provider-side batch) execution
+# ---------------------------------------------------------------------------
+#
+# A DEFERRED call is one the provider accepts now and answers later, at a
+# discount, through a queue of its own: Google's Batch Mode, OpenAI's Batch
+# API, Anthropic's Message Batches.  Three OPTIONAL api-type members cover it
+# (see :mod:`.protocol`), and the four records below are their vocabulary.
+#
+# "Deferred" and not "batch", deliberately.  ``QueueConfig.batch_size``
+# ALREADY means something else and has since before this existed -- N council
+# items stuffed into ONE synchronous invocation, restricted to the CLI kinds
+# -- and the two are independent: a deferred submission of 50 calls is 50
+# provider requests that each answer one item, which is the opposite of what
+# ``batch_size`` does.  Reusing the word would make every mention of it in
+# this package ambiguous.
+#
+# Every one of these records follows the ``LLMResult`` rule: an api type
+# reports failure by returning ``ok=False`` with ``error`` set, and never by
+# raising.  A deferred call is worth MORE to a caller than an interactive one
+# -- it may represent a 24-hour wait and a provider-side charge already
+# incurred -- so an exception escaping into the caller's claim loop is even
+# less acceptable here than on the single-call path.
+
+#: Every state :attr:`DeferredState.state` may carry.  Closed: a value outside
+#: this tuple is a bug in an api type, not an extension point, because the
+#: caller acts on it without any provider knowledge.
+#:
+#: * ``pending`` -- accepted, not finished.  Poll again later.
+#: * ``ready``   -- finished; :meth:`fetch_deferred` will return results.
+#: * ``failed``  -- finished and will never produce results.  TERMINAL: the
+#:   caller must settle every member call rather than poll for ever.
+#:
+#: There is deliberately no ``partial``.  A provider that answers some rows
+#: and fails others reports ``ready`` and says so per row, in the
+#: :class:`LLMResult` of each -- which is the shape the caller already knows
+#: how to settle, one call at a time.
+DEFERRED_STATES = ("pending", "ready", "failed")
+
+
+class DeferredItem(BaseModel):
+    """One request inside a deferred submission, with the id it comes back under.
+
+    ``custom_id`` is the caller's correlation key and IS sent to the provider
+    -- which is exactly why it is not :attr:`LLMRequest.trace_id`, documented
+    as never leaving the process.  The caller chooses it (the council uses the
+    ``call_id``) and the api type's only duty is to return it unchanged as the
+    key of :attr:`DeferredResults.results`.
+    """
+
+    custom_id: str
+    request: LLMRequest
+
+
+class DeferredSubmission(BaseModel):
+    """What came back from handing a provider a batch of requests.
+
+    ``handle`` is an OPAQUE provider string -- Google's
+    ``batches/id9g25pz...`` -- and the caller's only job is to store it and
+    hand it back to :meth:`poll_deferred` and :meth:`fetch_deferred`.  It
+    must never be parsed by a caller: it is the one piece of provider
+    vocabulary that has to cross this boundary, and the whole point of
+    keeping it opaque is that a second provider's handle can look like
+    anything.
+    """
+
+    ok: bool
+    handle: Optional[str] = None
+    #: How many items the provider said it accepted.  ``None`` when it did
+    #: not say, which is NOT the same as zero: a provider that accepts a
+    #: submission silently has still accepted it.
+    accepted: Optional[int] = None
+    error: Optional[LLMError] = None
+
+
+class DeferredState(BaseModel):
+    """Where one submitted batch has got to.
+
+    ``state`` is a member of :data:`DEFERRED_STATES`.  When ``ok`` is False
+    the poll itself failed -- a 500, a timeout -- which says NOTHING about
+    the batch; ``state`` then carries its last known value (``pending``) and
+    the caller must retry the poll rather than conclude anything.  Confusing
+    "I could not ask" with "it failed" would abandon a batch the provider was
+    still working on, and the provider has already been paid for it.
+    """
+
+    ok: bool
+    state: str = "pending"
+    #: A short human string: the provider's own state name, a row count.
+    #: Never a credential and never a response body.
+    detail: Optional[str] = None
+    error: Optional[LLMError] = None
+
+
+class DeferredResults(BaseModel):
+    """The answers of one finished batch, keyed by ``custom_id``.
+
+    A ``custom_id`` the caller submitted and that is ABSENT from ``results``
+    is a real outcome and not a transport problem: the provider finished and
+    said nothing about that row.  The caller must settle it rather than wait,
+    which is why ``ok=True`` with an incomplete mapping is legal and has to
+    be handled.
+
+    Each value is an ordinary :class:`LLMResult`, so a row that the provider
+    answered with an error arrives as ``ok=False`` with ``error`` set -- the
+    same shape, and the same settle code, as a failed interactive call.
+    """
+
+    ok: bool
+    results: Dict[str, LLMResult] = {}
+    error: Optional[LLMError] = None
 
 
 # ---------------------------------------------------------------------------

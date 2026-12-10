@@ -80,14 +80,19 @@ from typing import (
 from ...llm import acomplete as llm_acomplete
 from ...llm import get_api as llm_get_api
 from ...llm import preflight_api as llm_preflight_api
-from ...llm.types import LLMRequest
+from ...llm.types import DeferredItem, LLMRequest
 from ..code_version import code_version
-from ..config import DEFAULT_MAX_CONCURRENCY
+from ..config import (
+    DEFAULT_DEFERRED_DEADLINE_S,
+    DEFAULT_DEFERRED_POLL_INTERVAL_S,
+    DEFAULT_MAX_CONCURRENCY,
+)
 # Re-exported (see ``__all__``): the definition moved to the query-spec
 # module so the quote stage can reproduce a prompt hash without
 # importing this module, which reaches the backends.
 from ..queries.spec import renderer_id_version
 from ..store.errors import StaleClaim
+from ..store.schema import DEFERRED_CALL_STATUS
 from ..types import (
     CLI_KINDS,
     BillingGuardRefused,
@@ -136,6 +141,15 @@ HALTING_KINDS = ("quota_exhausted", "auth", "billing_guard")
 
 #: Failure kinds worth trying the same call again for.
 RETRYABLE_KINDS = ("transport", "timeout")
+
+#: How many calls go into ONE deferred submission.
+#:
+#: Not a provider limit -- Google accepts far more -- but a BLAST-RADIUS
+#: limit.  One handle is settled as a unit when the provider reports the whole
+#: batch failed, so a run of 10,000 calls submitted as one batch has a single
+#: point of total loss; in 200-row batches it has fifty independent ones.  It
+#: also bounds the JSONL held in memory while it is uploaded.
+DEFERRED_SUBMIT_SIZE = 200
 
 #: Not in :data:`..types.ERROR_KINDS` -- it is not a model failure at all, but
 #: the worker noticing that its own configuration no longer matches the one
@@ -564,6 +578,7 @@ class CouncilWorker:
         batch_size: int = 1,
         max_output_tokens_per_item: Optional[int] = None,
         requests_per_minute: Optional[float] = None,
+        deferred_submit_size: int = DEFERRED_SUBMIT_SIZE,
     ) -> None:
         if not user:
             raise ValueError("a council worker must know which user it works for")
@@ -588,6 +603,11 @@ class CouncilWorker:
         #: "not opted in" and must leave every code path this worker takes
         #: identical to the pre-batching one.
         self.batch_size: int = max(1, int(batch_size))
+        #: How many calls go into one DEFERRED submission.  Unrelated to
+        #: ``batch_size`` above (see the deferred section below): that one
+        #: puts N items in ONE request, this one puts N requests in one
+        #: provider-side batch.
+        self.deferred_submit_size: int = max(1, int(deferred_submit_size))
         self.max_output_tokens_per_item: Optional[int] = (
             int(max_output_tokens_per_item)
             if max_output_tokens_per_item is not None
@@ -1222,6 +1242,10 @@ class CouncilWorker:
 
                 self.store.reclaim_stale()
                 free = self._free_slots()
+                # Deferred first: it settles answers that are already paid
+                # for, and it claims from its own statuses, so it neither
+                # competes with nor is competed with by the claim below.
+                await self._deferred_sweep(job_id, summary)
                 rows = self._claim(free, job_id, summary) if free > 0 else []
                 summary["claimed"] += len(rows)
                 for group in self._group_claimed(rows):
@@ -1391,7 +1415,9 @@ class CouncilWorker:
         """
         kept: List[Dict[str, Any]] = []
         checked_jobs: Dict[str, Optional[str]] = {}
-        for account, endpoints in sorted(self._endpoints_by_account().items()):
+        for account, endpoints in sorted(
+            self._interactive_endpoints_by_account().items()
+        ):
             account_limit = self._limits[account]
             free = max(0, account_limit.capacity - account_limit.assigned)
             if free <= 0:
@@ -2580,11 +2606,19 @@ class CouncilWorker:
                 if not call.get("live", True) or call["status"] not in (
                     "pending",
                     "claimed",
+                    DEFERRED_CALL_STATUS,
                 ):
                     continue
                 job_outstanding += 1
                 if call["status"] == "claimed":
                     continue
+                # A SUBMITTED call is outstanding work and its ``not_before``
+                # is a real wait, so it contributes to ``due_in`` below just
+                # as a backed-off pending call does.  Omitting it would make a
+                # worker with nothing BUT batches in flight report itself idle
+                # and exit under ``until_idle`` -- abandoning answers the
+                # provider had already been paid for, with the job left part
+                # finished and no error anywhere.
                 endpoint = str(call["endpoint"])
                 if endpoint not in self.backends:
                     continue
@@ -2614,6 +2648,721 @@ class CouncilWorker:
             for job in self.store.list_jobs()
             if job["status"] not in ("done", "cancelled")
         ]
+
+    # -- deferred (provider-side batch) execution -------------------------
+    #
+    # A DEFERRED endpoint (``EndpointConfig.deferred``) does not answer on the
+    # call that asks.  Its calls are SUBMITTED to the provider's own batch
+    # queue, which answers minutes to hours later at half the interactive
+    # rate, and are collected by POLLING.  Two phases, both driven from the
+    # ordinary work loop and both using the ordinary claim machinery:
+    #
+    #   submit:  claim due ``pending`` rows -> render -> one provider
+    #            submission per (endpoint, served model) group -> record the
+    #            handle, release the claim, set ``not_before`` to the first
+    #            poll.  Status becomes ``submitted``.
+    #   poll:    claim due ``submitted`` rows -> one poll per handle ->
+    #            settle every member, or release them to ``submitted`` with
+    #            the next poll time.
+    #
+    # WHY THIS IS A SEPARATE SWEEP AND NOT A BRANCH INSIDE ``_claim``.  The
+    # interactive path's accounting is in IN-FLIGHT UNITS: ``_AccountLimit``
+    # holds a slot from claim to settle, which is correct when that interval
+    # is one HTTP request and ruinous when it is 24 hours -- a handful of
+    # deferred calls would occupy the account's whole concurrency budget for
+    # a day and starve every interactive seat behind them.  So ``_claim``
+    # EXCLUDES deferred endpoints (:meth:`_interactive_endpoints_by_account`)
+    # and this sweep runs beside it, holding a slot only across the two HTTP
+    # requests a submission actually costs.
+    #
+    # WHAT IS DELIBERATELY NOT REUSED.  ``_group_claimed``/``_batch_n`` size a
+    # SYNCHRONOUS batch by dividing one invocation's verified output ceiling
+    # across its members -- the reason a CLI batch of 20 is refused when no
+    # per-item estimate exists.  A deferred submission has no shared output
+    # ceiling: each row is its own provider request with its own
+    # ``max_tokens``.  Sizing it by that arithmetic would force singles for
+    # want of an estimate that does not constrain anything here.
+    #
+    # NO DEFERRED ROW EVER RETURNS TO ``pending`` WITH A HANDLE ON PURPOSE,
+    # and this is the invariant the whole design rests on.  ``_retry_later``
+    # is not on any deferred path: a per-row failure inside a results file is
+    # ``invalid_output`` (terminal) and a whole-batch failure is terminal for
+    # every member, so the only route from ``submitted`` is to ``ok`` or to
+    # ``error``.  A ``pending`` row that still carries a handle therefore has
+    # exactly one cause -- ``reclaim_stale`` swept up a worker that died
+    # mid-poll -- and :meth:`_submit_group` reads it as such and returns the
+    # row to ``submitted`` instead of buying the same answer twice.
+
+    @property
+    def deferred_endpoints(self) -> Dict[str, Dict[str, float]]:
+        """``{endpoint: {"poll": s, "deadline": s}}`` for every deferred one.
+
+        Computed once per worker: the endpoint config is read from the same
+        ``CouncilConfig`` the limits were built from and does not change
+        under a running worker.
+        """
+        cached = getattr(self, "_deferred_endpoints_cache", None)
+        if cached is not None:
+            return cached
+        table: Dict[str, Dict[str, float]] = {}
+        for endpoint in sorted(self.backends):
+            cfg = self.endpoint_config(endpoint)
+            if not cfg.get("deferred"):
+                continue
+            # ``is None`` and not ``or``: a configured 0 is falsy, and ``or``
+            # would silently replace it with the 60s default -- which reads as
+            # the operator's setting being ignored with no symptom but a
+            # slower run.  (``EndpointConfig`` refuses a non-positive value,
+            # so this cannot arise from a LOADED config; the engine also
+            # accepts a plain mapping, which never passes through that
+            # validator.)
+            poll = cfg.get("deferred_poll_interval_s")
+            deadline = cfg.get("deferred_deadline_s")
+            table[endpoint] = {
+                "poll": float(
+                    DEFAULT_DEFERRED_POLL_INTERVAL_S if poll is None else poll
+                ),
+                "deadline": float(
+                    DEFAULT_DEFERRED_DEADLINE_S if deadline is None else deadline
+                ),
+            }
+        self._deferred_endpoints_cache = table
+        return table
+
+    def _interactive_endpoints_by_account(self) -> Dict[str, set]:
+        """:meth:`_endpoints_by_account` minus the deferred endpoints.
+
+        What ``_claim`` scans.  A deferred endpoint's calls must never be
+        picked up by the interactive path: ``execute`` would ask the model
+        synchronously and the operator would be billed the interactive rate
+        by the very endpoint they configured to avoid it -- silently, because
+        the answer would be perfectly good.
+        """
+        deferred = self.deferred_endpoints
+        if not deferred:
+            return self._endpoints_by_account()
+        table: Dict[str, set] = {}
+        for account, endpoints in self._endpoints_by_account().items():
+            live = {e for e in endpoints if e not in deferred}
+            if live:
+                table[account] = live
+        return table
+
+    async def _deferred_sweep(self, job_id: Optional[str], summary: Dict[str, Any]) -> None:
+        """One tick of both deferred phases.  Poll first, then submit.
+
+        POLL BEFORE SUBMIT, deliberately.  Polling settles calls and so can
+        settle items, which is what lets a long run make progress; submitting
+        first would add work to a queue whose finished work had not been
+        collected, and on a run with more calls than one sweep can submit the
+        collection would keep being deferred behind the submission.
+        """
+        if not self.deferred_endpoints or not self._deferred_store_ready():
+            return
+        await self._poll_deferred_due(job_id, summary)
+        await self._submit_deferred_due(job_id, summary)
+
+    def _deferred_store_ready(self) -> bool:
+        """Does this store carry the optional deferred surface?
+
+        Asked ONCE, before anything is claimed, and reported by naming
+        exactly what is absent -- which is what
+        ``council.protocols.CouncilStore`` promises for the three optional
+        members.  The alternative, catching ``TypeError`` at each call site,
+        is worse than it looks: a ``TypeError`` raised from INSIDE
+        ``release_call``'s transaction (a bad argument anywhere beneath it)
+        would be misread as "this store cannot defer", and the sweep would
+        silently stop sweeping a store that was perfectly capable.
+
+        A store that cannot defer is NOT an error on any call: the worker
+        still runs every interactive seat it has, and says once why the
+        deferred endpoints are idle.
+        """
+        import inspect
+
+        missing: Optional[str] = None
+        if not callable(getattr(self.store, "submit_deferred", None)):
+            missing = "submit_deferred()"
+        else:
+            for method, keyword in (
+                ("claim_calls", "status"),
+                ("release_call", "to_status"),
+            ):
+                try:
+                    params = inspect.signature(
+                        getattr(self.store, method)
+                    ).parameters
+                except (TypeError, ValueError):  # pragma: no cover - exotic store
+                    continue
+                if keyword not in params:
+                    missing = f"{method}({keyword}=...)"
+                    break
+        if missing is None:
+            return True
+        self._log_once(
+            "-",
+            "-",
+            "deferred-store",
+            f"this store does not support deferred execution (no {missing}), so "
+            f"the deferred endpoints {sorted(self.deferred_endpoints)} will not "
+            "be swept; every other endpoint is unaffected",
+        )
+        return False
+
+    def _claim_deferred(
+        self, status: str, limit: int, job_id: Optional[str]
+    ) -> List[Dict[str, Any]]:
+        """Claim up to *limit* due calls of *status* on deferred endpoints.
+
+        Goes through the SAME ``claim_calls`` as the interactive path, with
+        its ``status`` keyword -- so the halt check, the cancelled/paused job
+        check, the seat/role partition and the ``job_id`` scoping all apply
+        to a poll exactly as they do to a call, and a deferred run cannot
+        drift away from them.  ``job_id`` is passed to the CLAIM rather than
+        filtered afterwards, for the livelock reason recorded in
+        ``queries.select_claimable``.
+
+        The keyword's presence was established by
+        :meth:`_deferred_store_ready` before the sweep began, so this calls
+        it plainly.
+        """
+        endpoints = set(self.deferred_endpoints)
+        if not endpoints or limit <= 0:
+            return []
+        return self.store.claim_calls(
+            self.worker_id,
+            endpoints,
+            limit,
+            _utcnow(),
+            seats=self.seats,
+            roles=self.roles,
+            job_id=job_id,
+            status=status,
+        )
+
+    # -- deferred: polling -------------------------------------------------
+
+    async def _poll_deferred_due(
+        self, job_id: Optional[str], summary: Dict[str, Any]
+    ) -> None:
+        """Poll every submitted batch that has come due, and settle what is in."""
+        rows = self._claim_deferred(
+            DEFERRED_CALL_STATUS, DEFERRED_SUBMIT_SIZE * 4, job_id
+        )
+        if not rows:
+            return
+        by_handle: Dict[str, List[Dict[str, Any]]] = {}
+        for row in rows:
+            by_handle.setdefault(str(row.get("deferred_handle") or ""), []).append(row)
+        for handle, group in sorted(by_handle.items()):
+            await self._poll_one_handle(handle, group, summary)
+
+    async def _poll_one_handle(
+        self, handle: str, rows: List[Dict[str, Any]], summary: Dict[str, Any]
+    ) -> None:
+        """Poll ONE batch and dispose of its *rows*.
+
+        One poll per handle, never per row: the rows of a handle share one
+        provider-side state, so polling each would multiply the request count
+        by the batch size and answer the same question 200 times.
+        """
+        if not handle:
+            # Unreachable through ``store.submit_deferred``, which refuses an
+            # empty handle for exactly this reason -- such a row can never be
+            # polled and can never be settled.  Failed terminally rather than
+            # released, because releasing it would recreate the same state on
+            # the next sweep, for ever.
+            self._fail_deferred(
+                rows,
+                CouncilError(
+                    kind="invalid_output",
+                    message=(
+                        "this call is marked submitted to a deferred queue but "
+                        "carries no provider handle, so its answer can never be "
+                        "collected; failing it rather than polling for ever"
+                    ),
+                ),
+                summary,
+            )
+            return
+
+        endpoint = str(rows[0]["endpoint"])
+        api, refusal = self._deferred_api(endpoint)
+        if api is None:
+            self._park_deferred(rows, refusal, summary)
+            return
+
+        async with self._slot(endpoint):
+            state = await api.poll_deferred(handle)
+
+        if not state.ok:
+            # THE POLL FAILED, WHICH SAYS NOTHING ABOUT THE BATCH.  A 500 or a
+            # timeout against the status route is not evidence that work the
+            # provider has already been paid for has been lost, so the rows go
+            # back to ``submitted`` and are asked again -- unless the deadline
+            # has passed, which is the one thing that does end the wait.
+            self._requeue_deferred(rows, endpoint, state.error, summary)
+            return
+        if state.state == "pending":
+            self._requeue_deferred(rows, endpoint, None, summary, detail=state.detail)
+            return
+        if state.state == "failed":
+            self._fail_deferred(
+                rows,
+                CouncilError(
+                    kind="invalid_output",
+                    message=(
+                        f"the provider reported deferred batch {handle} as failed "
+                        f"({state.detail or 'no detail'}); it will never produce an "
+                        "answer, so every call in it is failed rather than polled on"
+                    ),
+                ),
+                summary,
+            )
+            return
+
+        results = await api.fetch_deferred(handle)
+        if not results.ok:
+            # READY but not yet readable: the results file may be seconds
+            # behind the state flip.  Retried like a failed poll, under the
+            # same deadline.
+            self._requeue_deferred(rows, endpoint, results.error, summary)
+            return
+        for row in rows:
+            result = results.results.get(str(row["call_id"]))
+            if result is None:
+                # The batch finished and said NOTHING about this row.  A real
+                # outcome, not a transport problem, so it is terminal: waiting
+                # longer cannot produce an answer that the finished file does
+                # not contain.
+                self._fail_deferred(
+                    [row],
+                    CouncilError(
+                        kind="invalid_output",
+                        message=(
+                            f"deferred batch {handle} finished without a result for "
+                            f"custom_id {row['call_id']}; the answer does not exist "
+                            "and cannot arrive later"
+                        ),
+                    ),
+                    summary,
+                )
+                continue
+            self._settle_deferred_result(row, result, summary)
+
+    def _settle_deferred_result(
+        self, call: Dict[str, Any], result: Any, summary: Dict[str, Any]
+    ) -> None:
+        """Settle one collected deferred answer, exactly as a fresh one.
+
+        The checks and their ORDER are ``_invoke``'s: truncation, then
+        :func:`normalise`, then the answer schema, then :meth:`_settle_ok`.
+        Reusing those four rather than restating them is the point -- a
+        deferred answer and an interactive one from the same model must be
+        held to one standard, and a second copy of this ladder is where the
+        two would diverge.
+        """
+        token = call.get("claim_token")
+        now = _utcnow()
+        try:
+            query, role, schema, context, seat = self._deferred_answer_context(call)
+        except Exception as exc:  # noqa: BLE001 - never lose a paid-for answer
+            logger.warning(
+                "council worker %s: cannot read the query context of deferred call "
+                "%s: %s",
+                self.worker_id,
+                call["call_id"],
+                exc,
+            )
+            self._fail_deferred(
+                [call],
+                CouncilError(
+                    kind=CONFIGURATION_MISMATCH,
+                    message=(
+                        "a deferred answer came back but this worker can no longer "
+                        f"read the call's query type or roster: {type(exc).__name__}: "
+                        f"{exc}"
+                    ),
+                ),
+                summary,
+            )
+            return
+
+        if not result.ok:
+            error = result.error or CouncilError(
+                kind="transport",
+                message="the deferred result reported failure with no error",
+            )
+            self._fail_call(call, token, error, now, now, result)
+            summary["finished"] += 1
+            return
+        if result.truncated:
+            self._fail_call(
+                call,
+                token,
+                CouncilError(
+                    kind="invalid_output",
+                    message=(
+                        "the deferred reply was truncated at the token ceiling "
+                        f"({getattr(seat, 'max_output_tokens', '?')}); a cut-off "
+                        "answer is not a vote"
+                    ),
+                ),
+                now,
+                now,
+                result,
+            )
+            summary["finished"] += 1
+            return
+        parsed, repairs = normalise(role, result.parsed, schema, context)
+        complaint = _validate_answer(parsed, schema)
+        if complaint is not None:
+            self._fail_call(
+                call,
+                token,
+                CouncilError(kind="invalid_output", message=complaint),
+                now,
+                now,
+                result,
+            )
+            summary["finished"] += 1
+            return
+        self._settle_ok(call, token, result, now, now, parsed, repairs)
+        summary["finished"] += 1
+
+    def _deferred_answer_context(
+        self, call: Mapping[str, Any]
+    ) -> Tuple[Any, str, Any, Any, Any]:
+        """``(query, role, schema, context, seat)`` for a collected answer.
+
+        READ-ONLY, and that is the difference from :meth:`_prepare_member`.
+        ``_prepare_member`` is the PRE-SPEND path: it may park a row whose
+        route no longer matches, settle one from reuse, or refuse one at the
+        permission gate.  Every one of those is wrong AFTER the provider has
+        answered and been paid -- parking would strand the handle, and
+        settling from reuse would throw away an answer already bought -- so
+        the collect path re-derives only what it needs to read the reply and
+        changes nothing.
+        """
+        job = self.store.get_job(call["job_id"])
+        roster = self._roster_for(job)
+        role = str(call["role"])
+        query = self._query_for(job)
+        context = self._context_for(role, call, query, roster)
+        seat = None
+        try:
+            seat = self._seat_for(roster, role, str(call["seat_name"]))
+        except ValueError:  # pragma: no cover - the roster held it at submit
+            seat = None
+        return query, role, query.answer_schema(role), context, seat
+
+    def _requeue_deferred(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        endpoint: str,
+        error: Optional[Any],
+        summary: Dict[str, Any],
+        detail: Optional[str] = None,
+    ) -> None:
+        """Put *rows* back to ``submitted``, or fail them if time is up.
+
+        THE DEADLINE IS WHAT MAKES THIS SAFE.  Without it a provider that
+        never finishes would leave every row ``submitted`` for ever: not
+        ``pending``, so nothing re-queues it, and not settled, so the item
+        never decides and the job never reaches ``done``.  The row would sit
+        in a state no report counts and no retry reaches.  Past the deadline
+        the rows are failed terminally instead, with the age in the message.
+        """
+        timing = self.deferred_endpoints.get(endpoint) or {
+            "poll": DEFAULT_DEFERRED_POLL_INTERVAL_S,
+            "deadline": DEFAULT_DEFERRED_DEADLINE_S,
+        }
+        now = _utcnow()
+        for row in rows:
+            submitted_at = row.get("deferred_submitted_at")
+            age = (
+                (now - submitted_at).total_seconds()
+                if isinstance(submitted_at, datetime)
+                else None
+            )
+            if age is not None and age >= timing["deadline"]:
+                self._fail_deferred(
+                    [row],
+                    CouncilError(
+                        kind="timeout",
+                        message=(
+                            f"deferred batch {row.get('deferred_handle')} has not "
+                            f"finished {age / 3600.0:.1f}h after submission, past this "
+                            f"endpoint's deadline of {timing['deadline'] / 3600.0:.1f}h; "
+                            "failing the call rather than polling on indefinitely"
+                        ),
+                    ),
+                    summary,
+                )
+                continue
+            try:
+                with self.store.transaction():
+                    if error is not None:
+                        # Recorded on the row so ``job_status`` and anyone
+                        # reading the store can see WHY a batch is still out.
+                        self.store.note_call_error(
+                            row["call_id"], _as_error_dict(error)
+                        )
+                    self.store.release_call(
+                        row["call_id"],
+                        row.get("claim_token"),
+                        now + timedelta(seconds=timing["poll"]),
+                        increment_attempt=False,
+                        to_status=DEFERRED_CALL_STATUS,
+                    )
+            except StaleClaim:  # pragma: no cover - another worker took the poll
+                continue
+            summary["released"] += 1
+        if detail:
+            logger.debug(
+                "council worker %s: deferred batch still running (%s)",
+                self.worker_id,
+                detail,
+            )
+
+    def _fail_deferred(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        error: Any,
+        summary: Dict[str, Any],
+    ) -> None:
+        """Fail every row of *rows* terminally, and say so once in the log.
+
+        ``_fail_call`` is used rather than a direct ``complete_call`` so a
+        deferred failure writes the same attempt row, the same ``calls.error``
+        and the same item advance as any other terminal failure -- the
+        difference between a batch that died and a model that answered badly
+        should be in the MESSAGE, not in how completely the store records it.
+        """
+        logger.warning(
+            "council worker %s: failing %d deferred call(s) terminally: %s",
+            self.worker_id,
+            len(rows),
+            getattr(error, "message", error),
+        )
+        now = _utcnow()
+        for row in rows:
+            try:
+                self._fail_call(row, row.get("claim_token"), error, now, now, None)
+            except StaleClaim:  # pragma: no cover - lost the claim mid-settle
+                continue
+            summary["finished"] += 1
+
+    def _park_deferred(
+        self, rows: Sequence[Mapping[str, Any]], error: Any, summary: Dict[str, Any]
+    ) -> None:
+        """Hand *rows* back unspent for a configuration fault.
+
+        Used when the endpoint cannot be reached as a deferred endpoint at
+        all -- no api type, or one that cannot defer.  ``_park`` with
+        ``configuration_mismatch`` is what ``execute`` does for every other
+        "this worker's config cannot run this call", and it charges no
+        attempt, so a misconfiguration costs the call nothing and shows up as
+        a blocker rather than as a burnt retry budget.
+        """
+        for row in rows:
+            self._park(row, row.get("claim_token"), error, wait_s=self.mismatch_wait_s)
+            summary["released"] += 1
+
+    def _deferred_api(self, endpoint: str) -> Tuple[Optional[Any], Optional[Any]]:
+        """``(api, None)`` if *endpoint* can defer, else ``(None, refusal)``.
+
+        The config loader refuses ``deferred: true`` on a kind that cannot
+        defer (``config._require_deferrable_kind``), so in a loaded
+        configuration this never fires.  It is the backstop for the OTHER
+        way a worker is configured -- a plain mapping, which the engine
+        accepts and which never passes through that loader -- and for an
+        injected test api type.
+        """
+        from ...llm import get_api, missing_deferred_members
+        from ...llm.protocol import supports_deferred as api_supports_deferred
+
+        mapping = self.endpoint_mapping(endpoint)
+        api = self.backends.get(endpoint)
+        if api is None:
+            try:
+                api = get_api(str(mapping.get("kind") or ""), mapping)
+            except Exception as exc:  # noqa: BLE001 - reported, never raised
+                return None, CouncilError(
+                    kind=CONFIGURATION_MISMATCH,
+                    message=(
+                        f"endpoint {endpoint!r} is marked deferred but its api type "
+                        f"could not be resolved: {type(exc).__name__}: {exc}"
+                    ),
+                )
+        if api_supports_deferred(api):
+            return api, None
+        missing = missing_deferred_members(api)
+        return None, CouncilError(
+            kind=CONFIGURATION_MISMATCH,
+            message=(
+                f"endpoint {endpoint!r} is marked deferred but its api type "
+                f"{mapping.get('kind')!r} cannot defer ("
+                + (f"missing {', '.join(missing)}" if missing else "supports_deferred is false")
+                + "); the call is handed back unspent"
+            ),
+        )
+
+    # -- deferred: submitting ----------------------------------------------
+
+    async def _submit_deferred_due(
+        self, job_id: Optional[str], summary: Dict[str, Any]
+    ) -> None:
+        """Claim due pending calls on deferred endpoints and submit them."""
+        rows = self._claim_deferred("pending", self.deferred_submit_size, job_id)
+        if not rows:
+            return
+        summary["claimed"] += len(rows)
+        for group in self._group_deferred(rows):
+            await self._submit_group(group, summary)
+
+    def _group_deferred(
+        self, rows: Sequence[Mapping[str, Any]]
+    ) -> List[List[Dict[str, Any]]]:
+        """Bucket *rows* into submissions by ``(endpoint, served_model)``.
+
+        THOSE TWO FIELDS AND NOTHING ELSE, because that is the provider's
+        actual constraint: Google derives ONE model from the input file (the
+        created batch's ``metadata.model``), so a file mixing two served
+        models is not a thing that can be submitted.  Grouping more finely --
+        by seat, say, as ``_group_claimed`` does -- would send several small
+        batches where one would do, for no provider reason; grouping less
+        finely would send an invalid file.
+
+        Rows that share a bucket may still differ in role, item and prompt:
+        each is its own complete request inside the file, which is exactly
+        what makes a deferred submission unlike a synchronous batched one.
+        """
+        buckets: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+        order: List[Tuple[str, str]] = []
+        for row in rows:
+            key = (str(row["endpoint"]), str(row.get("served_model") or ""))
+            if key not in buckets:
+                buckets[key] = []
+                order.append(key)
+            buckets[key].append(dict(row))
+        groups: List[List[Dict[str, Any]]] = []
+        for key in order:
+            bucket = buckets[key]
+            size = max(1, self.deferred_submit_size)
+            for start in range(0, len(bucket), size):
+                groups.append(bucket[start : start + size])
+        return groups
+
+    async def _submit_group(
+        self, rows: List[Dict[str, Any]], summary: Dict[str, Any]
+    ) -> None:
+        """Submit one group of claimed rows to the provider's deferred queue."""
+        already = [row for row in rows if row.get("deferred_handle")]
+        if already:
+            # THE DOUBLE-CHARGE GUARD.  These rows were claimed as
+            # ``pending`` but already carry a handle, which has exactly one
+            # cause: ``reclaim_stale`` returned a dead worker's POLL claim to
+            # ``pending``, keeping every other column.  Re-submitting would
+            # buy the same answers again and overwrite the handle that is
+            # holding the first batch, making the paid-for results
+            # unreachable.  They go back to ``submitted`` to be polled.
+            endpoint = str(already[0]["endpoint"])
+            logger.warning(
+                "council worker %s: %d claimed pending call(s) already carry a "
+                "deferred handle (a worker died mid-poll); returning them to %s "
+                "rather than submitting again",
+                self.worker_id,
+                len(already),
+                DEFERRED_CALL_STATUS,
+            )
+            self._requeue_deferred(already, endpoint, None, summary)
+            rows = [row for row in rows if not row.get("deferred_handle")]
+            if not rows:
+                return
+
+        endpoint = str(rows[0]["endpoint"])
+        api, refusal = self._deferred_api(endpoint)
+        if api is None:
+            self._park_deferred(rows, refusal, summary)
+            return
+
+        members: List[_BatchMember] = []
+        for row in rows:
+            member = await self._prepare_member(row)
+            if member is not None:
+                members.append(member)
+        if not members:
+            # Every row was parked, reused or refused by the pre-spend checks.
+            # Nothing to submit, and nothing is owed: each of those paths
+            # settled or handed back its own row.
+            return
+
+        items = [
+            DeferredItem(
+                custom_id=str(member.call["call_id"]),
+                request=LLMRequest(
+                    model=member.seat.model,
+                    system=member.system,
+                    user=member.user,
+                    json_schema=dict(member.schema or {}),
+                    max_output_tokens=member.seat.max_output_tokens,
+                    temperature=member.seat.temperature,
+                    params=dict(member.seat.extra or {}),
+                    timeout_s=member.seat.timeout_s,
+                    trace_id=f"deferred|{member.role}|{member.seat.seat_name}",
+                ),
+            )
+            for member in members
+        ]
+
+        async with self._slot(endpoint):
+            submission = await api.submit_deferred(items)
+
+        if not submission.ok or not submission.handle:
+            error = submission.error or CouncilError(
+                kind="transport",
+                message="the deferred submission failed with no error reported",
+            )
+            if error.kind in HALTING_KINDS:
+                # An auth or quota refusal of the SUBMISSION is a fact about
+                # the endpoint, not about these calls: every other submission
+                # would be refused identically, so the endpoint halts and the
+                # rows are handed back unspent.
+                for member in members:
+                    self._halt_endpoint(member.call, member.token, error)
+                    summary["released"] += 1
+                return
+            self._park_deferred([m.call for m in members], error, summary)
+            return
+
+        now = _utcnow()
+        timing = self.deferred_endpoints.get(endpoint) or {
+            "poll": DEFAULT_DEFERRED_POLL_INTERVAL_S
+        }
+        first_poll = now + timedelta(seconds=timing["poll"])
+        recorded = 0
+        for member in members:
+            try:
+                self.store.submit_deferred(
+                    member.call["call_id"],
+                    member.token,
+                    submission.handle,
+                    submitted_at=now,
+                    not_before=first_poll,
+                )
+            except StaleClaim:  # pragma: no cover - lost the claim mid-submit
+                continue
+            recorded += 1
+        logger.info(
+            "council worker %s: deferred %d/%d call(s) to %s as %s, first poll in %.0fs",
+            self.worker_id,
+            recorded,
+            len(members),
+            endpoint,
+            submission.handle,
+            timing["poll"],
+        )
 
     # -- running one call -------------------------------------------------
 

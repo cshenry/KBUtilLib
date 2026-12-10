@@ -45,11 +45,13 @@ __all__ = [
     "select_call",
     "complete_call_update",
     "release_call_update",
+    "submit_deferred_update",
     "note_call_error_update",
     "set_job_status_update",
     "reclaim_stale_update",
     "select_reusable",
     "select_item_status_counts",
+    "select_deferred_call_facets",
     "select_pending_call_facets",
     "count_calls_finished_since",
     "select_results",
@@ -170,12 +172,14 @@ def select_claimable(
     seats: Optional[Iterable[str]] = None,
     roles: Optional[Iterable[str]] = None,
     job_id: Optional[str] = None,
+    status: str = "pending",
 ) -> sa.Select:
     """The calls a worker on this store may claim, in claim order.
 
-    A call is claimable when it is ``pending``, due (``not_before`` null or
-    past), its endpoint is one this worker serves and is not halted, and its
-    job is neither cancelled nor paused nor tombstoned.
+    A call is claimable when its status is *status*, it is due
+    (``not_before`` null or past), its endpoint is one this worker serves and
+    is not halted, and its job is neither cancelled nor paused nor
+    tombstoned.
 
     There is NO filter on ``jobs.submitted_by``.  A store is one machine's and
     its queue is one queue: ``submitted_by`` is a provenance label, so
@@ -195,18 +199,37 @@ def select_claimable(
             to a store with no partitioning.
         roles: when given (not ``None``), only calls whose ``role`` is one of
             these.  ``None`` means every role.
+        status: which ``calls.status`` to scan.  ``"pending"`` is the ordinary
+            queue.  ``"submitted"``
+            (:data:`~.schema.DEFERRED_CALL_STATUS`) is the DEFERRED poll
+            queue: calls a provider has accepted and not yet answered, whose
+            ``not_before`` is the next poll time rather than a retry backoff.
+            One query serves both because every other condition is wanted
+            identically -- a halted endpoint must not be polled either, and a
+            cancelled job's batch must not be collected -- and a second
+            near-copy of this select would be the place those conditions
+            drifted apart.
         job_id: when given (not ``None``), only calls belonging to that job.
 
             This exists because scoping a run by claiming globally and
-            releasing what does not match LIVELOCKS.  The order below is
-            store-wide, so a worker scoped to one job re-claimed and
-            re-released the same out-of-scope rows for ever and never reached
-            its own: measured 2026-12-07 on h100, a 50-item job with 150
-            claimable calls recorded ``claimed=0, finished=0, released=5456``
-            in 60s while 831 pending calls sat in two older jobs ahead of it.
-            ``run`` then exited 0 with the job at ``queued 0.0%`` -- silent,
-            and indistinguishable from success.  A PAUSED job is therefore not
-            inert: it starves every later scoped run in the same store.
+            releasing what does not match LIVELOCKS.  The claim limit is
+            ``free_capacity * batch_size`` -- FOUR rows for an unbatched
+            endpoint at ``max_concurrency: 4`` -- and the order below is
+            store-wide, so **four claimable out-of-scope rows sorting ahead
+            are enough to starve a scoped run for ever**.  Measured 2026-12-07
+            on h100: a 50-item job with 150 claimable calls recorded
+            ``claimed=0, finished=0, released=5456`` in 60s (= ~1364 passes
+            over the same four rows) while ``run`` exited 0 with the job at
+            ``queued 0.0%`` -- silent, and indistinguishable from success.
+            The four rows came from a six-call throwaway probe job.
+
+            Volume is NOT the mechanism, and nor are paused jobs: those are
+            excluded by ``jobs.status NOT IN ('cancelled','paused')`` and a
+            halted endpoint by ``~halted``, so both are inert.  Only
+            CLAIMABLE rows ahead of you matter.  (An earlier draft of this
+            docstring blamed 831 pending calls in two older jobs; a direct
+            test disproved it -- an unscoped scan at ``limit=100`` returned 94
+            of the target job's rows.)
     """
     calls, jobs, items = sch.calls, sch.jobs, sch.items
 
@@ -225,7 +248,7 @@ def select_claimable(
     )
 
     conditions = [
-        calls.c.status == "pending",
+        calls.c.status == status,
         sa.or_(calls.c.not_before.is_(None), calls.c.not_before <= now),
         calls.c.endpoint.in_(sorted(endpoints)),
         jobs.c.status.not_in(("cancelled", "paused")),
@@ -261,24 +284,27 @@ def select_claimable(
     )
 
 
-def claim_update() -> sa.Update:
+def claim_update(from_status: str = "pending") -> sa.Update:
     """An ``executemany``-ready UPDATE stamping one claim onto one call.
 
     One statement for the whole batch, one parameter set per call, because
     each claimed call gets its own ``claim_token`` -- a shared token would
     let a worker complete a call it no longer holds by quoting a sibling's.
 
-    The ``status == 'pending'`` guard is belt and braces: under ``BEGIN
+    The ``status == from_status`` guard is belt and braces: under ``BEGIN
     IMMEDIATE`` (or ``SKIP LOCKED``) nothing can have taken the row between
     the select and this update, and a zero rowcount would mean the locking
-    strategy is broken.
+    strategy is broken.  *from_status* must be the same status the matching
+    :func:`select_claimable` scanned -- a poll sweep claims ``submitted``
+    rows -- and a claimed row is ``claimed`` either way, so everything
+    downstream (``reclaim_stale``, the token check) is unchanged.
     """
     calls = sch.calls
     return (
         calls.update()
         .where(
             calls.c.call_id == sa.bindparam("b_call_id"),
-            calls.c.status == "pending",
+            calls.c.status == from_status,
         )
         .values(
             status="claimed",
@@ -347,16 +373,23 @@ def release_call_update(
     *,
     not_before: Optional[datetime],
     increment_attempt: bool,
+    to_status: str = "pending",
 ) -> sa.Update:
     """Put a claimed call back on the queue, clearing the claim.
 
     ``not_before`` is written unconditionally, including as ``None``: a
     release with no backoff must clear an earlier one rather than leave the
     call sitting behind a deadline that has already been served.
+
+    *to_status* is ``"pending"`` for every ordinary release.  A DEFERRED poll
+    that found its batch still running releases to ``"submitted"`` instead:
+    the call is still in the provider's queue and its handle is still valid,
+    so returning it to ``pending`` would offer it to the submit path and buy
+    the same answer twice.
     """
     calls = sch.calls
     values: Dict[str, Any] = {
-        "status": "pending",
+        "status": to_status,
         "claim_token": None,
         "claimed_by": None,
         "claimed_at": None,
@@ -369,6 +402,48 @@ def release_call_update(
         calls.update()
         .where(calls.c.call_id == call_id, calls.c.claim_token == claim_token)
         .values(**values)
+    )
+
+
+def submit_deferred_update(
+    call_id: str,
+    claim_token: str,
+    *,
+    handle: str,
+    submitted_at: datetime,
+    not_before: Optional[datetime],
+) -> sa.Update:
+    """Record that a CLAIMED call is now in a provider's deferred queue.
+
+    Moves the row to :data:`~.schema.DEFERRED_CALL_STATUS`, stores the
+    provider's opaque *handle* and the instant of submission, sets
+    *not_before* to the first poll time and CLEARS the claim -- all in one
+    statement, because every one of those is true of the row at the same
+    instant and a row carrying any subset of them is a lie.
+
+    No attempt is charged and ``attempt_count`` is untouched.  The attempt is
+    the ANSWER, not the submission: charging here would let a batch that
+    takes three polls exhaust a three-attempt budget without the model ever
+    having been asked anything.
+
+    The claim must still be ours: ``claim_token`` is in the WHERE, so a token
+    that stopped being current is a zero rowcount rather than an overwrite of
+    somebody else's handle.
+    """
+    calls = sch.calls
+    return (
+        calls.update()
+        .where(calls.c.call_id == call_id, calls.c.claim_token == claim_token)
+        .values(
+            status=sch.DEFERRED_CALL_STATUS,
+            deferred_handle=handle,
+            deferred_submitted_at=submitted_at,
+            not_before=not_before,
+            claim_token=None,
+            claimed_by=None,
+            claimed_at=None,
+            lease_generation=None,
+        )
     )
 
 
@@ -498,6 +573,30 @@ def select_pending_call_facets(job_id: str) -> sa.Select:
     return sa.select(calls.c.role, calls.c.endpoint, calls.c.error).where(
         calls.c.job_id == job_id, calls.c.status == "pending"
     )
+
+
+def select_deferred_call_facets(job_id: str) -> sa.Select:
+    """Role, endpoint and submit time of each call of *job_id* OUT AT A PROVIDER.
+
+    The companion to :func:`select_pending_call_facets`, which deliberately
+    counts only ``pending``.  A deferred call is neither: it is not waiting
+    for a worker and it is not in flight locally -- it has been handed to a
+    provider's batch API and the answer arrives later, possibly hours later.
+
+    Without this a deferred run is INVISIBLE while it is the only thing
+    happening: items read ``pending``, no call reads ``pending``, and
+    ``blockers`` is empty, so ``kbu council jobs status`` says a job is 0%
+    done with nothing outstanding and nothing wrong. That is accurate and
+    useless. Chris asked for it to be fixed (2026-12-09, "can we fix this?").
+
+    ``deferred_submitted_at`` comes back raw so the caller can report how long
+    the oldest batch has been out -- the number an operator actually wants
+    when deciding whether to keep waiting.
+    """
+    calls = sch.calls
+    return sa.select(
+        calls.c.role, calls.c.endpoint, calls.c.deferred_submitted_at
+    ).where(calls.c.job_id == job_id, calls.c.status == sch.DEFERRED_CALL_STATUS)
 
 
 def count_calls_finished_since(job_id: str, since: datetime) -> sa.Select:

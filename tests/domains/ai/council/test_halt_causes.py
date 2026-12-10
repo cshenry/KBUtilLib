@@ -200,6 +200,36 @@ class TestClassifyFromStructuredSignals:
         """A 429 is retried, not halted; neither set is honest about it."""
         assert classify_http_halt_cause(429, {"error": {"type": "rate_limit"}}) is None
 
+    def test_a_402_is_quota_exhausted_from_the_status_alone(self) -> None:
+        """BEFORE THIS RULE a 402 fell through to ``None``.
+
+        Paired with ``HttpBackend._status_error``'s old catch-all 4xx branch
+        that made it ``invalid_output``, a depleted wallet failed every queued
+        call one at a time, terminally, with no halt and nothing anywhere
+        saying why -- a whole job burning down silently.
+
+        ``{}`` as the body is the point: no structured signal at all, and the
+        cause still comes back, because it is the STATUS that is being read.
+        """
+        assert classify_http_halt_cause(402, {}) == QUOTA_EXHAUSTED
+        assert classify_http_halt_cause(402, None) == QUOTA_EXHAUSTED
+
+    def test_google_s_resource_exhausted_string_does_not_decide_either_way(
+        self,
+    ) -> None:
+        """THE TEST THAT MAKES THE 402 RULE FALSIFIABLE.
+
+        Google sends ``status: "RESOURCE_EXHAUSTED"`` on BOTH a 402 (terminal)
+        and a 429 (a windowed limit that is retried).  A rule keyed on that
+        string instead of on the status would halt the endpoint for an
+        ordinary rate limit -- so the 429 half of this assertion is what
+        distinguishes the implemented rule from the plausible wrong one.
+        """
+        google_402 = {"error": {"code": 402, "message": "x", "status": "RESOURCE_EXHAUSTED"}}
+        google_429 = {"error": {"code": 429, "message": "x", "status": "RESOURCE_EXHAUSTED"}}
+        assert classify_http_halt_cause(402, google_402) == QUOTA_EXHAUSTED
+        assert classify_http_halt_cause(429, google_429) is None
+
     def test_an_unparseable_body_contributes_no_signal(self) -> None:
         """No signal is not the same as a denial."""
         assert classify_http_halt_cause(502, "<html>502 Bad Gateway</html>") == (
@@ -328,6 +358,42 @@ class TestTheShippedBackendCarriesTheCause:
             result = run(backend.complete(_request()))
         finally:
             run(backend.aclose())
+        assert result.error.halt_cause is None
+
+    def test_a_402_halts_the_endpoint_rather_than_failing_one_call(self) -> None:
+        """THE OTHER HALF OF THE 402 FIX, through the shipped request path.
+
+        The cause alone is not enough: a 402 classified ``quota_exhausted``
+        but still built as ``InvalidOutput`` would carry a halt cause on an
+        error kind that is NOT in ``CouncilWorker.HALTING_KINDS``, so the
+        worker would never reach its halt path and every call would still
+        fail individually.  Both the KIND and the CAUSE are asserted, and the
+        kind is the assertion the old code failed.
+        """
+        backend = mag_backend(
+            402, {"error": {"code": 402, "status": "RESOURCE_EXHAUSTED"}}
+        )
+        try:
+            result = run(backend.complete(_request()))
+        finally:
+            run(backend.aclose())
+        assert result.ok is False
+        assert result.error.kind == "quota_exhausted"
+        assert result.error.halt_cause == QUOTA_EXHAUSTED
+
+    def test_a_429_is_still_retryable_and_not_halting(self) -> None:
+        """The control for the test above: the same ``RESOURCE_EXHAUSTED``
+        string on a 429 must stay a flagged, RETRYABLE transport failure.
+        Without this, a 402 rule keyed on the body would look correct."""
+        backend = mag_backend(
+            429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}}
+        )
+        try:
+            result = run(backend.complete(_request()))
+        finally:
+            run(backend.aclose())
+        assert result.error.kind == "transport"
+        assert result.error.rate_limited is True
         assert result.error.halt_cause is None
 
 

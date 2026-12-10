@@ -46,6 +46,32 @@ protocol -- a fake with no CLI to interrogate is still a valid API type:
   silently answering from training data: a caller that asked for the live
   web and was quietly served a guess has no way to tell.
 
+DEFERRED EXECUTION is a fifth optional capability, and it is optional for
+exactly the reasons ``supports_web_search`` above is -- the same precedent,
+followed deliberately rather than re-argued:
+
+* ``supports_deferred: bool`` -- a CLASS ATTRIBUTE.  **Default False.**
+* ``async submit_deferred(items) -> DeferredSubmission`` -- hand the provider
+  a list of :class:`~.types.DeferredItem` and get back an opaque handle.
+* ``async poll_deferred(handle) -> DeferredState`` -- has it finished?
+* ``async fetch_deferred(handle) -> DeferredResults`` -- the answers, keyed
+  by the ``custom_id`` the caller submitted.
+
+None of the four is in :data:`REQUIRED_MEMBERS` and none is a member of
+:class:`ApiType`.  Putting them in either would break every api type that
+exists today and every third-party one: registration refuses anything
+missing a required member, and ``runtime_checkable`` checks that a data
+member EXISTS, so four of the five shipped api types -- and any plug-in
+written before this paragraph -- would stop registering.  "I cannot defer"
+is a safe default to assume about a plug-in, not a defect to refuse it for.
+
+:func:`supports_deferred` is the predicate, and it requires the flag AND all
+three methods.  A flag with no methods is a LIE that would be discovered
+only at submit time, with a claimed call in hand; a set of methods with no
+flag is an api type that has not declared itself ready and must not be
+chosen behind its own back.  Both are reported ``False``, so neither can be
+routed to.
+
 ``runtime_checkable`` only checks that members EXIST -- it does not check
 signatures -- so an ``isinstance`` pass is a sanity check, not a contract
 proof.
@@ -57,12 +83,25 @@ from typing import Any, Dict, List, Protocol, runtime_checkable
 
 from .types import LLMRequest, LLMResult
 
-__all__ = ["REQUIRED_MEMBERS", "ApiType", "missing_members"]
+__all__ = [
+    "DEFERRED_MEMBERS",
+    "REQUIRED_MEMBERS",
+    "ApiType",
+    "missing_deferred_members",
+    "missing_members",
+    "supports_deferred",
+]
 
 #: The members :func:`kbutillib.domains.ai.llm.register_api_type` insists a
 #: factory's product carries.  Named here rather than spelled twice so the
 #: registry's refusal message and this protocol cannot drift apart.
 REQUIRED_MEMBERS = ("complete", "effective_params")
+
+#: The three methods a DEFERRED api type must supply, all optional (see the
+#: module docstring).  Named here so the config loader's refusal message and
+#: :func:`supports_deferred` cannot drift apart -- the loader's whole value is
+#: that it names what is missing before a token is spent.
+DEFERRED_MEMBERS = ("submit_deferred", "poll_deferred", "fetch_deferred")
 
 
 @runtime_checkable
@@ -98,3 +137,35 @@ class ApiType(Protocol):
 def missing_members(api: Any) -> List[str]:
     """Return the :data:`REQUIRED_MEMBERS` *api* does not supply, callably."""
     return [name for name in REQUIRED_MEMBERS if not callable(getattr(api, name, None))]
+
+
+def missing_deferred_members(api: Any) -> List[str]:
+    """Return the :data:`DEFERRED_MEMBERS` *api* does not supply, callably.
+
+    ``[]`` does NOT mean the api type supports deferred execution -- it must
+    also raise its own ``supports_deferred`` flag.  Use
+    :func:`supports_deferred` to decide; use this to say WHAT is missing.
+    """
+    return [name for name in DEFERRED_MEMBERS if not callable(getattr(api, name, None))]
+
+
+def supports_deferred(api: Any) -> bool:
+    """May *api* be given a deferred submission?
+
+    True only when the class attribute ``supports_deferred`` is truthy AND
+    every one of :data:`DEFERRED_MEMBERS` is callable.  Both halves are
+    load-bearing and the asymmetry is the point:
+
+    * a flag with no methods would be discovered at submit time, with a
+      claimed call in hand and a provider-side charge one step away;
+    * methods with no flag is an api type that has not declared itself
+      ready -- half-written, or carrying them for another purpose -- and
+      routing to it behind its own back is not a decision this function gets
+      to make.
+
+    Read through ``getattr(..., False)``, so an api type written before any
+    of this existed reports ``False`` and still registers.
+    """
+    if not bool(getattr(api, "supports_deferred", False)):
+        return False
+    return not missing_deferred_members(api)

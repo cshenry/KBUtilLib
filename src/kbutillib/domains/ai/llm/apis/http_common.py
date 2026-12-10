@@ -41,6 +41,7 @@ import httpx
 
 from ..halt_causes import (
     NETWORK_ERROR,
+    QUOTA_EXHAUSTED,
     classify_http_halt_cause,
     with_halt_cause,
 )
@@ -52,6 +53,7 @@ from ..types import (
     LLMError,
     LLMRequest,
     LLMResult,
+    QuotaExhausted,
     TransportError,
     as_llm_error,
     as_llm_request,
@@ -883,6 +885,29 @@ class HttpBackend:
                     f"was rejected or is missing: {excerpt!r}"
                 ).to_error(),
                 cause,
+            )
+        if status == 402:
+            # PAYMENT REQUIRED: the wallet is empty.  Before this branch a 402
+            # fell through to the catch-all 4xx below and became
+            # ``invalid_output`` -- NOT a halting kind and carrying no halt
+            # cause -- so a depleted account failed every queued call one at a
+            # time, terminally, and the endpoint stayed open to be asked
+            # again.  A whole job would burn down with nothing anywhere saying
+            # why.
+            #
+            # KEYED ON THE STATUS, NOT ON THE BODY, and that is the whole
+            # care in this branch.  Google answers ``status:
+            # "RESOURCE_EXHAUSTED"`` to BOTH a 402 (terminal, halt) and a 429
+            # (a windowed limit, retried -- see below), so a rule matching
+            # that string would halt an endpoint for an ordinary rate limit
+            # and undo the 429 handling directly beneath it.  The HTTP status
+            # is the signal that distinguishes them.
+            return with_halt_cause(
+                QuotaExhausted(
+                    f"{self.name}: HTTP 402 (payment required) from {self.base_url}; "
+                    f"the account's balance or allowance is spent: {excerpt!r}"
+                ).to_error(),
+                cause or QUOTA_EXHAUSTED,
             )
         if status == 429:
             # Still a retryable ``transport`` failure -- one 429 against a

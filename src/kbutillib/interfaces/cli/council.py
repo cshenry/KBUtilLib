@@ -185,6 +185,18 @@ def _render(envelope: Dict[str, Any]) -> None:
         pending = data.get("pending_calls_by_role_endpoint") or {}
         if pending:
             click.echo(f"pending calls: {pending}")
+        # Calls out at a provider's batch API. Printed even though they are
+        # not "pending", because otherwise an in-flight deferred run shows
+        # items at 0% with nothing outstanding and no blocker -- accurate and
+        # indistinguishable from a stalled job.
+        deferred = data.get("deferred_calls_by_role_endpoint") or {}
+        if deferred:
+            age = data.get("deferred_oldest_age_s")
+            when = f", oldest out {age / 3600:.1f}h" if age else ""
+            click.echo(
+                f"at provider: {data.get('deferred_calls')} deferred call(s)"
+                f"{when} -- {deferred}"
+            )
         for blocker in data.get("blockers") or []:
             click.echo(f"blocked: {blocker.get('kind')} {blocker.get('endpoint')} {blocker.get('detail')}")
         return

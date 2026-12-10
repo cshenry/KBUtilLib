@@ -226,8 +226,9 @@ class TestPartial:
             "rate_provenance": None,
             "unpriced_reason": (
                 f"no rate configured for gateway {OPUS4!r} under "
-                "`ai_council.rates`. A vendor list rate is NOT "
-                "substituted: it would be a floor, not a cost."
+                f"`ai_council.rates` (tried '{OPUS4}/<canonical_model>' then "
+                f"'{OPUS4}'). A vendor list rate is NOT substituted: it would "
+                "be a floor, not a cost."
             ),
         }
         assert warnings == [

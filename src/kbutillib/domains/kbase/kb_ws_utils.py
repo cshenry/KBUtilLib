@@ -24,6 +24,17 @@ __all__ = ["KBWSUtils", "KBWSUtilsImpl"]
 logger = logging.getLogger(__name__)
 
 
+def _info_field(info: Any, key: str, index: int) -> Any:
+    """One field of a KBase info record, whether it arrived as a mapping
+    (NarrativeService's WorkspaceInfo / ObjectInfo structures) or as the
+    Workspace service's positional tuple. ``None`` when absent."""
+    if isinstance(info, dict):
+        return info.get(key)
+    if isinstance(info, (list, tuple)) and len(info) > index:
+        return info[index]
+    return None
+
+
 class KBWSUtils(SharedEnvUtils):
     """Utilities for interacting with KBase (Department of Energy Systems Biology
     Knowledgebase) APIs and services.
@@ -988,7 +999,9 @@ class KBWSUtilsImpl:
         added to ``kbase_endpoints.py``.
         """
         if self._narrative_service is None:
-            from .installed_clients.NarrativeServiceClient import NarrativeService
+            # The client lives at kbutillib.installed_clients, three levels up from
+            # kbutillib.domains.kbase (a single dot resolved to a module that does not exist).
+            from ...installed_clients.NarrativeServiceClient import NarrativeService
 
             wizard_url = service_url("service_wizard", self.kb_version)
             self._narrative_service = NarrativeService(
@@ -1040,23 +1053,27 @@ class KBWSUtilsImpl:
         """
         params = {"markdown": "", "title": title, "includeIntroCell": 1}
         result = self._narrative_service_client().create_new_narrative(params)
-        narrative_info = result.get("narrativeInfo") or []
-        if len(narrative_info) < 5:
+        narrative_info = result.get("narrativeInfo")
+        ws_info = result.get("workspaceInfo")
+        # NarrativeService.spec declares both as STRUCTURES (WorkspaceInfo
+        # {id, name, owner, ...}; ObjectInfo {id, name, type, ..., wsid,
+        # ref, ...}), so the live service returns mappings. Tuple-shaped
+        # workspace info is still accepted for older callers and fakes.
+        objid = _info_field(narrative_info, "id", 0)
+        if objid is None:
             raise RuntimeError(
                 f"create_new_narrative returned an unexpected narrativeInfo "
                 f"shape: {narrative_info!r}"
             )
-        ws_info = result.get("workspaceInfo") or []
-        if ws_info:
-            wsid = ws_info[0]
-        elif len(narrative_info) > 6:
-            wsid = narrative_info[6]
-        else:
+        wsid = _info_field(ws_info, "id", 0)
+        if wsid is None:
+            wsid = _info_field(narrative_info, "wsid", 6)
+        if wsid is None:
             raise RuntimeError(
                 "create_new_narrative response carries neither workspaceInfo "
                 "nor a wsid-bearing narrativeInfo"
             )
-        return f"{wsid}/{narrative_info[0]}"
+        return f"{wsid}/{objid}"
 
     def resolve_narrative(
         self, workspace_id: int, narrative_ref: Optional[str] = None
@@ -1100,7 +1117,8 @@ class KBWSUtilsImpl:
         Returns:
             The new Narrative UPA (``wsid/objid/version``) after the save.
         """
-        from .kb_job_utils.store import JobStore
+        # The job store lives at kbutillib.kb_job_utils (not under domains/kbase).
+        from ...kb_job_utils.store import JobStore
         from .kb_narrative_audit import (
             compute_narrative_meta,
             data_dependencies_from_records,

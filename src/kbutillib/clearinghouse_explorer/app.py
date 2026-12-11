@@ -28,6 +28,14 @@ from .state import CheckJobs, DEFAULT_STATE_PATH, State, check_router
 _LOG = logging.getLogger(__name__)
 _ASSETS = Path(__file__).parent
 _ADVISORY_CHECKS = {"alias-orphans", "layout", "method-partitions", "method-spec-drift", "null-rates"}
+DEFAULT_TIMEOUT_S = 30
+
+
+def positive_seconds(value):
+    seconds = float(value)
+    if not seconds > 0 or seconds == float("inf"):
+        raise argparse.ArgumentTypeError("expected a positive number of seconds")
+    return seconds
 
 
 def resolve_state_path(path=None):
@@ -89,7 +97,7 @@ def render_data(reader, load):
 
 
 def build_app(*, capability=None, reader=None, state_path=None, root_path="",
-              budget_bytes=None, timeout_s=30):
+              budget_bytes=None, timeout_s=DEFAULT_TIMEOUT_S):
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.encoders import jsonable_encoder
     from fastapi.responses import HTMLResponse, JSONResponse
@@ -534,6 +542,12 @@ def main(argv=None):
     serve.add_argument("--root-path", default="")
     serve.add_argument("--no-king", action="store_true")
     serve.add_argument("--budget-bytes", type=int)
+    serve.add_argument(
+        "--timeout-s", type=positive_seconds,
+        default=os.getenv("CLEARINGHOUSE_EXPLORER_TIMEOUT_S", DEFAULT_TIMEOUT_S),
+        help="Deadline for each page section in seconds (default 30, or "
+             "CLEARINGHOUSE_EXPLORER_TIMEOUT_S).",
+    )
     serve.add_argument("--apps-dir", type=Path)
     check = commands.add_parser("check")
     check_commands = check.add_subparsers(dest="action", required=True)
@@ -558,7 +572,8 @@ def main(argv=None):
         try:
             import uvicorn
 
-            app = build_app(root_path=args.root_path, budget_bytes=args.budget_bytes)
+            app = build_app(root_path=args.root_path, budget_bytes=args.budget_bytes,
+                            timeout_s=args.timeout_s)
         except ImportError as exc:
             parser.exit(1, f"{exc}. Install with pip install -e '.[api]'.\n")
         uvicorn.run(app, host="127.0.0.1", port=args.port, proxy_headers=False)

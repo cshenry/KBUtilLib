@@ -1,8 +1,10 @@
 """Data shared by the explorer's HTML and JSON representations."""
 
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from dataclasses import asdict
 import json
+from threading import Lock
+from weakref import WeakKeyDictionary
 
 from ..domains.identity import parameter_set_hash, standardizers
 from ..domains.kbase.berdl import clearinghouse_schema as schema
@@ -17,10 +19,22 @@ def entity_rows(reader, kind, table_kind, digest):
     return reader.table_rows(table, where={"entity_hash": digest}, limit=1).rows
 
 
+# The largest page the off-pod REST transport serves (999 rows). Every page
+# costs a query plus two snapshot reads, so fewer, larger pages are faster.
+PAGE_ROWS = 999
+OCCURRENCE_CAP = 20_000
+# Recently read genome occurrence lists, per reader and keyed by
+# (genome hash, gene_x_genome snapshot), so paging a genome's gene grid
+# re-reads gene_x_genome only when the table has a new snapshot.
+_OCCURRENCES = WeakKeyDictionary()
+_OCCURRENCES_KEPT = 8
+_OCCURRENCES_LOCK = Lock()
+
+
 def pages(reader, table, where):
     after = None
     while True:
-        page = reader.table_rows(table, where=where, after=after, limit=200)
+        page = reader.table_rows(table, where=where, after=after, limit=PAGE_ROWS)
         yield from page.rows
         after = page.next_cursor
         if after is None:
@@ -111,27 +125,70 @@ def chunked(reader, table, column, keys, issues):
     return refused
 
 
-def genome_grid(reader, digest, offset):
-    methods = sorted({
-        row["partition"]["method_name"]
-        for row in reader.partitions(schema.PROTEIN_X_FUNCTION)
-        if row.get("partition") and row["partition"].get("method_name")
-    })
-    rows = []
-    issues = []
+def genome_occurrences(reader, digest, issues):
+    """Return a genome's gene occurrences in coordinate order, and whether capped.
+
+    A complete read is kept per gene_x_genome snapshot, so later pages of the
+    same genome cost one snapshot read instead of a full re-read.
+    """
     table = schema.GENE_X_GENOME
+    snapshot = reader.snapshot(table)
+    key = (digest, snapshot)
+    with _OCCURRENCES_LOCK:
+        kept = _OCCURRENCES.setdefault(reader, OrderedDict())
+        if snapshot is not None and key in kept:
+            kept.move_to_end(key)
+            return kept[key]
+    rows = []
     after = None
     try:
-        while len(rows) < 20_000:
-            page = reader.edges(table, digest, "in", after=after, limit=500)
+        while len(rows) < OCCURRENCE_CAP:
+            limit = min(PAGE_ROWS, OCCURRENCE_CAP - len(rows))
+            page = reader.edges(table, digest, "in", after=after, limit=limit)
             rows.extend(page.rows)
             after = page.next_cursor
             if after is None:
                 break
     except ScanBudgetExceeded as exc:
         issues.append(exc)
-    capped = len(rows) == 20_000 and after is not None
-    occurrences = sorted(rows, key=occurrence_order)[offset:offset + 100]
+        return sorted(rows, key=occurrence_order), False
+    result = (sorted(rows, key=occurrence_order), len(rows) == OCCURRENCE_CAP and after is not None)
+    if snapshot is not None:
+        with _OCCURRENCES_LOCK:
+            kept[key] = result
+            while len(kept) > _OCCURRENCES_KEPT:
+                kept.popitem(last=False)
+    return result
+
+
+def grid_methods(reader):
+    # The layout is cached for five minutes; read partitions directly only
+    # when the layout could not account for them.
+    partitions = reader.layout(schema.PROTEIN_X_FUNCTION).partitions
+    if not partitions:
+        partitions = reader.partitions(schema.PROTEIN_X_FUNCTION)
+    return sorted({
+        row["partition"]["method_name"]
+        for row in partitions
+        if row.get("partition") and row["partition"].get("method_name")
+    })
+
+
+GRID_TABLES = (
+    schema.GENE_X_GENOME, schema.GENE_X_PROTEIN, schema.table_name("protein", "content"),
+    schema.PROTEIN_X_FUNCTION, schema.table_name("function", "content"),
+    schema.FUNCTION_X_ONTOLOGY_TERM, schema.table_name("ontology_term", "content"),
+)
+
+
+def genome_grid(reader, digest, offset):
+    # Every lookup below plans its scan from a table layout; load them in
+    # parallel up front instead of one by one on a cold cache.
+    reader.warm_layouts(GRID_TABLES)
+    methods = grid_methods(reader)
+    issues = []
+    ordered, capped = genome_occurrences(reader, digest, issues)
+    occurrences = ordered[offset:offset + 100]
     encodings = defaultdict(list)
     proteins = []
     read = chunked(reader, schema.GENE_X_PROTEIN, "subject_hash",
@@ -231,7 +288,7 @@ def genome_grid(reader, digest, offset):
             "calls": cells,
             "disagrees": len(set(normalized)) > 1,
         })
-    return grid, methods, capped, issues, offset + 100 if offset + 100 < len(rows) else None
+    return grid, methods, capped, issues, offset + 100 if offset + 100 < len(ordered) else None
 
 
 def yield_rows(iterator, accept):

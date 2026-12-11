@@ -181,6 +181,34 @@ def test_no_king_starts_with_no_plugins_or_proxy_env(tmp_path, monkeypatch, vers
     assert not plugins.exists()
 
 
+@pytest.mark.parametrize("argv,env,expected", [
+    ([], None, 30), (["--timeout-s", "120"], None, 120.0), ([], "90", 90.0),
+    (["--timeout-s", "45"], "90", 45.0),
+])
+def test_serve_passes_section_deadline(monkeypatch, tmp_path, argv, env, expected):
+    import uvicorn
+
+    monkeypatch.setenv("KING_CONTRACT_VERSION", "1")
+    monkeypatch.setenv("CLEARINGHOUSE_EXPLORER_STATE_PATH", str(tmp_path / "state.sqlite"))
+    if env is None:
+        monkeypatch.delenv("CLEARINGHOUSE_EXPLORER_TIMEOUT_S", raising=False)
+    else:
+        monkeypatch.setenv("CLEARINGHOUSE_EXPLORER_TIMEOUT_S", env)
+    seen = {}
+    monkeypatch.setattr(app, "build_app", lambda **kwargs: seen.update(kwargs) or "app")
+    monkeypatch.setattr(uvicorn, "run", lambda web, **kwargs: None)
+    app.main(["serve", "--port", "8222", "--no-king", *argv])
+    assert seen["timeout_s"] == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "inf", "nan", "soon"])
+def test_serve_rejects_bad_deadline(monkeypatch, value):
+    monkeypatch.setenv("KING_CONTRACT_VERSION", "1")
+    with pytest.raises(SystemExit) as failure:
+        app.main(["serve", "--port", "8222", "--no-king", "--timeout-s", value])
+    assert failure.value.code == 2
+
+
 @pytest.mark.parametrize("version,code", [("nonnumeric", 2), ("0", 3), ("2", 3)])
 def test_contract_gate_exits_before_registration(monkeypatch, tmp_path, capsys, version, code):
     monkeypatch.setenv("KING_CONTRACT_VERSION", version)

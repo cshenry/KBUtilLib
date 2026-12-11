@@ -376,3 +376,38 @@ def test_integrity_counts_use_same_section_plan_and_one_fresh_spark_session(fake
         assert "`gene_x_genome`" in sql and sql.endswith(" LIMIT 1")
         assert kwargs["spark_session"] is fresh
         assert kwargs["spark_args"] == [GENOME]
+
+
+def _ref_reads(fake, table):
+    return sum(f'."{table}$refs"' in sql for sql, _ in fake.calls)
+
+
+def _data_reads(fake, table):
+    return sum(f"{schema.CLEARINGHOUSE_NAMESPACE}.{table} " in sql for sql, _ in fake.calls)
+
+
+def test_pages_in_one_section_share_the_pre_read_snapshot(fake):
+    reader = ClearinghouseReader(fake)
+    reader.layout(JOIN)
+    fake.calls.clear()
+    with reader.section():
+        rows = _collect(lambda **kwargs: reader.edges(JOIN, GENOME, "in", **kwargs), 999)
+    pages = _data_reads(fake, JOIN)
+    assert len(rows) == 3668 and pages == 4
+    # One shared read before the first page, then one after each page.
+    assert _ref_reads(fake, JOIN) == pages + 1
+
+    fake.calls.clear()
+    _collect(lambda **kwargs: reader.edges(JOIN, GENOME, "in", **kwargs), 999)
+    assert _ref_reads(fake, JOIN) == 2 * _data_reads(fake, JOIN)
+
+
+def test_commit_between_pages_of_one_section_is_still_detected(fake):
+    reader = ClearinghouseReader(fake)
+    with reader.section() as section:
+        first = reader.edges(JOIN, GENOME, "in", limit=999)
+        fake.snapshot_refs[JOIN] = 999
+        with pytest.raises(CursorStale, match="during the page read"):
+            reader.edges(JOIN, GENOME, "in", after=first.next_cursor, limit=999)
+        assert JOIN not in section.snapshots
+        assert reader.snapshot(JOIN) == 999

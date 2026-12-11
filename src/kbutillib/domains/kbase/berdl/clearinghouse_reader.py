@@ -335,6 +335,10 @@ class _Section:
     spent: int = 0
     cost_class: str = "metadata"
     estimate: int | float | None = 0
+    # Main snapshot ids read in this section, so consecutive pages of one
+    # table share the pre-read reference. Each page still re-reads the
+    # reference after its rows, which is what detects a concurrent commit.
+    snapshots: dict = field(default_factory=dict)
 
 
 def _section(method):
@@ -626,6 +630,17 @@ class ClearinghouseReader:
         )
         return rows[0]["snapshot_id"] if rows else None
 
+    def _section_snapshot(self, table):
+        snapshots = self._active.get().snapshots
+        if table not in snapshots:
+            snapshots[table] = self._snapshot(table)
+        return snapshots[table]
+
+    @_section
+    def snapshot(self, table):
+        """Return the table's main snapshot id, read once per section."""
+        return self._section_snapshot(table)
+
     @_section
     def snapshot_vector(self, tables):
         """Read current main references directly, bypassing the layout cache."""
@@ -673,6 +688,14 @@ class ClearinghouseReader:
         key = f"COALESCE(partition.{identity}, '')"
         select = f"SELECT *, {key} AS page_key FROM {reference}"
         return tuple(self._metadata_pages(select, key))
+
+    @_section
+    def warm_layouts(self, tables):
+        """Load several table layouts concurrently, so later scan plans hit the cache."""
+        tables = tuple(dict.fromkeys(tables))
+        if tables:
+            self.table_names()
+        self._metadata_map(self.layout, tables)
 
     @_section
     def layout(self, table):
@@ -975,9 +998,10 @@ class ClearinghouseReader:
             previous = self._key(table, dict(zip(keys, key)), cursor=True)
             where += " AND " + bind.after(order, previous)
 
-        snapshot = self._snapshot(table)
+        snapshot = self._section_snapshot(table)
         if saved is not None and snapshot != saved["snapshot"]:
             self._layouts.pop(table, None)
+            self._active.get().snapshots.pop(table, None)
             raise CursorStale(f"{table} changed since the first page")
         cached = self._layouts.get(table)
         if cached and cached[1].snapshot_id != snapshot:
@@ -995,6 +1019,7 @@ class ClearinghouseReader:
         )
         if (rows or saved is not None) and self._snapshot(table) != snapshot:
             self._layouts.pop(table, None)
+            self._active.get().snapshots.pop(table, None)
             raise CursorStale(f"{table} changed during the page read")
         if rows and previous is not None and self._key(table, rows[-1]) <= previous:
             raise CursorNotAdvancing(f"{table} did not advance beyond the cursor")

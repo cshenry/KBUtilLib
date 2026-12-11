@@ -31,6 +31,8 @@ __all__ = [
     "validate_link_rows",
     "metadata_conflict_key",
     "GENE_ID_PATTERN",
+    "REQUIRED_SCALAR_METADATA_KEYS",
+    "validate_link_metadata",
 ]
 
 #: Columns a caller may never supply: the writer owns the clock.
@@ -45,6 +47,17 @@ _CURIE = re.compile(r"^[^\s:]+:\S+$")
 GENE_ID_PATTERN = re.compile(
     r"^(KBDL:[0-9a-f]{16}\.[0-9]+\.[0-9]+|CDM:\S+|PATRIC:\S+)$"
 )
+
+# Required for every row of the table. Conditional and boolean keys are
+# checked separately by the metadata validator.
+REQUIRED_SCALAR_METADATA_KEYS: dict[str, tuple[str, ...]] = {
+    schema.FUNCTION_X_ONTOLOGY_TERM: ("basis",),
+    schema.ONTOLOGY_TERM_X_ONTOLOGY_TERM: ("source_predicate", "asserting_curie", "asserted_curie"),
+    schema.FUNCTION_X_FUNCTION: ("via_term",),
+    schema.GENE_X_PROTEIN: ("gene_id", "translation_table"),
+    schema.GENE_X_GENOME: ("gene_id", "contig_hash", "begin", "end", "strand"),
+    schema.GENOME_X_GENOME: ("ani", "original_orientation"),
+}
 
 
 class LinkRefusedError(ValueError):
@@ -264,8 +277,8 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
     kind = "link"
     relation = row["relation"]
     link_key = row["link_key"]
+    _require_keys(kind, index, meta, REQUIRED_SCALAR_METADATA_KEYS.get(table, ()), row)
     if table == schema.FUNCTION_X_ONTOLOGY_TERM:
-        _require_keys(kind, index, meta, ["basis"], row)
         basis = meta["basis"]
         if basis not in ("definition", "inferred"):
             raise _fail(kind, index, f"metadata.basis must be 'definition' or 'inferred', got {basis!r}", row)
@@ -287,11 +300,9 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
             if not _HEX64.match(link_key):
                 raise _fail(kind, index, "link_key must be the sha256 hex of the canonical source payload for basis 'inferred'", row)
     elif table == schema.ONTOLOGY_TERM_X_ONTOLOGY_TERM:
-        _require_keys(kind, index, meta, ["source_predicate", "asserting_curie", "asserted_curie"], row)
         if not _HEX64.match(link_key):
             raise _fail(kind, index, "link_key must be the sha256 hex of the canonical JSON of the original directed source assertion", row)
     elif table == schema.FUNCTION_X_FUNCTION:
-        _require_keys(kind, index, meta, ["via_term"], row)
         if link_key != meta["via_term"]:
             raise _fail(kind, index, "link_key must equal metadata.via_term (the via_term CURIE)", row)
     elif table == schema.PROTEIN_X_FUNCTION:
@@ -308,7 +319,6 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
         if "term_id" in meta and "ko_id" in meta and meta["term_id"] != meta["ko_id"]:
             raise _fail(kind, index, "metadata.term_id must equal metadata.ko_id when both are present", row)
     elif table == schema.GENE_X_PROTEIN:
-        _require_keys(kind, index, meta, ["gene_id", "translation_table"], row)
         if meta["gene_id"] != link_key:
             raise _fail(kind, index, "metadata.gene_id must equal link_key", row)
         if not GENE_ID_PATTERN.match(link_key):
@@ -317,7 +327,6 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
         if not (_is_int(tt) and tt > 0) and not (isinstance(tt, str) and tt.isdigit() and int(tt) > 0):
             raise _fail(kind, index, "metadata.translation_table must be a positive integer", row)
     elif table == schema.GENE_X_GENOME:
-        _require_keys(kind, index, meta, ["gene_id", "contig_hash", "begin", "end", "strand"], row)
         for flag in ("partial_begin", "partial_end"):
             if flag not in meta or not isinstance(meta[flag], bool):
                 raise _fail(kind, index, f"metadata.{flag} is required and must be a boolean", row)
@@ -333,7 +342,6 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
         if not _is_int(strand) or strand not in (1, -1):
             raise _fail(kind, index, f"metadata.strand must be 1 or -1, got {strand!r}", row)
     elif table == schema.GENOME_X_GENOME:
-        _require_keys(kind, index, meta, ["ani", "original_orientation"], row)
         # af_query / af_reference are optional but BOTH or NEITHER (lw-13).
         present = [k for k in ("af_query", "af_reference") if k in meta]
         if len(present) == 1:
@@ -342,6 +350,17 @@ def _check_metadata(table: str, index: int, row: Mapping[str, Any], meta: dict[s
         for key in ("ani", *present):
             if not (isinstance(meta[key], str) and _DECIMAL.match(meta[key])):
                 raise _fail(kind, index, f"metadata.{key} must be a decimal string", row)
+
+
+def validate_link_metadata(table: str, row: Mapping[str, Any]) -> None:
+    """Validate the metadata and its dependent fields on a stored link row."""
+    raw = row.get("metadata")
+    if not isinstance(raw, str):
+        raise ValueError("metadata must be JSON text")
+    parsed = _parse_strict(raw)
+    if not isinstance(parsed, dict):
+        raise ValueError("metadata must be a JSON object")
+    _check_metadata(table, 0, row, parsed)
 
 
 def validate_link_rows(

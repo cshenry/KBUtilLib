@@ -15,7 +15,7 @@ import math
 import os
 import re
 from collections.abc import Mapping
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -429,17 +429,27 @@ class ClearinghouseReader:
 
         return _worker(query, seconds, cancel)
 
-    def _query(self, sql, limit=None, bindings=None, *, engine="trino"):
+    def _query(self, sql, limit=None, bindings=None, *, engine="trino", spark_session=None):
         if limit is not None:
             sql += f" LIMIT {_limit(limit)}"
         seconds = self._remaining()
         params = bindings.params if bindings else None
         try:
             if self.off_pod:
-                run = lambda: self.capability.query(sql, limit=limit or _PAGE_SIZE, timeout=seconds)
+                def run():
+                    return self.capability.query(sql, limit=limit or _PAGE_SIZE, timeout=seconds)
+
                 result = _worker(run, seconds) if isinstance(self.capability, BerdlCapability) else run()
             elif isinstance(self.capability, BerdlCapability) and engine == "trino":
                 result = self._trino(sql, params, seconds)
+            elif spark_session is not None:
+                def cancel():
+                    if hasattr(spark_session, "interruptAll"):
+                        Thread(target=spark_session.interruptAll, daemon=True).start()
+
+                result = _worker(lambda: self.capability.query(
+                    sql, engine=engine, spark_session=spark_session, spark_args=params,
+                ), seconds, cancel)
             else:
                 result = _worker(lambda: self.capability.query(sql, engine=engine, params=params), seconds)
             self._remaining()
@@ -504,9 +514,9 @@ class ClearinghouseReader:
         return list(self._enumerate(read, budget=False))
 
     @_section
-    def inventory(self):
-        """List the declared tables and identify positive absence."""
-        if self._inventory is None or monotonic() >= self._inventory[0]:
+    def table_names(self, *, fresh=False):
+        """Return the names in SHOW TABLES, including undeclared entries."""
+        if fresh or self._inventory is None or monotonic() >= self._inventory[0]:
             rows = self._query(f"SHOW TABLES FROM {_NAMESPACE}")
             names = set()
             for row in rows:
@@ -517,8 +527,12 @@ class ClearinghouseReader:
                 else:
                     raise BerdlTransportError("Unrecognized SHOW TABLES row")
             self._inventory = (monotonic() + 300, names)
-        return {name: "present" if name in self._inventory[1] else "missing"
-                for name in _TABLE_COLUMNS}
+        return frozenset(self._inventory[1])
+
+    def inventory(self):
+        """List the declared tables and identify positive absence."""
+        names = self.table_names()
+        return {name: "present" if name in names else "missing" for name in _TABLE_COLUMNS}
 
     def _present(self, table):
         _columns(table)
@@ -541,6 +555,34 @@ class ClearinghouseReader:
             f"SELECT snapshot_id FROM {_qualified(table, 'refs')} WHERE name = 'main'", 1
         )
         return rows[0]["snapshot_id"] if rows else None
+
+    @_section
+    def snapshot_vector(self, tables):
+        """Read current main references directly, bypassing the layout cache."""
+        tables = tuple(dict.fromkeys(tables))
+        if tables:
+            self.table_names()
+        return dict(zip(tables, self._metadata_map(self._snapshot, tables)))
+
+    @_section
+    def _metadata_map(self, read, tables):
+        # A catalog-sized metadata check may have dozens of independent calls.
+        # Keep injected transports synchronous unless they manage their own
+        # connection concurrency, and share the section deadline in either case.
+        tables = tuple(tables)
+        if len(tables) <= 1 or not isinstance(self.capability, BerdlCapability):
+            return [read(table) for table in tables]
+        section = self._active.get()
+
+        def run(table):
+            token = self._active.set(section)
+            try:
+                return read(table)
+            finally:
+                self._active.reset(token)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            return list(pool.map(run, tables))
 
     def _metadata_pages(self, select, key):
         last = None
@@ -604,6 +646,10 @@ class ClearinghouseReader:
             return TableLayout(identity, sort, buckets, bloom, None, None, snapshot_id,
                                dict.fromkeys(columns.keys() & _HASH_COLUMNS), metadata_error=exc)
         count = int(totals["file_count"])
+        if count and totals["file_size_in_bytes"] is None:
+            exc = BerdlTransportError(f"Missing file sizes for {table}")
+            return TableLayout(identity, sort, buckets, bloom, None, count, snapshot_id,
+                               dict.fromkeys(columns.keys() & _HASH_COLUMNS), metadata_error=exc)
         total = int(totals["file_size_in_bytes"] or 0)
         files = ()
         if count:
@@ -647,8 +693,10 @@ class ClearinghouseReader:
                 ) / (64 * len(bounds))
             else:
                 selectivity[column] = None
+        records = totals["record_count"]
         return TableLayout(identity, sort, buckets, bloom, total, count, snapshot_id,
-                           selectivity, int(totals["record_count"] or 0), files, partitions)
+                           selectivity, int(records) if records is not None else None if count else 0,
+                           files, partitions)
 
     @_section
     def plan(self, table, filter_columns=None):

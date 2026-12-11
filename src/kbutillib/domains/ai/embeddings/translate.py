@@ -48,8 +48,22 @@ def _translate_codons(codons: tuple[str, ...], table: TranslationTable) -> str:
     return first + "".join(_CODONS[codon] for codon in codons[1:])
 
 
-def translate_dna(sequence: str, *, translation_table: TranslationTable = 11) -> str:
-    """Translate a CDS, applying the initiator rule only to its first codon."""
+def translate_dna(
+    sequence: str, *, translation_table: TranslationTable = 11, cds: bool = True,
+) -> str:
+    """Translate DNA, applying CDS initiation and stop rules by default.
+
+    Use `cds=False` for a literal codon translation, including stop codons.
+    """
+    if not cds:
+        _validate_table(translation_table)
+        dna = "".join(sequence.split()).upper().replace("U", "T")
+        if not dna or len(dna) % 3:
+            raise SequenceSkip("invalid_dna_length")
+        try:
+            return "".join(_CODONS[dna[i:i + 3]] for i in range(0, len(dna), 3))
+        except KeyError as exc:
+            raise SequenceSkip("invalid_dna_alphabet") from exc
     return _translate_codons(
         cds_codons(sequence, translation_table=translation_table), translation_table
     )

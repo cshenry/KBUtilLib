@@ -1,0 +1,134 @@
+[
+ {
+  "algorithm": "Bakta protein annotation",
+  "algorithm_version": "1.11.4",
+  "description": "Bakta protein annotation 1.11.4 as run by the KBDL service with its default parameters; version_kind tool-version; db 6.0; image kbutillib/bakta:latest sha256:6718c6d0a9412eb4bbf345c7512141722464f7d6acdb9639de18c19188837dff; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "bakta@1.11.4/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "6184157b09eaab3712cee841c9cd052d94b46356fbdb2ef447c20dffe83916d8",
+  "parameters_json": "{\"db_type\":\"full\",\"ec_role_resolver\":\"absent\",\"input\":\"proteins\",\"ontology_description_maps\":[]}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ },
+ {
+  "algorithm": "DRAM2",
+  "algorithm_version": "2.0.0-beta17",
+  "description": "DRAM2 2.0.0-beta17 as run by the KBDL service with its default parameters; version_kind tool-version; db kofam,dbcan,merops,vog; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "dram2@2.0.0-beta17/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "bf568fc9ca1921cfd6c60a41ab02ac037c0b225dd950cfcde68394d5935a0fac",
+  "parameters_json": "{\"annotate\":true,\"databases\":[\"kofam\",\"dbcan\",\"merops\",\"vog\"],\"extra_config_sha256\":\"f6dd8e69370364f1bc3822016a2b9f84718f59a20c940841b69a3f74c4f2e044\",\"input\":\"proteins\",\"nextflow_version\":\"24.10.5\",\"profile\":\"conda\"}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ },
+ {
+  "algorithm": "kegg-ko-ec",
+  "algorithm_version": "2026-11-24",
+  "description": "EC numbers in the bracket of a KEGG KO definition, as directed xref links to loaded EC terms.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "kegg-ko-ec@2026-11-24/kegg-ko",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "parameters_json": "{}",
+  "source_dataset": "e8389cac2e990b0f45452cc01a05ab2ccaad98a1bb4106f9c4f1870d32d2ca70"
+ },
+ {
+  "algorithm": "KofamScan",
+  "algorithm_version": "1.3.0",
+  "description": "KofamScan 1.3.0 as run by the KBDL service with its default parameters; version_kind tool-version; db 2025-11-03; image kbutillib/kofamscan:latest sha256:e5321178f7e31c5f8c4c3ab1de0d571ca3cc706fccb5c5d7151ecc4a83ae4e15; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "kofamscan@1.3.0/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "d7eada951f2b599f49294239be0e246bb0f953e5029dc270b83c4d402975082c",
+  "parameters_json": "{\"input\":\"proteins\",\"ko_function_map_kegg_release\":\"109.1\",\"ko_list_version\":\"2025-11-03\",\"ontology_description_maps\":[],\"output_format\":\"detail-tsv\",\"profile_set\":\"2025-11-03\",\"retain_significant_hits_only\":true}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ },
+ {
+  "algorithm": "ontology-definition",
+  "algorithm_version": "2026-11-24",
+  "description": "KEGG Orthology definitions from the pinned rest.kegg.jp/list/ko snapshot; function text is the part after the first '; '.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "c0fd35405ee979dcf16bef47cc0bb8fb1762ddd7ba58269eed44abdbc09aa972",
+  "parameters_json": "{\"stoplist_version\":1}",
+  "source_dataset": "e8389cac2e990b0f45452cc01a05ab2ccaad98a1bb4106f9c4f1870d32d2ca70"
+ },
+ {
+  "algorithm": "ontology-definition",
+  "algorithm_version": "7084564412843558071",
+  "description": "Function text and term definitions read from kbase.ontology_source.statements at one pinned Iceberg snapshot.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "2234eb2a1a6d63661bff60f94e728a7d7cf7825fe750742c3368d05847ac9735",
+  "parameters_json": "{\"ontologies\":{\"cog\":[\"COG:\"],\"ec\":[\"EC:\"],\"go\":[\"GO:\"],\"interpro\":[\"IPR:\"],\"kegg_pathway\":[\"kegg.pathway:\"],\"ko\":[\"KO:\"],\"metacyc_pathway\":[\"obo:metacyc.pathway_\"],\"pfam\":[\"PFAM:\"],\"rhea\":[\"RHEA:\"],\"seed_reaction\":[\"seed.reaction:\"],\"seed_role\":[\"seed.role:\",\"<https://modelseed.org/template/roles/\"],\"seed_subsystem\":[\"seed.subsystem:\"]},\"stoplist_version\":1,\"synonym_predicates\":[\"oio:hasExactSynonym\"]}",
+  "source_dataset": "7084564412843558071"
+ },
+ {
+  "algorithm": "ontology-definition",
+  "algorithm_version": "cog-24",
+  "description": "NCBI COG names from the pinned cog-*.def.tab release, loaded as by-definition function text.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "c0fd35405ee979dcf16bef47cc0bb8fb1762ddd7ba58269eed44abdbc09aa972",
+  "parameters_json": "{\"stoplist_version\":1}",
+  "source_dataset": "f4f0007b356e81dac2afc46d062411bc65dce4de6d3c5d6ce4779687a7193de3"
+ },
+ {
+  "algorithm": "ontology-synonym",
+  "algorithm_version": "7084564412843558071",
+  "description": "oio:hasExactSynonym texts of kbase.ontology_source.statements terms, and the alias links between texts of one term.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "2234eb2a1a6d63661bff60f94e728a7d7cf7825fe750742c3368d05847ac9735",
+  "parameters_json": "{\"ontologies\":{\"cog\":[\"COG:\"],\"ec\":[\"EC:\"],\"go\":[\"GO:\"],\"interpro\":[\"IPR:\"],\"kegg_pathway\":[\"kegg.pathway:\"],\"ko\":[\"KO:\"],\"metacyc_pathway\":[\"obo:metacyc.pathway_\"],\"pfam\":[\"PFAM:\"],\"rhea\":[\"RHEA:\"],\"seed_reaction\":[\"seed.reaction:\"],\"seed_role\":[\"seed.role:\",\"<https://modelseed.org/template/roles/\"],\"seed_subsystem\":[\"seed.subsystem:\"]},\"stoplist_version\":1,\"synonym_predicates\":[\"oio:hasExactSynonym\"]}",
+  "source_dataset": "7084564412843558071"
+ },
+ {
+  "algorithm": "ontology-xref",
+  "algorithm_version": "7084564412843558071",
+  "description": "oio:hasDbXref (directed) and owl:equivalentClass (exact_match) assertions between loaded terms of kbase.ontology_source.statements.",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "method_name": "ontology-xref@7084564412843558071/kbase-ontology-source",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "2234eb2a1a6d63661bff60f94e728a7d7cf7825fe750742c3368d05847ac9735",
+  "parameters_json": "{\"ontologies\":{\"cog\":[\"COG:\"],\"ec\":[\"EC:\"],\"go\":[\"GO:\"],\"interpro\":[\"IPR:\"],\"kegg_pathway\":[\"kegg.pathway:\"],\"ko\":[\"KO:\"],\"metacyc_pathway\":[\"obo:metacyc.pathway_\"],\"pfam\":[\"PFAM:\"],\"rhea\":[\"RHEA:\"],\"seed_reaction\":[\"seed.reaction:\"],\"seed_role\":[\"seed.role:\",\"<https://modelseed.org/template/roles/\"],\"seed_subsystem\":[\"seed.subsystem:\"]},\"stoplist_version\":1,\"synonym_predicates\":[\"oio:hasExactSynonym\"]}",
+  "source_dataset": "7084564412843558071"
+ },
+ {
+  "algorithm": "Prokka",
+  "algorithm_version": "1.14.6",
+  "description": "Prokka 1.14.6 as run by the KBDL service with its default parameters; version_kind tool-version; image kbutillib/prokka:latest sha256:240c09ae8cc461790103d7e26e81d65ab518028230882e4513d2df169573c1c3; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "prokka@1.14.6/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "9e9044ef18f0bfae849a000c45e596ededd973f680b1cff4a59e8ee76c6ad10e",
+  "parameters_json": "{\"force\":true,\"gcode\":11,\"input\":\"one contig per nucleotide CDS\",\"prefix\":\"prokka\",\"quiet\":true}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ },
+ {
+  "algorithm": "RAST tutorial API",
+  "algorithm_version": "2018-0531",
+  "description": "RAST tutorial API 2018-0531 as run by the KBDL service with its default parameters; version_kind tool-version; db 2018-0531; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "rast_api@2018-0531/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "6dcd6a633fb55a5ac93fc0f76a673094d08c53dd3e5e3cd6c41ac03ff6c9ccd2",
+  "parameters_json": "{\"input\":\"proteins\",\"kmer_dataset\":\"2018-0531\",\"rpc_method\":\"GenomeAnnotation.run_pipeline\",\"split_terms\":true,\"stages\":[{\"kmer_v2_parameters\":{},\"name\":\"annotate_proteins_kmer_v2\"},{\"name\":\"annotate_proteins_similarity\",\"similarity_parameters\":{\"annotate_hypothetical_only\":1}}]}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ },
+ {
+  "algorithm": "Source-provided GFF feature import",
+  "algorithm_version": "unknown",
+  "description": "Source-provided GFF feature import unknown as run by the KBDL service with its default parameters; version_kind None; registry measured 2026-11-27T20:19:24Z on poplar at KBDL 6839e84989ba; KBDL recorded no per-run tool versions, the operator stated every run used the current tools.",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "ee2fa8b5071f3a271954b1044aefab22188bc18caf09daae6ed8b763a2b29e55",
+  "parameters_json": "{\"ab_initio_gene_calling\":false,\"input\":\"FASTA plus GFF\",\"source_calls\":true,\"translation_table\":11}",
+  "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+ }
+]

@@ -36,12 +36,21 @@ LOG: list[dict] = []
 METADATA: list[dict] = []
 
 
-def q(sql: str, label: str) -> dict:
-    assert not any(k in sql.upper().split() for k in ("INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "OFFSET")), sql
+def q(sql: str, label: str, limit: int = PAGE) -> dict:
+    s = sql.upper().replace("SHOW CREATE TABLE", "SHOW_CREATE_TABLE")
+    assert s.split()[0] in ("SELECT", "SHOW", "DESCRIBE", "SHOW_CREATE_TABLE"), sql
+    assert not any(k in s.split() for k in ("INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "OFFSET")), sql
     t = time.time()
-    r = cap.query(sql)
+    # The off-pod REST layer IGNORES the SQL LIMIT: the row cap is the `limit` argument
+    # (default 100), so it must always be passed and must equal the SQL LIMIT.
+    for attempt in range(2):
+        r = cap.query(sql, limit=limit)
+        ok = bool(isinstance(r, dict) and r.get("success"))
+        if ok or "503" not in str(r.get("error", "")):
+            break
+        time.sleep(2 * (attempt + 1))  # transient 503 from the hub: back off and retry
     wall = round(time.time() - t, 3)
-    ok = bool(isinstance(r, dict) and r.get("success"))
+    print(f'[{len(LOG)+1}] {wall:7.2f}s ok={ok} {label}', file=sys.stderr, flush=True)
     LOG.append({"label": label, "sql": sql, "wall_s": wall, "success": ok,
                 "row_count": r.get("row_count") if isinstance(r, dict) else None})
     if not ok:
@@ -80,7 +89,7 @@ def fetch(table: str, where: str, label: str, limit: int | None = None) -> list[
         if last is not None:
             cond = f"({where}) AND ({kl}) > ({', '.join(lit(x) for x in last)})"
         n = PAGE if limit is None else min(PAGE, limit - len(rows))
-        r = q(f"SELECT * FROM {NS}.{table} WHERE {cond} ORDER BY {kl} LIMIT {n}", f"{label} [{table}]")
+        r = q(f"SELECT * FROM {NS}.{table} WHERE {cond} ORDER BY {kl} LIMIT {n}", f"{label} [{table}]", n)
         rows.extend(r["data"])
         if limit is not None and len(rows) >= limit:
             return rows[:limit]
@@ -102,10 +111,10 @@ def dump(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, indent=1, sort_keys=True, default=str) + "\n")
 
 
-def meta(sql: str, label: str) -> dict:
+def meta(sql: str, label: str, limit: int = PAGE) -> dict:
     t0 = time.time()
     try:
-        r = q(sql, label)
+        r = q(sql, label, limit)
         METADATA.append({"sql": sql, "label": label, "wall_s": LOG[-1]["wall_s"], "response": r})
         return r
     except RuntimeError as exc:
@@ -181,7 +190,7 @@ def main() -> int:
         meta(f"SELECT count(*) AS file_count, sum(record_count) AS record_count, "
              f"sum(file_size_in_bytes) AS file_size_in_bytes FROM {NS}.\"{t}$files\"", f"files agg {t}")
         meta(f"SELECT * FROM {NS}.\"{t}$partitions\"", f"partitions {t}")
-        meta(f"SELECT * FROM {NS}.\"{t}$snapshots\" ORDER BY committed_at DESC LIMIT 5", f"snapshots {t}")
+        meta(f"SELECT * FROM {NS}.\"{t}$snapshots\" ORDER BY committed_at DESC LIMIT 5", f"snapshots {t}", limit=5)
         meta(f"SELECT file_path, record_count, file_size_in_bytes, lower_bounds, upper_bounds "
              f"FROM {NS}.\"{t}$files\" ORDER BY file_path LIMIT 1000", f"files bounds {t}")
         counts[t] = q(f"SELECT count(*) AS n FROM {NS}.{t}", f"count {t}")["data"][0]["n"]

@@ -1,0 +1,31 @@
+{
+ "captured_at": "2026-12-11T05:24:42+00:00",
+ "clean_row_counts": {
+  "function_content": 100,
+  "function_entity": 100,
+  "function_result": 54,
+  "function_x_function": 3,
+  "function_x_ontology_term": 124,
+  "gene_content": 20,
+  "gene_entity": 20,
+  "gene_x_genome": 20,
+  "gene_x_protein": 20,
+  "genome_alias": 2,
+  "genome_content": 1,
+  "genome_entity": 1,
+  "method": 12,
+  "ontology_term_content": 121,
+  "ontology_term_entity": 121,
+  "ontology_term_x_ontology_term": 18,
+  "parameter_set": 11,
+  "protein_content": 20,
+  "protein_entity": 20,
+  "protein_x_function": 133
+ },
+ "genome": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+ "kbutillib_commit": "92f365cc56a33e91808132f245204ad940fedab2",
+ "n_genes_in_clean": 20,
+ "n_queries": 255,
+ "raw_gene_x_genome_rows": 3668,
+ "total_wall_s": 230.0
+}

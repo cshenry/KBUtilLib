@@ -1,0 +1,119 @@
+{
+ "1_ontology_term_content_null_provenance": {
+  "observed": {
+   "n": 334454,
+   "n_batch": 0,
+   "n_observed_at": 0
+  }
+ },
+ "2_method_source_dataset": {
+  "observed": [
+   {
+    "method_name": "bakta@1.11.4/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   },
+   {
+    "method_name": "dram2@2.0.0-beta17/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   },
+   {
+    "method_name": "kegg-ko-ec@2026-11-24/kegg-ko",
+    "source_dataset": "e8389cac2e990b0f45452cc01a05ab2ccaad98a1bb4106f9c4f1870d32d2ca70"
+   },
+   {
+    "method_name": "kofamscan@1.3.0/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   },
+   {
+    "method_name": "ontology-definition@2026-11-24/kegg-ko",
+    "source_dataset": "e8389cac2e990b0f45452cc01a05ab2ccaad98a1bb4106f9c4f1870d32d2ca70"
+   },
+   {
+    "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+    "source_dataset": "7084564412843558071"
+   },
+   {
+    "method_name": "ontology-definition@cog-24/ncbi-cog",
+    "source_dataset": "f4f0007b356e81dac2afc46d062411bc65dce4de6d3c5d6ce4779687a7193de3"
+   },
+   {
+    "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+    "source_dataset": "7084564412843558071"
+   },
+   {
+    "method_name": "ontology-xref@7084564412843558071/kbase-ontology-source",
+    "source_dataset": "7084564412843558071"
+   },
+   {
+    "method_name": "prokka@1.14.6/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   },
+   {
+    "method_name": "rast_api@2018-0531/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   },
+   {
+    "method_name": "source_gff@unknown/kbdl-default",
+    "source_dataset": "e937e88fc4461b62682780bf29c8abff2c52c16fa5d46b48b5a6fce397acb779"
+   }
+  ]
+ },
+ "3_method_algorithm": {
+  "observed": [
+   "Bakta protein annotation",
+   "DRAM2",
+   "KofamScan",
+   "Prokka",
+   "RAST tutorial API",
+   "Source-provided GFF feature import",
+   "kegg-ko-ec",
+   "ontology-definition",
+   "ontology-synonym",
+   "ontology-xref"
+  ]
+ },
+ "4_show_tables_extra_views": {
+  "observed": {
+   "extras": [
+    "all_content",
+    "all_entity",
+    "all_result"
+   ],
+   "probe": {
+    "all_content": {
+     "error": "400 Client Error: Bad Request for url: https://hub.berdl.kbase.us/apis/mcp/delta/tables/query",
+     "success": false,
+     "wall_s": 0.234
+    },
+    "all_entity": {
+     "error": "400 Client Error: Bad Request for url: https://hub.berdl.kbase.us/apis/mcp/delta/tables/query",
+     "success": false,
+     "wall_s": 0.236
+    },
+    "all_result": {
+     "error": "400 Client Error: Bad Request for url: https://hub.berdl.kbase.us/apis/mcp/delta/tables/query",
+     "success": false,
+     "wall_s": 0.201
+    }
+   },
+   "show_tables_count": 32
+  }
+ },
+ "5_genome_content_sparse": {
+  "observed": {
+   "n": 66,
+   "n_assembly_accession": 1,
+   "n_is_closed": 0,
+   "n_taxon_id": 1
+  }
+ },
+ "6_alias_table_counts": {
+  "observed": {
+   "function_alias": 0,
+   "gene_alias": 0,
+   "genome_alias": 133,
+   "ontology_term_alias": 0,
+   "protein_alias": 0
+  }
+ }
+}

@@ -1,0 +1,702 @@
+[
+ {
+  "definition": "one-carbon metabolic process",
+  "entity_hash": "018c748fea7f883ee64bfbf662a28c4b0a27e90c74249517830f6d2b02a8636d",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "lipopolysaccharide transmembrane transporter activity",
+  "entity_hash": "03e97a4202c1b49cb7968cc7f4e5487a848e22c868edc6fba2076199e92b6249",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "S-adenosylmethionine cycle",
+  "entity_hash": "062b6fa51806114ff07a5dfff116cc5b3247d14f4b6a1ba3d0692c9fc7743c35",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "C4-type zinc finger protein, DksA/TraR family",
+  "entity_hash": "064153ed75caac04a0f0d2c330ced830ac33e31d3c6001cbe7a3d79d904caa82",
+  "ingest_batch_id": "01M8YZAJ79C5WDC8Y89CAKG1JE",
+  "observed_at": "2026-12-03T22:10:14.889987Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Nitroimidazole reductase NimA or a related FMN-containing flavoprotein, pyridoxamine 5'-phosphate oxidase superfamily",
+  "entity_hash": "0929f98662c6681a401b495739fe48f30b2df3aa8d6dc99238d24649a7599662",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Ser/Thr protein phosphatase family protein",
+  "entity_hash": "0e7266d94d2547e2274dc9d550bf71f76d9dd19158ec5723cdf1e957fe144dc5",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "peptidyl-prolyl cis-trans isomerase A (cyclophilin A)",
+  "entity_hash": "0ef89efc806f9ea890a9e517c64247f044548222f2acb23fa49831afc5b7310a",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "adenosylhomocysteinase [EC:3.13.2.1]",
+  "entity_hash": "0f33920dd3d5049b12fa4d63014e3fbfa21d9bc1208f84e4c9ed21531e6dfdcd",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Tetratricopeptide repeat protein",
+  "entity_hash": "17ea3fe078869d40e4a9f865d2b30bdd7a87bcbf55a67f0ada172d5d4f4c9461",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "MSHA biogenesis protein MshO",
+  "entity_hash": "1acc4d9f6c53e404b9d91a7c363b4d5897f4d249aca133f5f46951590ffe0e25",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "cytosol",
+  "entity_hash": "1b9602cc90b14b7eb8f1022a85d945aaec68d4fc4a65ac630d90d7730c7d7344",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Lipid A biosynthesis acyltransferase",
+  "entity_hash": "1bf5a02eac03bbe2982e7870482dc969867e90b3b345b659f138cc0d0d3dc1d3",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "RNA polymerase-binding transcription factor",
+  "entity_hash": "1e4201add39202730cc17c274ab3ccb426bb24fe85c362570238bb0ced019db2",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "RND efflux system, outer membrane lipoprotein, NodT family",
+  "entity_hash": "20b53c1ab4b02e6340c272c82bc60d662d678ece19320c4907aba5b3acc1f32b",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Peptidyl-prolyl cis-trans isomerase PpiB (EC 5.2.1.8)",
+  "entity_hash": "2275bfbae08c667a1be7a3a90b3158f0a7211f5f3c156937c56ebce6a47fc398",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Bacteriophage FIG00602269: hypothetical protein",
+  "entity_hash": "241bebbe90f0deb69f60760dd7749fb42ee4793b2ebc818ce71b797502bccc8d",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Kdo2-lipid IVA lauroyltransferase/acyltransferase",
+  "entity_hash": "24a2b113998cdc10092db2cf560cbb58b11da087eeebd41946e890507dc62167",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Serine phosphatase RsbU, regulator of sigma subunit",
+  "entity_hash": "2a6359052c40d2a381598bd7f20f55687e7ecb5fdb7dd5a06116ba1d1b6165fd",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "DNA repair exonuclease family protein YhaO",
+  "entity_hash": "2ecd0071bcfffef3bda4715085a948370045b6ed6fbfe4a15333d7b308c91a00",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Peptidyl-prolyl cis-trans isomerase (rotamase) - cyclophilin family",
+  "entity_hash": "32267c598e9bc9cccca7ab95758d4b5654109ab0dddb819817f6a89315f09e33",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "ABC transporter, periplasmic substrate-binding protein",
+  "entity_hash": "32a02e1ebe5943001768a985de1631585e0c63624e1f3303395f5c316e1d3af0",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Efflux transport system, outer membrane factor (OMF) lipoprotein",
+  "entity_hash": "33b2b4259c3621391489b0a3ab27eb54e988a8cb01444ed5b2b6910b5a9b4a78",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Outer membrane protein TolC",
+  "entity_hash": "34b92d7facf98581ea70c838a8572a4d27bfd97cfde38fd4e64938ebb3100370",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Cobalt-factor III methyltransferase",
+  "entity_hash": "37c95d234d2c1a17cda9ed01e2f7a7261f850d5fe3a404fb25e90949f24278ee",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "thiosulfate reductase / polysulfide reductase chain A [EC:1.8.5.5]",
+  "entity_hash": "38370c941f5bb4d2027ddad70e4a982a7130ab0113cea5329dead6b1aefb63fc",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Methyl-accepting chemotaxis protein",
+  "entity_hash": "3ef08f6b9fe7a17b2ff2c62ea51a7e973130781880a44c0ffe82635d6fdbec28",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Precorrin-3B C17-methyltransferase",
+  "entity_hash": "3f03c673fe2ee091e5d0e4eb34b8f38050d1eeee24076efafea23357c4cef830",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "DNA repair protein SbcD/Mre11",
+  "entity_hash": "42725654e50c3957d870e563133ff02264a178091a6ef66291efbd0888da0039",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Adenosylhomocysteinase (EC 3.3.1.1)",
+  "entity_hash": "45c5ef9ecb7ad7e7f42c7c3adb0a7091f5396f98be96fc50bee58968a6923f92",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "lipopolysaccharide transport",
+  "entity_hash": "4914819cb53e7fa78ea39d529c7f064f53cf4d9d00589e097001799191f5456a",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Lipopolysaccharide ABC transporter, ATP-binding protein LptB",
+  "entity_hash": "497832058700da4d295eee716873444f1dcd0b8d82abfc51fcd1cd67bac15482",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Cobalt-precorrin-3 C(17)-methyltransferase (EC 2.1.1.272)",
+  "entity_hash": "4b17a5a43c81ca6080a021bc76309887f48de8a7a18094ea4da5847e32ae0083",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "precorrin-3B C17-methyltransferase / cobalt-factor III methyltransferase",
+  "entity_hash": "51908e80785eadfa582c6a657db4c45415c450dc314d77c25861f5a417d0782a",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "major capsid protein",
+  "entity_hash": "523d9bc0a29547493e3af740684508ebe46cbb1d5d0efbf434448ef6103edb82",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "thiosulfate reductase / polysulfide reductase chain A",
+  "entity_hash": "555cf30bfd67e1e267c8ddc894decc94a0329528451b6c2fdb399989066b12cc",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "thiosulfate reductase",
+  "entity_hash": "55c701d5a1ac839da53dba9a543a16bfcc8845f691f75812c211d94b2169bb02",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "cobalt-precorrin 5A hydrolase / cobalt-factor III methyltransferase / precorrin-3B C17-methyltransferase",
+  "entity_hash": "59576cf43c0538d962c9bb5f0efe116bad6787181c4ba10840158d8e8dbc51d1",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "cytoplasmic translation",
+  "entity_hash": "5f2d5cb3d1d4dd018000fad20630919f84b4f3ea3b13b9bacb526edb89c54fa8",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Lipoprotein",
+  "entity_hash": "60de239e9593ac9675e618cbb33a6153f8fa720382612aaa98377b88c43d1bf3",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "5-nitroimidazole antibiotic resistance protein, putative",
+  "entity_hash": "62769372585d88ab54c31cbb471e72df00db22c067bb6c176387115442d45214",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "DNA repair exonuclease SbcCD nuclease subunit",
+  "entity_hash": "67e2b56b27e457b6928e8aa9ff599159942d935ec76937ea7ea7847b6398bf0d",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Cobalt-precorrin 5A hydrolase",
+  "entity_hash": "6c25618c627121895b3512193444d62137d618f0bbae836de80e3b675c05be60",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "RNA polymerase-binding transcription factor DksA",
+  "entity_hash": "72011856887e47ecf518373441cfa95a52d08934fcf7762ff1f177118ece7c79",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "ABC-type lipopolysaccharide transporter",
+  "entity_hash": "729ad1715ef33e18be2ed0b2a0f49b9f0787f8ce401e5aa0da5dc5f0e7fbd622",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "50S ribosomal protein L6",
+  "entity_hash": "75b6ba69d79a5db8b7f84a274256b5fa38e71d565ef4ed26dcb8b30fdfbf9176",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "LSU ribosomal protein L6p (L9e)",
+  "entity_hash": "7624860e8bd98ad4f35a1708931f712fefd46f64ddbc33912b72d8948f5ddb16",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "HAMP domain protein",
+  "entity_hash": "7d768fd3970c07f93cef9a67a6e6203d9f05eabca241d31db5273ebe6271bec2",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "adenosylhomocysteinase activity",
+  "entity_hash": "7f0d88be30868d35ce56c8fd7b3e50ded1806b179c3a497e3a60491ff05624f9",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Precorrin-3B C(17)-methyltransferase",
+  "entity_hash": "82500196256df20bb1a76bb648dd7ab20b845f81238872d2c896d2ff8c1a3bcc",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "translation",
+  "entity_hash": "839cd11692e82b35399802778a0d4b08fb21690eb757a7d9e5030d9a2bcc2b97",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Anaerobic selenocysteine-containing dehydrogenase",
+  "entity_hash": "85d8e882f67a152f79b52f8ff55a1ba7283a9d7b3f9cc2c57ecbf3b623a5e039",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "S-adenosylhomocysteine hydrolase",
+  "entity_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Lipid A biosynthesis lauroyltransferase",
+  "entity_hash": "8c1d2438e660191bcf5fb352a334733684aeb22551e11e01f5858d512107c742",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Type II secretion system/type IV prepilin peptidase GspO/PulO/PilD",
+  "entity_hash": "8e042814eb395d27ef5b9fbf0b2f78b80cef13c84be115263fd43b2ffe2d7def",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Methyl-accepting chemotaxis protein (MCP)",
+  "entity_hash": "8e394425c223bd434bfcf064c6bd75dc46f68a71e8c714523f907d615695af9d",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Phosphoserine phosphatase",
+  "entity_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Adenosylhomocysteinase",
+  "entity_hash": "9126c39e71d294ee4f162fbb3e4aecb9bd1ac719c798b6b78efc25f53a69ff58",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "ATP-binding cassette (ABC) transporter complex",
+  "entity_hash": "9675ee21a8d2fa018597db7f45ddcf9a4dc96b59beceacca5e0f1ef11203d65b",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Methyl-accepting chemotaxis sensory transducer",
+  "entity_hash": "999e556978d5fa4c67202d7c8d29baa3c13981a9d79c2c72e15b775cc2172f4a",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "L-homocysteine biosynthetic process",
+  "entity_hash": "9be2b1762b9db29a9b25912daa9d49f5998bc45ae3786828634783a62d930462",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Phosphoserine phosphatase RsbU, regulator of sigma subunit",
+  "entity_hash": "9cc4d90af3acd21acfb2626556d0b681d6cda23f49ffde61e0d5f8a4c62b4503",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Lipopolysaccharide export system ATP-binding protein LptB",
+  "entity_hash": "a494ce236c4975cd2a9d1b70e38fa32131e4ae5993f4de366874bb4da46acf02",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "peptidylprolyl isomerase",
+  "entity_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "phosphoserine phosphatase RsbU/P [EC:3.1.3.3]",
+  "entity_hash": "a6599bf20659de57dc17327ee1dfd4776624637190530aacc935a9738ec5b142",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Thiosulfate reductase molybdopterin-containing subunit PhsA",
+  "entity_hash": "a7002952d2b50e2214fc9208dd44ddc194d9e8a609e838efeb0057abb790d1a9",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "outer membrane protein, multidrug efflux system",
+  "entity_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "TraR/YbiI family protein",
+  "entity_hash": "afa68f6a4004bfc96f66777f1a5c1ab1f2084dc8d00309202084af123515237e",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Kdo2-lipid IVA acyltransferase",
+  "entity_hash": "afc64020820db58aa1a1f1759c57930d1fcb5e2b447dc07c3744dd504800331b",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "peptidyl-prolyl cis-trans isomerase A (cyclophilin A) [EC:5.2.1.8]",
+  "entity_hash": "b2952b477ac1107e518b288df5144acb71ca31fc26f02f7caae9287bdfe76bc0",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Toluene efflux pump outer membrane protein TtgF",
+  "entity_hash": "b4f498db9c651e2e8858d71d94a0096c3b5f5c52e7cb9659029eeba83b86e412",
+  "ingest_batch_id": "01M61AB3JY2BRNB8FJ4X6D74AN",
+  "observed_at": "2026-10-28T13:10:56Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "rRNA binding",
+  "entity_hash": "b9780c96ab84570ba613b1577a847a661ee23acf3854d6d6918f528b4f0eb3a5",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "cobalt-precorrin 5A hydrolase / cobalt-factor III methyltransferase / precorrin-3B C17-methyltransferase [EC:3.7.1.12 2.1.1.272 2.1.1.131]",
+  "entity_hash": "ba07d67e2e0852226cb8d2e3b1feb94c4707b725821b129a09ceb3a9611aeba7",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "large subunit ribosomal protein L6",
+  "entity_hash": "bb8daf8ae2ad5f47c1f334c240e71cf371e6f9d1315985cf1599145f13e8ecf3",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "lipopolysaccharide export system ATP-binding protein",
+  "entity_hash": "bdd62766fe54c199879933d4208df5c2afb4039d51db657d71d0841542d5be06",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "prepilin-type N-terminal cleavage/methylation domain-containing protein",
+  "entity_hash": "c219f6e871c175a42a3161545de2c88eb81784d9acc8a23391e763ed14ae1f35",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "lipopolysaccharide export system ATP-binding protein [EC:7.5.2.5]",
+  "entity_hash": "c7c70719228f2e10dcb0103901985d0e63974c9a58ba6a72eba65ee6b117c1a5",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "ribosome",
+  "entity_hash": "ca71b238faa37687166c85ce9711d71e27823e95c9aa4a747a0ca37d6e7f75d7",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Peptidyl-prolyl cis-trans isomerase cyp18",
+  "entity_hash": "d14fac0b2d755e46679b2d6996f4165dd1cd6a54d492cbf51330dbcbd3ec8366",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Palmitoleoyl-ACP: Kdo2-lipid-IV acyltransferase (lipid A biosynthesis)",
+  "entity_hash": "d16b14a2435b9af3a112acd9c783baa646fc00b841b72b18f1bfe20dd659a1ee",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "general transcription factor 3C polypeptide 3 (transcription factor C subunit 4)",
+  "entity_hash": "d1d8cb93cbe8d9d9f4973983ef44cfe90785e853b4f54b9dfee936295b4cccd2",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Peptidyl-prolyl cis-trans isomerase",
+  "entity_hash": "d55139281a12afeb05d98b552e2097bcfd29c62f261d9f61d6e08121d9f53a05",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "ABC-type oligopeptide transport system, periplasmic component",
+  "entity_hash": "d64cb9985d21e7fa0c4a3b5b5f6e2594a08491bb2ba512ab7fb1e0ffcd73890e",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "phosphoserine phosphatase RsbU/P",
+  "entity_hash": "d8194e3d27c7ea82a69ef67031262909001634ebbceb66dff33b8c6823decdd1",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Kdo2-lipid IVA lauroyltransferase/acyltransferase [EC:2.3.1.241 2.3.1.-]",
+  "entity_hash": "d81ff0e2a300dba3a1d6185c724794620b186c9d10a402c05a3e98c4c65076e6",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "cytosolic large ribosomal subunit",
+  "entity_hash": "da2ef4cad589f85a47c866eeaec15723fc5eca905b682f3cfbee579920c7cc50",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "ABC-type lipopolysaccharide export system, ATPase component",
+  "entity_hash": "dae09ec0f6c0be0213fc90dcb6a15f22febcce9471b2b0e8e4abe03b83b88135",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Lipid A biosynthesis lauroyl acyltransferase (EC 2.3.1.241)",
+  "entity_hash": "daf9fcaf292110a31d701b653dbb3ea84b27cc4ca32bb07e7b9f9b90f3b5d216",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Thiosulfate reductase precursor (EC 1.-.-.-)",
+  "entity_hash": "e21d9710b361e3fdfcaf52fbc6e1b7558d5a0925d1fab5e089f82076ccd2940d",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "ABC transporter, substrate-binding protein (cluster 5, nickel/peptides/opines)",
+  "entity_hash": "e4df3b6a1c028d97aa13fdc5de3725aeae981256d8c5ee3d7c059c96f69dbec5",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "MER0501642 - subfamily M23B unassigned peptidases (Clostridium saccharobutylicum) [M23.UPB]#M23B#{peptidase unit: 361-556}~source YP_008673405~",
+  "entity_hash": "e5cf29e94cf95e2ee8244cd0fba9195fcdc130d972893980f72b4349be32002c",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Ribosomal protein L6P/L9E",
+  "entity_hash": "e7e5c0a32e456c7d679804a5dc9bbd7aeb3575eb558f63b3adc6304ed4de77e1",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "thiosulfate reductase (quinone)",
+  "entity_hash": "e854578b7827d0f127dc7f4dce2a0232d7ab7ffd8628ad49963f2552457102e4",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "Pyridoxamine 5'-phosphate oxidase-related, FMN-binding",
+  "entity_hash": "e8895b42ff2f870e79d7b300b28a543e5d544b8eb8220a517148fabbc26a68cb",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "microcin C transport system substrate-binding protein",
+  "entity_hash": "ead381ee8d5425f9e851652c028c788679e3a2f0bbefc82fd5a8f11f3ca22f65",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "DnaK suppressor protein",
+  "entity_hash": "f173c969927e3ed2a1f11124aeb73892b91f09eb5ad951c960325b76bdbaadcc",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "Precorrin-3B methylase",
+  "entity_hash": "f34f85e25035a4cf9fd937bab4a2e6254db174c6062e41e48abf8a571d678d1d",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "structural constituent of ribosome",
+  "entity_hash": "f4d06f0395e5a5f8260392abed3d44c94e6afb6b0b9fd0b3923a60388d48e5b7",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "ATPase-coupled transmembrane transporter activity",
+  "entity_hash": "f553d8d58bd57cdd89d0a1d9316c04706f0c4b1a3db6d6b540fe06b5d747a8eb",
+  "ingest_batch_id": null,
+  "observed_at": null,
+  "standardizer_version": "2.0"
+ },
+ {
+  "definition": "putative cobalt-factor III C(17)-methyltransferase",
+  "entity_hash": "f7b3ad9fa13cc39a8caf2264e60b1da187c5a72861b6265bd1aa1c3f40adeadd",
+  "ingest_batch_id": "01M51GBDRQB8GEVP3Q24K425WQ",
+  "observed_at": "2026-10-16T04:42:54Z",
+  "standardizer_version": "1.1"
+ },
+ {
+  "definition": "LPS export ABC transporter ATP-binding protein",
+  "entity_hash": "f7c283a9580579e650ec6961942afd9a8c01177e80702b8de514d876edfad142",
+  "ingest_batch_id": "01M53D3S6X212PJBM3C5BJSCCC",
+  "observed_at": "2026-10-16T22:25:01Z",
+  "standardizer_version": "1.1"
+ }
+]

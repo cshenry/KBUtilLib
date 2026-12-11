@@ -1,0 +1,32 @@
+[
+ {
+  "ingest_batch_id": "01M8YYT0K5YJXSAY72NWYQ4NRY",
+  "link_key": "EC:2.1.1.131",
+  "metadata": "{\"via_term\":\"EC:2.1.1.131\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "82500196256df20bb1a76bb648dd7ab20b845f81238872d2c896d2ff8c1a3bcc",
+  "observed_at": "2026-12-03T22:01:12.549712Z",
+  "relation": "alias",
+  "subject_hash": "3f03c673fe2ee091e5d0e4eb34b8f38050d1eeee24076efafea23357c4cef830"
+ },
+ {
+  "ingest_batch_id": "01M8YYT0K5YJXSAY72NWYQ4NRY",
+  "link_key": "EC:3.13.2.1",
+  "metadata": "{\"via_term\":\"EC:3.13.2.1\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "9126c39e71d294ee4f162fbb3e4aecb9bd1ac719c798b6b78efc25f53a69ff58",
+  "observed_at": "2026-12-03T22:01:12.549712Z",
+  "relation": "alias",
+  "subject_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941"
+ },
+ {
+  "ingest_batch_id": "01M8YYT0K5YJXSAY72NWYQ4NRY",
+  "link_key": "EC:5.2.1.8",
+  "metadata": "{\"via_term\":\"EC:5.2.1.8\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "d55139281a12afeb05d98b552e2097bcfd29c62f261d9f61d6e08121d9f53a05",
+  "observed_at": "2026-12-03T22:01:12.549712Z",
+  "relation": "alias",
+  "subject_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1"
+ }
+]

@@ -1,0 +1,202 @@
+[
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1918",
+  "metadata": "{\"begin\":2010900,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2011175,\"feature_id\":\"d92d8d119c2af3b1_1918\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1918\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1938\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "001242536685900b5372bd91404234b9d9ec40704c9ea37e5a322527887abbfd"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.178",
+  "metadata": "{\"begin\":216495,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":218591,\"feature_id\":\"d92d8d119c2af3b1_178\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.178\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU0173\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "002c25c7a6452377b0566510cef2ba3cdcff8379f973088a4638f064e68524b7"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.3128",
+  "metadata": "{\"begin\":3326787,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":3327641,\"feature_id\":\"d92d8d119c2af3b1_3128\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.3128\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU3170\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "0041816b111b4d2fcaaebfa76851eae59c0e48a8b1e40cfa1c386a6fa8db09c6"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.2569",
+  "metadata": "{\"begin\":2721610,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2722524,\"feature_id\":\"d92d8d119c2af3b1_2569\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.2569\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DORF19137\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "0052328922fa645db1cfc10c27b2b54b90a8ec0be7d5b2834eeeaaa6e8348899"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.2352",
+  "metadata": "{\"begin\":2485110,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2487029,\"feature_id\":\"d92d8d119c2af3b1_2352\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.2352\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU2384\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00585a25fcce1816bfee702ab03bd454d73c92c06768fddc346918ef37930822"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1248",
+  "metadata": "{\"begin\":1354391,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1357828,\"feature_id\":\"d92d8d119c2af3b1_1248\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1248\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1266\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00618337da1832acb51804417a2b0f288883540979694d069016d573f03b8eb3"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.2019",
+  "metadata": "{\"begin\":2122690,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2122872,\"feature_id\":\"d92d8d119c2af3b1_2019\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.2019\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU2045\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "007358886ab9fd5128a5319e17ae8dfd361c4d9a043116b978f323a9663b6e22"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.3042",
+  "metadata": "{\"begin\":3224282,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":3226045,\"feature_id\":\"d92d8d119c2af3b1_3042\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.3042\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU3082\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "007a837984ce409abddfbe1139842c06fa51b5506125f698bc0090dbcc16a422"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.2281",
+  "metadata": "{\"begin\":2400220,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2400441,\"feature_id\":\"d92d8d119c2af3b1_2281\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.2281\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU2307\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "008a0dde8cd1e906b4c780095b8d2b74765c797d0cc2694a208601952b74be82"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1854",
+  "metadata": "{\"begin\":1940074,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1940568,\"feature_id\":\"d92d8d119c2af3b1_1854\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1854\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1873\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00ac452361e3abdf7b06bc2d7aae8088f232e56da9343c7796a88961522d82a7"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.610",
+  "metadata": "{\"begin\":675159,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":676598,\"feature_id\":\"d92d8d119c2af3b1_610\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.610\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU0607\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00b854a98e302690d45ff1b462ff47e2900cd0684458eaa0875e46680d756186"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.2362",
+  "metadata": "{\"begin\":2494623,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":2496719,\"feature_id\":\"d92d8d119c2af3b1_2362\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.2362\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DORF41366\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00d00516fa2f04bc825123accf28789126d98c10dae91f151dbb6aa4296faaa3"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.3203",
+  "metadata": "{\"begin\":3415791,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":3417416,\"feature_id\":\"d92d8d119c2af3b1_3203\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.3203\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU3246\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00dfc3e9270480b5d6e8a44a0ef1de35b20bcc5bc4aca79ccb57f150d83ce4d4"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.2.120",
+  "metadata": "{\"begin\":153722,\"contig_hash\":\"b478b022b2d33eb570bb238cf4660908315b08e2682d1375138de200f1552676\",\"end\":154087,\"feature_id\":\"d92d8d119c2af3b1_3465\",\"gene_id\":\"KBDL:cd3bc72862c40271.2.120\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVUA0116\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00e9d1e56d8920f324bbc558c21dc0c00e3e8d4cbbf8e1adaaaee05527eef24d"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.2.99",
+  "metadata": "{\"begin\":133570,\"contig_hash\":\"b478b022b2d33eb570bb238cf4660908315b08e2682d1375138de200f1552676\",\"end\":135753,\"feature_id\":\"d92d8d119c2af3b1_3444\",\"gene_id\":\"KBDL:cd3bc72862c40271.2.99\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVUA0099\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00ea3570a72ebe348c0c72ebd8f9a1f9f01981135beec3ef5a564fc2d8296d5d"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1661",
+  "metadata": "{\"begin\":1753156,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1754100,\"feature_id\":\"d92d8d119c2af3b1_1661\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1661\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1673\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "00eb89daeec4d11660f7e09059bc23c27d4087aa79cb286f2b813f2c5d9ca3d1"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1302",
+  "metadata": "{\"begin\":1400005,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1400544,\"feature_id\":\"d92d8d119c2af3b1_1302\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1302\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1318\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "0107aa2632056a5a80872e4013c104b7baf6ea1b2e711e5941179cb1eff6f64a"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.915",
+  "metadata": "{\"begin\":1012517,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1012984,\"feature_id\":\"d92d8d119c2af3b1_915\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.915\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU0921\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "0110753720300d5115e10a47597fc6082a85ee925f032f8e8b132b09ef191789"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.1611",
+  "metadata": "{\"begin\":1711584,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":1712309,\"feature_id\":\"d92d8d119c2af3b1_1611\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.1611\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU1627\",\"strand\":1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "01142dfdd51bc3cae34d2ad7262d9e126c687a690a3fd2f29eb718212ef06d88"
+ },
+ {
+  "ingest_batch_id": "01M8ZV9MDHK53DFFMZ14P609XJ",
+  "link_key": "KBDL:cd3bc72862c40271.1.72",
+  "metadata": "{\"begin\":85666,\"contig_hash\":\"332e587f9761559df60581418aece465e71d15d0b7bf603d7e2e67106f59c58e\",\"end\":87021,\"feature_id\":\"d92d8d119c2af3b1_72\",\"gene_id\":\"KBDL:cd3bc72862c40271.1.72\",\"partial_begin\":false,\"partial_end\":false,\"source_id\":\"a84eefe4-a514-426a-98e9-32b01dbaf155.DVU0070\",\"strand\":-1}",
+  "method_name": "source_gff@unknown/kbdl-default",
+  "object_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "observed_at": "2026-12-04T06:19:04.497189Z",
+  "relation": "occurs_in",
+  "subject_hash": "01162106559a98219edba33d023dc17b86caae40a2f1f70fc273b7b62503efd6"
+ }
+]

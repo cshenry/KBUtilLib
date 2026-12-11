@@ -1,0 +1,142 @@
+[
+ {
+  "entity_hash": "06949a104bf02c94ecfc71418f06bc2f05d746abc893872c1e521d62a0e9bab5",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "155025e0161ffc8e1ec246a7a8dfd476b5066eba73828cc37b56734a9eaa4129",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "28be1658b3da8f56742773345a3dccb2b872644e844ffd39b8b225b70ea16e3f",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "2bdf3bd5d0c187c9aeb9dfc7520a964647bc9cfcfe03f121166ef7dfb2d2a525",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "38db1a66b0ee3dbab1cd40690bfa8fe4625554a928659b833c96d76422e5ec37",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "57b85f1ddac05a75d64a33dbdf17eefb005e3e70a76b08946d4ac2c5e58b2cd9",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "6486c4556b622286a6341758ebff2c0cc5e32ab2ca48dc92c1e48e5947c8ae6c",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "6a5e42a83888fccbd74b756e08af6b82d1c8301d887e0b0cbef0e1439d6ed845",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "876230346e934439776a167a204f7271bbb9ce5fc2302309db1f49197648df7a",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "881935635d73f4667050b2e61410390f7284407ff3563ea378da93f83b49f47f",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "8ce394328a993408e45ef1a09ba9aaddaedb2c1afe45ecaad2ec73ec9c97da32",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "8ebffffa3bf7e17be418fff98f37bdb70ca20a48077e1b2110c9ebb5cb4f6994",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "9062b37a8a2a68136f1519070ccf2cb1e058adeb432b9b6db22865d304741f1c",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "9ffda9f53768ab7fff799dd5e82639f6a0549e18ca90e96bdaebf805546e3468",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "ab7bc5edd465e4d85bd2f19c3d96446a30195347a77fa6e29f3bee7820aecf16",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "abb8ef3c35fe54960b2c924d7c12b6a265cbc532c63cc2ee59a0d6b9c68fe5e8",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "af746484f5b187094ce53f0b9964a900fc92b03106d3ad384136aea04ecbc79f",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "e963eb6816d68af42bcbf0f0cd66f2e826bdbd8c8e224b6812218d4a2aa94908",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "ea2a5d56a654064faa93b16a48a4e9c56ee509a8dac9b89b5a622f2f8413da04",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ },
+ {
+  "entity_hash": "eef1641a07143606ef295f64957adeaa68efdde413b452c3b5333b4ed38beaa3",
+  "entity_type": "protein",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0"
+ }
+]

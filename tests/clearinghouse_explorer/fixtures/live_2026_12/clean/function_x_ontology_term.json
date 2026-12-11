@@ -1,0 +1,1242 @@
+[
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5b815fecb354878e750dc53e93253d671382516a94421b02e116111c15d9f13a",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "018c748fea7f883ee64bfbf662a28c4b0a27e90c74249517830f6d2b02a8636d"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "0dbaa60abc9e99377811012ff7581f497a41ff69ca01180451655c18a218bc15",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "03e97a4202c1b49cb7968cc7f4e5487a848e22c868edc6fba2076199e92b6249"
+ },
+ {
+  "ingest_batch_id": "01M8YXGDK3CSMANE6M5NDRWEAH",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "503e96504e8c050d0c436e9b713e83d9f21322d1346fa11e4451245d506e74eb",
+  "observed_at": "2026-12-03T21:38:29.603154Z",
+  "relation": "label",
+  "subject_hash": "062b6fa51806114ff07a5dfff116cc5b3247d14f4b6a1ba3d0692c9fc7743c35"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "70729144c9a38f87f9b90d4a29e277e5296e8fa1e7750e987687d604bd6a054e",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "0929f98662c6681a401b495739fe48f30b2df3aa8d6dc99238d24649a7599662"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "ccc5b44cc623e7468b7e28adaa552a1b1812d121689b952275d3be5bb6643619",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "0e7266d94d2547e2274dc9d550bf71f76d9dd19158ec5723cdf1e957fe144dc5"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "1b89205158f1dcb4d97adf3c34202602338f26e60d3a290116aa52114c9aaa4d",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "0ef89efc806f9ea890a9e517c64247f044548222f2acb23fa49831afc5b7310a"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "834a819081f15225a6c24469cd4f114c722c63bdee58557443fbcb05737c38d4",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "17ea3fe078869d40e4a9f865d2b30bdd7a87bcbf55a67f0ada172d5d4f4c9461"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5ef909108a14079134849c5631e142ae3c29680d74e798bb35f8aa2fad38b9e1",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "1acc4d9f6c53e404b9d91a7c363b4d5897f4d249aca133f5f46951590ffe0e25"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "bd287fef0b0b9787d6c9525f2e207a9a5116e6be45b3b55c59a3f0d30191eeb9",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "1acc4d9f6c53e404b9d91a7c363b4d5897f4d249aca133f5f46951590ffe0e25"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "11051e9592385a3c6594d364e4ae462bff49ff251fcaae60da80c845875ee7de",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "1b9602cc90b14b7eb8f1022a85d945aaec68d4fc4a65ac630d90d7730c7d7344"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "8d5126fc81f42ce859e2b9fe1df00f3b7c0d4f315832b32ada1cff4504d4f8f6",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "1bf5a02eac03bbe2982e7870482dc969867e90b3b345b659f138cc0d0d3dc1d3"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "2e510f2a99b4560281a4df60e46501c7f5151545eb2fdebc44862e9e03078e8b",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "1e4201add39202730cc17c274ab3ccb426bb24fe85c362570238bb0ced019db2"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "19a1dc6332ce6413a05fa02e902ff35c1c524572f9adb4395d54936ff43c76cf",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "20b53c1ab4b02e6340c272c82bc60d662d678ece19320c4907aba5b3acc1f32b"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "b0d9895bba7714f492a132faf4c659cbdfb46f5c7067a7ef868a469a9756c179",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "2275bfbae08c667a1be7a3a90b3158f0a7211f5f3c156937c56ebce6a47fc398"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "7233d51efc868a951e2eb9c14f6259ae9f25d25c86d6f404668537eb5b8eea35",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "241bebbe90f0deb69f60760dd7749fb42ee4793b2ebc818ce71b797502bccc8d"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "5ed35d8fdf08d6e314aae094d1963f06fa5368b1dcbacf412f2f63acf91d2370",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "24a2b113998cdc10092db2cf560cbb58b11da087eeebd41946e890507dc62167"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "2fa6fbb65bc7835cc6578c03b81c7632719b01d7138fab590ad89b2607f58e09",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "2a6359052c40d2a381598bd7f20f55687e7ecb5fdb7dd5a06116ba1d1b6165fd"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5f5b100afa7a438fa43bc7f5271ac7b53359107a06b659ed88fe865b6830320b",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "2ecd0071bcfffef3bda4715085a948370045b6ed6fbfe4a15333d7b308c91a00"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "20be402c6078aa8538c4c8d0a91ad739073da2c35f4119329b737c3b31a46960",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "32267c598e9bc9cccca7ab95758d4b5654109ab0dddb819817f6a89315f09e33"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "cde5e15a04a351f37cbd00254d056babf9f2949d7b1325d6942838a0ec387d3d",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "33b2b4259c3621391489b0a3ab27eb54e988a8cb01444ed5b2b6910b5a9b4a78"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "35dadc6dee5bec1b7f99a952567f10459e7128f9b89e28d51216c1403e000d81",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "34b92d7facf98581ea70c838a8572a4d27bfd97cfde38fd4e64938ebb3100370"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "4475939026f6349358604fb37ad5708f9c11c5922c4541d4cb168c72c0eec57b",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "34b92d7facf98581ea70c838a8572a4d27bfd97cfde38fd4e64938ebb3100370"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5df1f6f75aec1b5e201375032ade4c63a065307ba3c3599cf7530d7f165c37d5",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "34b92d7facf98581ea70c838a8572a4d27bfd97cfde38fd4e64938ebb3100370"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "2de98fb92e5263efc2de2a41a54ac45147526ca47fcfd2c1d5e526ee49279662",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "37c95d234d2c1a17cda9ed01e2f7a7261f850d5fe3a404fb25e90949f24278ee"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "4e8dd0412241d29d1df56abff29cef492409fbe52d70772094e8af067a2ed8fd",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "37c95d234d2c1a17cda9ed01e2f7a7261f850d5fe3a404fb25e90949f24278ee"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "2ea73eeb1ad13b42339c4b2d5d64d8a1413a905c870b6950dd5784a406d0e378",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "3ef08f6b9fe7a17b2ff2c62ea51a7e973130781880a44c0ffe82635d6fdbec28"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5ed08601c6166c6b4b92e045fd5b7a676c0f11f6b9627f8e62e173aac7f0ae58",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "3ef08f6b9fe7a17b2ff2c62ea51a7e973130781880a44c0ffe82635d6fdbec28"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "ca7601366554df02ce07928e591633c7c5454089ccbf026e743ca05d41a7c535",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "3ef08f6b9fe7a17b2ff2c62ea51a7e973130781880a44c0ffe82635d6fdbec28"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "7a6c198b90f9fa4879c7e0e0852f3206827b8267dcbe16f3a609f0037b6d9d82",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "3f03c673fe2ee091e5d0e4eb34b8f38050d1eeee24076efafea23357c4cef830"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "443160d213d7b718f4355947b6f0cc34824e602b719b43c3c22c6a280f23d502",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "42725654e50c3957d870e563133ff02264a178091a6ef66291efbd0888da0039"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "5bf55b456e63d09119afeaa06e4b11a27c295c2320b6f82874beb4de98e02d73",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "45c5ef9ecb7ad7e7f42c7c3adb0a7091f5396f98be96fc50bee58968a6923f92"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "372c7b001ca60767a6b7bf16c4f44010db7d2e6d3bdf65b46e090c220465172b",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "4914819cb53e7fa78ea39d529c7f064f53cf4d9d00589e097001799191f5456a"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "3db16d3c96568f6e6da3684c920d55415ced6df0f09a0b04da1925e56bdf24d0",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "497832058700da4d295eee716873444f1dcd0b8d82abfc51fcd1cd67bac15482"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "dc43c3781f87a7e0a6203dd9e8fb135e13cc2cc1f33a608db35766bbcc27df29",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "4b17a5a43c81ca6080a021bc76309887f48de8a7a18094ea4da5847e32ae0083"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "8854f3643b28b0079169aa6321ed1ca72b0a63a221db0594fcbb74d1701f87cd",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "51908e80785eadfa582c6a657db4c45415c450dc314d77c25861f5a417d0782a"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"dcterms:description\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "61852d887a7785314563c1fe92364e614792df040b8e0a0590593f0330178d53",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "523d9bc0a29547493e3af740684508ebe46cbb1d5d0efbf434448ef6103edb82"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"dcterms:description\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "ded485b790e0c7eca281fd0d5ed5ded45458d4e9b0e127c428f14ba38a635b2f",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "523d9bc0a29547493e3af740684508ebe46cbb1d5d0efbf434448ef6103edb82"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "a6c312335f6817c3e322b27ae4d57cda58a8ec11aefa31b4224f004188e31e13",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "555cf30bfd67e1e267c8ddc894decc94a0329528451b6c2fdb399989066b12cc"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "c0668725bdbfd2f3a3dabb698a98688975c227fe4362726e311e261d6211ddb0",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "55c701d5a1ac839da53dba9a543a16bfcc8845f691f75812c211d94b2169bb02"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "be94cec3bd167c787c52bb059be0456427026eeb319e9d77f0a3552bd974becb",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "59576cf43c0538d962c9bb5f0efe116bad6787181c4ba10840158d8e8dbc51d1"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "96245d170934da06315932319a8b0de94d91c0faa91965d75f3b864e5aa5a629",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "5f2d5cb3d1d4dd018000fad20630919f84b4f3ea3b13b9bacb526edb89c54fa8"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"dcterms:description\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "1e9d51c7e9c1720d3b01f4299a3e20abddfe611a59bb15de6141b9e6c93fc1e9",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "60de239e9593ac9675e618cbb33a6153f8fa720382612aaa98377b88c43d1bf3"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"dcterms:description\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "6eb1b9c09700d295f67a84f2891754c3f7025dde9be01ed0b85dd710fcf69c57",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "60de239e9593ac9675e618cbb33a6153f8fa720382612aaa98377b88c43d1bf3"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "9f3db71a4fa9b665511a9acec40ee8a6697895652c2f8e9510fd85c9c783cbf3",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "60de239e9593ac9675e618cbb33a6153f8fa720382612aaa98377b88c43d1bf3"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "9366dd662f1e1ed3346afb3a491f2f29b840b2f172cb574f0890b012a085e095",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "67e2b56b27e457b6928e8aa9ff599159942d935ec76937ea7ea7847b6398bf0d"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "75598b94371ffda9c0231cf6ef9c1bf7b03a141e7bd829f2c202aa15050fe641",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "6c25618c627121895b3512193444d62137d618f0bbae836de80e3b675c05be60"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "e215460a10f6cef5b6ce61c6e10ae0272ee1be1d294853f80d3c9b4c67d49aac",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "6c25618c627121895b3512193444d62137d618f0bbae836de80e3b675c05be60"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "ecceeec102c49701daaff25866cb41539c36d464bb3157804288fcaec0daf49f",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "6c25618c627121895b3512193444d62137d618f0bbae836de80e3b675c05be60"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "07cac5b466fa049240fb94ac69a27e3d7f09c4052f1f5d658da2924310098ecf",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "72011856887e47ecf518373441cfa95a52d08934fcf7762ff1f177118ece7c79"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "38a8b022437515f5b95064930347a4ac4e8c171479353467b563d7d656a6d334",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "72011856887e47ecf518373441cfa95a52d08934fcf7762ff1f177118ece7c79"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "405e783ce9867fe54f2753095cfb35333cd1b939df6902a9ab7cf08faba3628b",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "label",
+  "subject_hash": "72011856887e47ecf518373441cfa95a52d08934fcf7762ff1f177118ece7c79"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "d7380378770f79240187f728dbd44e7eebcd9ff0adf6889b8499aacd633fbbdd",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "729ad1715ef33e18be2ed0b2a0f49b9f0787f8ce401e5aa0da5dc5f0e7fbd622"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "4fc44702c6c02a59567e0cd28778ed7b467cbf1ca1fee91b71076baf52393973",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "7624860e8bd98ad4f35a1708931f712fefd46f64ddbc33912b72d8948f5ddb16"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "39a47cd92cf6d14d36fdd0345a3ae0d88c6b614c3ced666808c26e9c50639dcf",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "7d768fd3970c07f93cef9a67a6e6203d9f05eabca241d31db5273ebe6271bec2"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "b8bcec94a202f3b7dcb61147da95f8ad219f446db89efe9ec40e2b8227028bd3",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "7f0d88be30868d35ce56c8fd7b3e50ded1806b179c3a497e3a60491ff05624f9"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "7a6c198b90f9fa4879c7e0e0852f3206827b8267dcbe16f3a609f0037b6d9d82",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "82500196256df20bb1a76bb648dd7ab20b845f81238872d2c896d2ff8c1a3bcc"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "fa5cca5c8bdfc7d357c39e41575996767eade2f88ace22fb7640c32a2725ded0",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "839cd11692e82b35399802778a0d4b08fb21690eb757a7d9e5030d9a2bcc2b97"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "7baa73a29bacb90dc5c146e3daad32a2c6b2969b7267b04b13c51e85bfc59991",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "85d8e882f67a152f79b52f8ff55a1ba7283a9d7b3f9cc2c57ecbf3b623a5e039"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "40258784316595e7f5545180a842172f40ded2e7e55ea77d95f58caa23f72601",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "b67c583d0b8c712a92f829f938a761a72cb31fea1a52dac97e469b4370e7b42a",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "e8ddc3b7758bce1a24e3f83344761d992c4fd8ade071cc55469a72168aeee3ca",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "f536a67838a9341fc7083d3c827186f24c0a47ec7fda0b2786e759514fe94eb4",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "8b51a6850beb6cdafc8953630c6bb790bbcda5d20355a6d9172f01d7b1058941"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "75b34c7be18acbb960f10d920b2426b11dd1f784324fc32b56acb6e6d0c251b8",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "8e042814eb395d27ef5b9fbf0b2f78b80cef13c84be115263fd43b2ffe2d7def"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "7958c8fae0969ed4543ed4e6d7cc4af1c19f65d959065f4d17bed615f77ea315",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "8e042814eb395d27ef5b9fbf0b2f78b80cef13c84be115263fd43b2ffe2d7def"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "5ef9de2005b25864900dbbc7ebf617f81e77a308dac32f82d6edf57e03b38a82",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "8e394425c223bd434bfcf064c6bd75dc46f68a71e8c714523f907d615695af9d"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "74e7ae7179cbb3f8629408a3ca7f0783158fde37ab53c966e83ef0f10887dbba",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "8e394425c223bd434bfcf064c6bd75dc46f68a71e8c714523f907d615695af9d"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "125d9995dd09b9aa7be2cabc2d82c7d505a1f6355823969a974e3051fdc69ac1",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "55f2cc45e844a8f6edfa7eba34548ee0e8528ba31cd30a56c4b77a5cf02f2743",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "label",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "69b245eea0299fbb527416517e42768801457262d085cc8566a46479dc0086ec",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "72d52dbe1679678c9b1af554eef418b4a53acdde1eb0be94511d5a83e4e6611b",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "91b793ffc1d23c037d8337fec5587e50517d885bc754e21a82722b556f793ad4",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "d0a483d21a8cf78f55f02b8f6d6b7ed889a32bf3aa1b9c112567ea65ea513e7e",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "e1818631dd225546a5a8907aeb32117c8123476cf7eda313d5ccf799d484a27c",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "f481c3c5343d76826409627e4e9307cbab48380570f8148f961359a715dd184d",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "8f9b2dfe8d1a0e7fc65f39fda7175c414d806fd363227310f900f0f7bf989446"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "1863ed8eb26488ce8ce126ae6651b0df9c9498d0acb2e77a7505b6bce09b394d",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "9126c39e71d294ee4f162fbb3e4aecb9bd1ac719c798b6b78efc25f53a69ff58"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "b67c583d0b8c712a92f829f938a761a72cb31fea1a52dac97e469b4370e7b42a",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "9126c39e71d294ee4f162fbb3e4aecb9bd1ac719c798b6b78efc25f53a69ff58"
+ },
+ {
+  "ingest_batch_id": "01M8YXGDK3CSMANE6M5NDRWEAH",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "21289db2b28a7e8a9255444a2104da88a895ed661452a1938c2a9ea5df10a18e",
+  "observed_at": "2026-12-03T21:38:29.603154Z",
+  "relation": "label",
+  "subject_hash": "9675ee21a8d2fa018597db7f45ddcf9a4dc96b59beceacca5e0f1ef11203d65b"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "0544c589a5ab635b2c468b414f11e103f81a1aa65593601a85356ce468ae04a8",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "999e556978d5fa4c67202d7c8d29baa3c13981a9d79c2c72e15b775cc2172f4a"
+ },
+ {
+  "ingest_batch_id": "01M8YXGDK3CSMANE6M5NDRWEAH",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "c7542b3c270e1f9c5190ccc2fbb38dc56bb80d4de1504378444e56f3414dea4c",
+  "observed_at": "2026-12-03T21:38:29.603154Z",
+  "relation": "label",
+  "subject_hash": "9be2b1762b9db29a9b25912daa9d49f5998bc45ae3786828634783a62d930462"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "b400b607958b7bf4dd7cbbf60bcfcb916b86a154601ce369453a9287b156a931",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "9cc4d90af3acd21acfb2626556d0b681d6cda23f49ffde61e0d5f8a4c62b4503"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "0202fda95a6be794d5d8f2c0297b652b26ec10b5eee75713498e2eef3a8ab699",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "276336778a3bbd0d1674aac4a41042ba61ae2f503901c8ef780dac2aed3c70e3",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "3be0ef60d44ecd597bdfb5a90d1d4b8f7a0c99ebfa4eaf711d65422953dedfe3",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "7d28a91273cd3d09bb9131a3a3eefb8bf90eb94e9499e5ec6794ae10d498ee09",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "a5006a21f3f062439012f28b157458df43678c729bc7cd86fe56b801191b63b1"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "095b51bef916ae444c95ea97acf7ff3c1d9c572767c4e6ed9ee3c3b779670caf",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "1c572c0570ec2619e467c0741c2b3213e0000741f930c4150f9187b3f29cfcf3",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "7714ad4d849bb5519017940724711db941e4ecb3127ed83770ec3a0be4618527",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "776d9df313942d5d40c3b66c2abffb17ca8219aa55b2c3ff49d04dc0197e2d19",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "8803117005f4b52fbf42553ec6092950dca27300c5895442251ad0339175c4e6",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "8d0c8cf6bcc8a1e41d3481df7f4d27af8476b2177d897f256493deffc07b2473",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "cc46c2df47dbaa7ba0e3012d86ad253b6a741f6f366f25feddb8c65048c06534",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "cdd41fadb08207a5825d693fd67a14713dcb7406af28b0605d299273df1b13d5",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "cdec8abbe03a87134731894ecda3ad192fd662bae37180b33160d7a94c65fb0a",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "e112b25a711d07bfe854779f49af8116c143ea70eeb3e5f2b4b66893aa19fe1f",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "a9522b651ec608205acf042554aa4516f80978f899ed247ce24339192d6be345"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "0d277faf400bb632fc0b6d6487529240828bb77115f1b6c2cd48c110e4c8c61c",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "afa68f6a4004bfc96f66777f1a5c1ab1f2084dc8d00309202084af123515237e"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "36632c617b9bcea4252b25924ab455377979a29970e10ea7f6ae5b6fa2f7c22d",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "afc64020820db58aa1a1f1759c57930d1fcb5e2b447dc07c3744dd504800331b"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "8783dc2f93d5e91415ddc0c79e3ed62aca9cbf29684129fb9dcbe1bb45996551",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "b9780c96ab84570ba613b1577a847a661ee23acf3854d6d6918f528b4f0eb3a5"
+ },
+ {
+  "ingest_batch_id": "01M8YXYRZJB0N9127GVBQ2AG3Q",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "2611784996a4acff0aa6ddf2c9687cb05906cf589462f7fbd933b290ce6fe5b4",
+  "observed_at": "2026-12-03T21:46:20.018504Z",
+  "relation": "definition",
+  "subject_hash": "bb8daf8ae2ad5f47c1f334c240e71cf371e6f9d1315985cf1599145f13e8ecf3"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "2a738c69706e933f57b0442d9e9da589ca792a7486411dab0990424ca88ab372",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "bdd62766fe54c199879933d4208df5c2afb4039d51db657d71d0841542d5be06"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "67437a4a178d6e12ffddfec6a4b74de7f15714e0403b5b28155881429c9e1889",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "c219f6e871c175a42a3161545de2c88eb81784d9acc8a23391e763ed14ae1f35"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "70787b37d9b36a6e755b76bed0ab441d6da7db73800def85b70546fc4f880cb6",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "ca71b238faa37687166c85ce9711d71e27823e95c9aa4a747a0ca37d6e7f75d7"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "f51dc52bce085852d6ff9fefb02d09866906912d9aea4af4a1166d082277f113",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "d16b14a2435b9af3a112acd9c783baa646fc00b841b72b18f1bfe20dd659a1ee"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "f99c7505fd633c94e17d7473fdf5890c100384520c633d6620ec897d3127a8b1",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "d1d8cb93cbe8d9d9f4973983ef44cfe90785e853b4f54b9dfee936295b4cccd2"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "1d369f13f2971a024b314cf620f966dcc7f3955ddeb5794691d461702b77b545",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "d55139281a12afeb05d98b552e2097bcfd29c62f261d9f61d6e08121d9f53a05"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "7d28a91273cd3d09bb9131a3a3eefb8bf90eb94e9499e5ec6794ae10d498ee09",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "d55139281a12afeb05d98b552e2097bcfd29c62f261d9f61d6e08121d9f53a05"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "0cbcb458f67cdbef7e9adf49eccd5edb01d87e494f234cf1158b73ee0c8cd839",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "d64cb9985d21e7fa0c4a3b5b5f6e2594a08491bb2ba512ab7fb1e0ffcd73890e"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "e3fe26e072d6293b5f99e9e037da9dd859efee51354a2e91924216cfcdd18dcb",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "d64cb9985d21e7fa0c4a3b5b5f6e2594a08491bb2ba512ab7fb1e0ffcd73890e"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "766d08f91c2c059ee22c8e3d52bdc85f4e2ee4285a9542c2dc96451d9449adda",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "d8194e3d27c7ea82a69ef67031262909001634ebbceb66dff33b8c6823decdd1"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"oio:hasExactSynonym\"}",
+  "method_name": "ontology-synonym@7084564412843558071/kbase-ontology-source",
+  "object_hash": "602234bbf98760a7d8e1a6295e13bb1675485fc52c883ac4ac1d386be86daf82",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "exact_synonym",
+  "subject_hash": "da2ef4cad589f85a47c866eeaec15723fc5eca905b682f3cfbee579920c7cc50"
+ },
+ {
+  "ingest_batch_id": "01M8YXGDK3CSMANE6M5NDRWEAH",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "98bdceb9f007724ae0514be1483b3d7eb77ae435547d2f1b73193866020716d4",
+  "observed_at": "2026-12-03T21:38:29.603154Z",
+  "relation": "label",
+  "subject_hash": "da2ef4cad589f85a47c866eeaec15723fc5eca905b682f3cfbee579920c7cc50"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "3a610d90c203b98f49d454d07223b576ade2fc9c65f037c91b9e6bf5fb59c073",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "dae09ec0f6c0be0213fc90dcb6a15f22febcce9471b2b0e8e4abe03b83b88135"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "f640aadf2d0d9171b4edff9ae89db909832ccbb56835e2330bb4124a158ae3a3",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "daf9fcaf292110a31d701b653dbb3ea84b27cc4ca32bb07e7b9f9b90f3b5d216"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "446691599ce6fb2fe920ef8bb3bc0a051df1ca6aef6da3afc96a422eba188d54",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "e21d9710b361e3fdfcaf52fbc6e1b7558d5a0925d1fab5e089f82076ccd2940d"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "fe485a80b5a97d4fdf2f9cb0be51c080196e83431e99e29e1cdceb269ff7304e",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "e4df3b6a1c028d97aa13fdc5de3725aeae981256d8c5ee3d7c059c96f69dbec5"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "c4215fd4b658f0da2931e659c1440611674571e3da6e1ce2bbbe2e07fa5d2b55",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "e7e5c0a32e456c7d679804a5dc9bbd7aeb3575eb558f63b3adc6304ed4de77e1"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "c892176396e8b32ec26f16c42b18171c31532fa15cd64296f38f79ca957ace8b",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "e854578b7827d0f127dc7f4dce2a0232d7ab7ffd8628ad49963f2552457102e4"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "8f8efca35b89ab3eb8ca6cfcb6a884cdd282cb1013d62b0f81c49360b320c36d",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "e8895b42ff2f870e79d7b300b28a543e5d544b8eb8220a517148fabbc26a68cb"
+ },
+ {
+  "ingest_batch_id": "01M8YY7D94ZM8TRDXK11ANC4TX",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"kegg:definition\"}",
+  "method_name": "ontology-definition@2026-11-24/kegg-ko",
+  "object_hash": "7d84996693a716cc1e15ecca1815ea49f34f24abcd8c6ef49b36d62270c25dcd",
+  "observed_at": "2026-12-03T21:51:02.948542Z",
+  "relation": "definition",
+  "subject_hash": "ead381ee8d5425f9e851652c028c788679e3a2f0bbefc82fd5a8f11f3ca22f65"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "3f78d4a79f8b9aa9f5c79bcd1c0a0fe6149d9c416a7aad4615122616a5b05d47",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "f173c969927e3ed2a1f11124aeb73892b91f09eb5ad951c960325b76bdbaadcc"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "779eef5875b894b9b0296ee70d02127a60dc19744f75ebe5ee221223509ee437",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "f173c969927e3ed2a1f11124aeb73892b91f09eb5ad951c960325b76bdbaadcc"
+ },
+ {
+  "ingest_batch_id": "01M8YYFT617WGNNF90PP6EBD2N",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "201b757dd3c97f20a0ed0012eb25fbcb22dca3c6becc58757c4c3f7d2ecbad5b",
+  "observed_at": "2026-12-03T21:55:38.305476Z",
+  "relation": "label",
+  "subject_hash": "f34f85e25035a4cf9fd937bab4a2e6254db174c6062e41e48abf8a571d678d1d"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"ncbi-cog:name\"}",
+  "method_name": "ontology-definition@cog-24/ncbi-cog",
+  "object_hash": "df0d20127e793bdf9f32c6da47a1262e495178d0a3b49533b1579bd52d339ee8",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "definition",
+  "subject_hash": "f34f85e25035a4cf9fd937bab4a2e6254db174c6062e41e48abf8a571d678d1d"
+ },
+ {
+  "ingest_batch_id": "01M8YX2EAZV2CW3GWG9XT7Z2FM",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "8d871581ff48bfd603a86ca8f8180d85fbc979f3407aab7c10d6bdb5e76dfdcd",
+  "observed_at": "2026-12-03T21:30:51.615764Z",
+  "relation": "label",
+  "subject_hash": "f4d06f0395e5a5f8260392abed3d44c94e6afb6b0b9fd0b3923a60388d48e5b7"
+ },
+ {
+  "ingest_batch_id": "01M8YXGDK3CSMANE6M5NDRWEAH",
+  "link_key": "",
+  "metadata": "{\"basis\":\"definition\",\"field\":\"rdfs:label\"}",
+  "method_name": "ontology-definition@7084564412843558071/kbase-ontology-source",
+  "object_hash": "9cf198bd7891fcb12b72d76397b42c1154d4fe97e18750d7724cf0b6e314301d",
+  "observed_at": "2026-12-03T21:38:29.603154Z",
+  "relation": "label",
+  "subject_hash": "f553d8d58bd57cdd89d0a1d9316c04706f0c4b1a3db6d6b540fe06b5d747a8eb"
+ }
+]

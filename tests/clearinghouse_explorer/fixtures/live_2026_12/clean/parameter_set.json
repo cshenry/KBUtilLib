@@ -1,0 +1,68 @@
+[
+ {
+  "canonical_json": "{\"ontologies\":{\"cog\":[\"COG:\"],\"ec\":[\"EC:\"],\"go\":[\"GO:\"],\"interpro\":[\"IPR:\"],\"kegg_pathway\":[\"kegg.pathway:\"],\"ko\":[\"KO:\"],\"metacyc_pathway\":[\"obo:metacyc.pathway_\"],\"pfam\":[\"PFAM:\"],\"rhea\":[\"RHEA:\"],\"seed_reaction\":[\"seed.reaction:\"],\"seed_role\":[\"seed.role:\",\"<https://modelseed.org/template/roles/\"],\"seed_subsystem\":[\"seed.subsystem:\"]},\"stoplist_version\":1,\"synonym_predicates\":[\"oio:hasExactSynonym\"]}",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "2234eb2a1a6d63661bff60f94e728a7d7cf7825fe750742c3368d05847ac9735"
+ },
+ {
+  "canonical_json": "{\"critic\":\"argo/anthropic/claude-sonnet-5\",\"meta\":\"argo/anthropic/claude-opus-5\",\"proposer_1\":\"argo/google/gemini-3.5-flash\",\"proposer_2\":\"mag/openai/gpt-5.6-sol\",\"proposer_3\":\"mag/openai/gpt-5.6-luna\",\"query\":\"go_mf@4\",\"roster_fingerprint\":\"c145fc088970de45f2b6c340e96ff6c5a578ab898112d11111ffd14dcb09453a\"}",
+  "ingest_batch_id": "01M5JP2R47Z2P3Q68A6VQHEJPE",
+  "observed_at": "2026-10-22T20:50:40.936548Z",
+  "parameter_set_hash": "26db0ded2266b750d8ff646863265512f6ff95d51be571662f42e44e14781a25"
+ },
+ {
+  "canonical_json": "{}",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+ },
+ {
+  "canonical_json": "{\"db_type\":\"full\",\"ec_role_resolver\":\"absent\",\"input\":\"proteins\",\"ontology_description_maps\":[]}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "6184157b09eaab3712cee841c9cd052d94b46356fbdb2ef447c20dffe83916d8"
+ },
+ {
+  "canonical_json": "{\"input\":\"proteins\",\"kmer_dataset\":\"2018-0531\",\"rpc_method\":\"GenomeAnnotation.run_pipeline\",\"split_terms\":true,\"stages\":[{\"kmer_v2_parameters\":{},\"name\":\"annotate_proteins_kmer_v2\"},{\"name\":\"annotate_proteins_similarity\",\"similarity_parameters\":{\"annotate_hypothetical_only\":1}}]}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "6dcd6a633fb55a5ac93fc0f76a673094d08c53dd3e5e3cd6c41ac03ff6c9ccd2"
+ },
+ {
+  "canonical_json": "{\"bench_fingerprint\":\"3e61fb2580f9865de84dc48ae5e9dd8a4af96068b6d6128bb7d557ebd80b24a2\",\"mapping_hash\":\"d48bf3a44d6b457dc71dd9086bf48679947d6b435b2a5b1ea2609573e9ec384d\",\"query\":\"go_mf@4\"}",
+  "ingest_batch_id": "01M7Y8WP5P398M85Q7HCYTQHKZ",
+  "observed_at": "2026-11-03T06:00:15.083300Z",
+  "parameter_set_hash": "9508c3247131da7457302259511f00a7a789263b88a73e085361ad44f4d4b390"
+ },
+ {
+  "canonical_json": "{\"force\":true,\"gcode\":11,\"input\":\"one contig per nucleotide CDS\",\"prefix\":\"prokka\",\"quiet\":true}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "9e9044ef18f0bfae849a000c45e596ededd973f680b1cff4a59e8ee76c6ad10e"
+ },
+ {
+  "canonical_json": "{\"annotate\":true,\"databases\":[\"kofam\",\"dbcan\",\"merops\",\"vog\"],\"extra_config_sha256\":\"f6dd8e69370364f1bc3822016a2b9f84718f59a20c940841b69a3f74c4f2e044\",\"input\":\"proteins\",\"nextflow_version\":\"24.10.5\",\"profile\":\"conda\"}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "bf568fc9ca1921cfd6c60a41ab02ac037c0b225dd950cfcde68394d5935a0fac"
+ },
+ {
+  "canonical_json": "{\"stoplist_version\":1}",
+  "ingest_batch_id": "01M8YTTVXZVKEA4C3MW0HQ2NPS",
+  "observed_at": "2026-12-03T20:51:46.239837Z",
+  "parameter_set_hash": "c0fd35405ee979dcf16bef47cc0bb8fb1762ddd7ba58269eed44abdbc09aa972"
+ },
+ {
+  "canonical_json": "{\"input\":\"proteins\",\"ko_function_map_kegg_release\":\"109.1\",\"ko_list_version\":\"2025-11-03\",\"ontology_description_maps\":[],\"output_format\":\"detail-tsv\",\"profile_set\":\"2025-11-03\",\"retain_significant_hits_only\":true}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "d7eada951f2b599f49294239be0e246bb0f953e5029dc270b83c4d402975082c"
+ },
+ {
+  "canonical_json": "{\"ab_initio_gene_calling\":false,\"input\":\"FASTA plus GFF\",\"source_calls\":true,\"translation_table\":11}",
+  "ingest_batch_id": "01M8YZAM0Z411CTMZSQ5YS8EBY",
+  "observed_at": "2026-12-03T22:10:16.735010Z",
+  "parameter_set_hash": "ee2fa8b5071f3a271954b1044aefab22188bc18caf09daae6ed8b763a2b29e55"
+ }
+]

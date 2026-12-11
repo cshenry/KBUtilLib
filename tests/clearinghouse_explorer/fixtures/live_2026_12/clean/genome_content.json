@@ -1,0 +1,14 @@
+[
+ {
+  "assembly_accession": null,
+  "entity_hash": "cd3bc72862c40271cd0797698b5b450e0daf9832208faa31a3e3ab4cde8cd3fb",
+  "fasta_reference": "d92d8d119c2af3b1e26a8e35f9b60331767e0a63a5064d053c930f24fdf6d72a",
+  "ingest_batch_id": "01M8ZV2WBHDP7W4DZP80ZJZQ5M",
+  "is_closed": null,
+  "n_contigs": 2,
+  "observed_at": "2026-12-04T06:15:23.249213Z",
+  "standardizer_version": "2.0",
+  "taxon_id": null,
+  "total_length": 3773159
+ }
+]

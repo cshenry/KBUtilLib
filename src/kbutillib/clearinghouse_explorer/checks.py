@@ -70,7 +70,7 @@ WAVES_METHOD_EXPECTATIONS = {
     "algorithm": r"^[a-z0-9][a-z0-9._-]*$",
 }
 _HASH_PATTERN = rf"^[0-9a-f]{{{schema._HASH_HEX_CHARS}}}$"
-_PREIMAGE = {
+PREIMAGE = {
     "gene": "sequence",
     "protein": "sequence",
     "function": "definition",
@@ -115,11 +115,12 @@ def _utc_now():
 
 
 class _Run:
-    def __init__(self, reader, baseline):
+    def __init__(self, reader, baseline, spark_job=False):
         self.reader = reader
         self.baseline = baseline
         self.engine = "trino"
         self.session = None
+        self.spark_job = spark_job
         self.snapshots = {}
 
     def layout(self, table):
@@ -148,7 +149,7 @@ class _Run:
                 if self.reader.layout(table).total_bytes is None
             ]
             raise CheckSkipped(f"{plan.reason}: {', '.join(unavailable)}")
-        if plan.engine == "spark":
+        if (self.spark_job or plan.engine == "spark") and self.session is None:
             self.engine = "spark"
             self.session = _worker(
                 lambda: self.reader.capability.spark_session().newSession(),
@@ -192,10 +193,10 @@ def _register(check_id, cost, tables):
     def register(rule):
         @wraps(rule)
         def check(
-            reader: ClearinghouseReader, *, baseline=None, timeout_s=None
+            reader: ClearinghouseReader, *, baseline=None, timeout_s=None, spark_job=False
         ) -> CheckResult:
             ran_at = _utc_now()
-            run = _Run(reader, baseline)
+            run = _Run(reader, baseline, spark_job)
             timeout = (
                 timeout_s
                 if timeout_s is not None
@@ -203,12 +204,19 @@ def _register(check_id, cost, tables):
             )
             if not 0 < timeout < float("inf"):
                 raise ValueError("A check deadline must be positive and finite")
-            context = reader._active.set(_Section(monotonic() + timeout))
+            deadline = monotonic() + timeout
+            parent = reader._active.get()
+            if parent is not None:
+                deadline = min(deadline, parent.deadline)
+            context = reader._active.set(_Section(deadline))
             status, summary, details, metrics = "error", "", [], {}
             stable = False
             absent = []
             try:
                 try:
+                    if spark_job and reader.off_pod:
+                        run.engine = "skipped"
+                        raise CheckSkipped("Run this Spark check in-pod")
                     # Inventory itself is a live catalog read without a table snapshot.
                     if tables:
                         present = reader.table_names()
@@ -1018,6 +1026,29 @@ def metadata_canonical(run):
     return sampled.result()
 
 
+def evaluate_hash(kind, row):
+    """Evaluate one identity against its versioned content preimage."""
+    version = row.get("standardizer_version")
+    if version != standardizers.STANDARDIZER_VERSION:
+        reason = "unsupported standardizer version"
+    elif row["entity_type"] == "genome":
+        reason = "genome contigs are not stored"
+    elif row["entity_type"] != kind:
+        reason = "stored entity type has no matching preimage"
+    elif not row.get("preimage"):
+        reason = "missing preimage"
+    elif row.get("content_version") != version:
+        reason = "content uses a different standardizer version"
+    else:
+        try:
+            digest = standardizers.entity_hash(row["entity_type"], row["preimage"])
+        except (ValueError, TypeError) as exc:
+            return {"status": "unevaluable", "reason": str(exc)}
+        return {"status": "pass" if digest == row["entity_hash"] else "fail",
+                "computed_hash": digest}
+    return {"status": "unevaluable", "reason": reason}
+
+
 @_register("hash-rederive", "scan", (*ENTITIES, *CONTENTS))
 def hash_rederive(run):
     reads = [
@@ -1028,7 +1059,7 @@ def hash_rederive(run):
     run.budget(reads)
     sampled = _SampleReport()
     for kind, (entity, content) in zip(schema.ENTITY_TYPES, ENTITY_CONTENT):
-        preimage = _PREIMAGE.get(kind)
+        preimage = PREIMAGE.get(kind)
         if preimage:
             sql = (
                 f"SELECT e.entity_hash, e.entity_type, e.standardizer_version, "
@@ -1045,33 +1076,41 @@ def hash_rederive(run):
                 "entity_type": row["entity_type"],
                 "standardizer_version": row["standardizer_version"],
             }
-            if row["standardizer_version"] != standardizers.STANDARDIZER_VERSION:
-                sampled.add(identity, reason="unsupported standardizer version")
-            elif row["entity_type"] == "genome":
-                sampled.add(identity, reason="genome contigs are not stored")
-            elif row["entity_type"] != kind:
-                sampled.add(
-                    identity, reason="stored entity type has no matching preimage"
-                )
-            elif not row.get("preimage"):
-                sampled.add(identity, reason="missing preimage")
-            elif row["content_version"] != row["standardizer_version"]:
-                sampled.add(
-                    identity, reason="content uses a different standardizer version"
-                )
-            else:
-                digest = standardizers.entity_hash(row["entity_type"], row["preimage"])
-                sampled.add(
-                    {**identity, "computed_hash": digest},
-                    failure="entity hash mismatch"
-                    if digest != row["entity_hash"]
-                    else None,
-                )
+            result = evaluate_hash(kind, row)
+            sampled.add(
+                {**identity, **result},
+                reason=result.get("reason"),
+                failure="entity hash mismatch" if result["status"] == "fail" else None,
+            )
     return sampled.result()
 
 
 _GENE_CONTENT = schema.table_name("gene", "content")
 _PROTEIN_CONTENT = schema.table_name("protein", "content")
+
+
+def evaluate_translation(row):
+    """Evaluate one encoding using its declared genetic code."""
+    if not row["dna"]:
+        reason = "missing gene sequence"
+    elif row["protein_found"] is None:
+        reason = "missing protein"
+    elif row["protein_version"] != standardizers.STANDARDIZER_VERSION:
+        reason = "unsupported protein standardizer version"
+    else:
+        try:
+            genetic_code = json.loads(row["metadata"])["translation_table"]
+            if isinstance(genetic_code, str) and genetic_code.isdecimal():
+                genetic_code = int(genetic_code)
+            if type(genetic_code) is not int:
+                raise ValueError("invalid translation_table")
+            peptide = translate_dna(row["dna"], translation_table=genetic_code, cds=False)
+            digest = standardizers.entity_hash("protein", peptide)
+        except (ValueError, TypeError, KeyError) as exc:
+            return {"status": "unevaluable", "reason": str(exc)}
+        return {"status": "pass" if digest == row["object_hash"] else "fail",
+                "computed_hash": digest}
+    return {"status": "unevaluable", "reason": reason}
 
 
 @_register(
@@ -1090,32 +1129,12 @@ def translation(run):
     sampled = _SampleReport()
     for row in rows:
         identity = _link_id(table, row)
-        if not row["dna"]:
-            sampled.add(identity, reason="missing gene sequence")
-        elif row["protein_found"] is None:
-            sampled.add(identity, reason="missing protein")
-        elif row["protein_version"] != standardizers.STANDARDIZER_VERSION:
-            sampled.add(identity, reason="unsupported protein standardizer version")
-        else:
-            try:
-                genetic_code = json.loads(row["metadata"])["translation_table"]
-                if isinstance(genetic_code, str) and genetic_code.isdecimal():
-                    genetic_code = int(genetic_code)
-                if type(genetic_code) is not int:
-                    raise ValueError("invalid translation_table")
-                peptide = translate_dna(
-                    row["dna"], translation_table=genetic_code, cds=False
-                )
-            except (ValueError, TypeError, KeyError) as exc:
-                sampled.add(identity, reason=str(exc))
-                continue
-            digest = standardizers.entity_hash("protein", peptide)
-            sampled.add(
-                {**identity, "computed_hash": digest},
-                failure="translated protein hash mismatch"
-                if digest != row["object_hash"]
-                else None,
-            )
+        result = evaluate_translation(row)
+        sampled.add(
+            {**identity, **result},
+            reason=result.get("reason"),
+            failure="translated protein hash mismatch" if result["status"] == "fail" else None,
+        )
     return sampled.result()
 
 

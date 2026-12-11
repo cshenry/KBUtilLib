@@ -16,6 +16,7 @@ import os
 import re
 from collections.abc import Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -332,6 +333,8 @@ def _failure(message, status=None):
 class _Section:
     deadline: float
     spent: int = 0
+    cost_class: str = "metadata"
+    estimate: int | float | None = 0
 
 
 def _section(method):
@@ -387,6 +390,21 @@ class ClearinghouseReader:
         self._layouts = {}
         self._inventory = None
 
+    @contextmanager
+    def section(self):
+        """Share one interactive deadline and cumulative scan budget."""
+        active = self._active.get()
+        if active is not None:
+            yield active
+            return
+        active = _Section(monotonic() + self.timeout_s)
+        token = self._active.set(active)
+        try:
+            yield active
+            self._remaining()
+        finally:
+            self._active.reset(token)
+
     def _remaining(self):
         remaining = self._active.get().deadline - monotonic()
         if remaining <= 0:
@@ -403,9 +421,9 @@ class ClearinghouseReader:
             try:
                 cursor = connection.cursor()
                 resources["cursor"] = cursor
-                if cancelled.is_set():
-                    raise BerdlDeadlineExceeded("BERDL section deadline exceeded")
                 try:
+                    if cancelled.is_set():
+                        raise BerdlDeadlineExceeded("BERDL section deadline exceeded")
                     if params:
                         cursor.execute(sql, params)
                     else:
@@ -547,6 +565,57 @@ class ClearinghouseReader:
             "ORDER BY committed_at DESC, snapshot_id DESC", limit,
         )
 
+    @_section
+    def describe(self, table):
+        self._present(table)
+        return self._query(f"DESCRIBE {_qualified(table)}")
+
+    @_section
+    def file_totals(self, table):
+        self._present(table)
+        return self._query(
+            "SELECT count(*) AS file_count, sum(record_count) AS record_count, "
+            f"sum(file_size_in_bytes) AS file_size_in_bytes FROM {_qualified(table, 'files')}",
+            1,
+        )[0]
+
+    @_section
+    def partitions(self, table):
+        self._present(table)
+        if table in schema.JOIN_TABLES:
+            return self._partitions(table, "method_name")
+        return self._query(f"SELECT * FROM {_qualified(table, 'partitions')}")
+
+    @_section
+    def batch_count(self, table, batch_id):
+        read = Read(table, {"ingest_batch_id": batch_id})
+        self._reserve([read])
+        bind = _Bindings(self.off_pod)
+        return int(self._query(self._count_sql(read, bind, _qualified(table)), 1, bind)[0]["row_count"])
+
+    @_section
+    def method_batches(self, table, method_name):
+        if table not in schema.JOIN_TABLES:
+            raise ValueError("Method batches require a join table")
+        read = Read(table, {"method_name": method_name})
+        bind = _Bindings(self.off_pod)
+        where = self._conditions(read, bind)
+        ref = _qualified(table)
+        rows = []
+        while True:
+            self._reserve([read])
+            page = self._query(
+                f"SELECT ingest_batch_id, count(*) AS count FROM {ref} WHERE {where} "
+                "GROUP BY ingest_batch_id ORDER BY ingest_batch_id NULLS FIRST", 200, bind,
+            )
+            rows.extend(page)
+            if len(page) < 200:
+                return rows
+            bind = _Bindings(self.off_pod)
+            where = self._conditions(read, bind)
+            last = page[-1]["ingest_batch_id"]
+            where += f" AND ingest_batch_id > {bind.add(last)}"
+
     def _snapshot(self, table, *, check_inventory=True):
         if check_inventory:
             self._present(table)
@@ -635,10 +704,7 @@ class ClearinghouseReader:
                        if column in columns and column not in bloom)
         files_ref = _qualified(table, "files")
         try:
-            totals = self._query(
-                "SELECT count(*) AS file_count, sum(record_count) AS record_count, "
-                f"sum(file_size_in_bytes) AS file_size_in_bytes FROM {files_ref}", 1,
-            )[0]
+            totals = self.file_totals(table)
         except BerdlTransportError as exc:
             if isinstance(exc, (BerdlAuthError, BerdlDeadlineExceeded)):
                 raise
@@ -856,6 +922,9 @@ class ClearinghouseReader:
         plan = self.plan(reads)
         section = self._active.get()
         estimated = None if plan.est_bytes is None else section.spent + plan.est_bytes
+        if plan.cost_class == "scan" or section.cost_class == "metadata":
+            section.cost_class = plan.cost_class
+        section.estimate = estimated
         if estimated is None or estimated > self.scan_budget_bytes:
             tables = ", ".join(dict.fromkeys(read.table for read in reads))
             raise ScanBudgetExceeded(

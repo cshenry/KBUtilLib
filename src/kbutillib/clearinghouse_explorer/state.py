@@ -67,7 +67,8 @@ def is_current(result, reader):
 class State:
     """SQLite state used by both synchronous callers and background jobs."""
 
-    def __init__(self, path=None):
+    def __init__(self, path=None, *, spark_jobs=False):
+        self.spark_jobs = spark_jobs
         self.path = Path(path if path is not None else DEFAULT_STATE_PATH).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as connection:
@@ -188,7 +189,10 @@ class State:
     def run(self, check_id, reader, *, timeout_s=None):
         baseline = self.latest_baseline() if check_id == "baseline-drift" else None
         return self.record(
-            checks.run_check(check_id, reader, baseline=baseline, timeout_s=timeout_s)
+            checks.run_check(
+                check_id, reader, baseline=baseline, timeout_s=timeout_s,
+                spark_job=self.spark_jobs and checks.CHECKS[check_id].cost_class == "scan",
+            )
         )
 
     @staticmethod

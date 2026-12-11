@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Clearinghouse Explorer</title>
+  <link rel="stylesheet" href="{{ url('static', 'explorer.css') }}">
+  <script src="{{ url('static', 'explorer.js') }}" defer></script>
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="{{ url() }}">Clearinghouse Explorer</a>
+    <a href="{{ url('methods') }}">Methods</a>
+    <a href="{{ url('parameter-sets') }}">Parameter sets</a>
+    <a href="{{ url('integrity') }}">Integrity</a>
+  </nav>
+  <form action="{{ url('search') }}" method="get" role="search">
+    <label for="query">Search</label>
+    <input id="query" name="q" value="{{ q|default('') }}" placeholder="Hash, accession, gene ID or text">
+    <button>Search</button>
+  </form>
+</header>
+<main>
+  <h1>{{ title }}</h1>
+  {% if entity_types %}
+  <nav aria-label="Entity tables">
+    {% for kind in entity_types %}
+    <a href="{{ url('table', kind ~ '_entity') }}">{{ kind|replace('_', ' ')|title }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% if probes %}
+  <h2>Entity tables checked</h2>
+  <ul>
+  {% for probe in probes %}
+    <li>{{ probe.table }} ·
+      {% if probe.route %}<a href="{{ probe.route }}">Found in this type</a>
+      {% elif probe.status == 'empty' %}Absent
+      {% else %}Probe did not complete · {{ probe.error.message }}{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  {% if primary %}
+  <section class="panel">
+    {% with data=primary %}{% include 'section.html' %}{% endwith %}
+  </section>
+  {% endif %}
+  {% macro placeholders(items) %}
+    {% for item in items %}
+    <section class="panel" {% if not manual %}data-src="{{ item.url }}"{% endif %}>
+      <h2>{{ item.title }}</h2>
+      {% if manual %}<button type="button" data-load="{{ item.url }}">Count matching rows</button>
+      {% else %}<p role="status">Loading…</p>{% endif %}
+      <noscript><a href="{{ item.url }}">Open section</a></noscript>
+    </section>
+    {% endfor %}
+  {% endmacro %}
+  {% if advisory is defined %}<h2>Structural checks</h2>{% endif %}
+  {{ placeholders(sections) }}
+  {% if advisory is defined %}
+  <h2>Advisory checks</h2>
+  {{ placeholders(advisory) }}
+  {% endif %}
+</main>
+</body>
+</html>

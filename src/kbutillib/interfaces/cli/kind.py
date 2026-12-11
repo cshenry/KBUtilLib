@@ -99,8 +99,17 @@ def kind_cmd() -> None:
     """Self-install this repo's KING apps into a local KING (`~/kind-apps/`)."""
 
 
+def _manifest_registrars():
+    from ...arc_context import APP_ID as models_id
+    from ...clearinghouse_explorer import APP_ID as explorer_id
+    from ...clearinghouse_explorer.kind_manifest import register_manifest as explorer
+    from ...models_and_analyses.kind_manifest import register_manifest as models
+
+    return [(models_id, models), (explorer_id, explorer)]
+
+
 @kind_cmd.command("install")
-@_app_option
+@click.option("--app", type=click.Choice([*APPS, *(name for name, _ in _manifest_registrars())]))
 @_apps_dir_option
 @_json_option
 def install_cmd(app: Optional[str], apps_dir: Optional[str], as_json: bool) -> None:
@@ -112,32 +121,25 @@ def install_cmd(app: Optional[str], apps_dir: Optional[str], as_json: bool) -> N
     """
     resolved = _apps_dir_opt(apps_dir)
 
-    # Self-register the Models and Analyses KIND app manifest (CAC I1) FIRST, so
-    # it happens independently of the older context-injection bundle install.
-    # The two are unrelated concerns — the manifest registers this repo's KIND
-    # *app*, while the bundle install wires the context-injection *skill* — and
-    # the bundle step can hard-fail on a machine with no KING launcher. Doing the
-    # manifest first means an install-time registration path always exists (the
-    # same file the app writes on `serve`), written to --apps-dir/plugins when
-    # given (else $KING_PLUGINS_DIR, else ~/kind-apps/plugins), NEVER to
-    # king/plugins/, with the union symlink farm refreshed so KIND's own
-    # shipped plugins are not hidden.
-    #
-    # ``apps_dir=resolved`` is load-bearing: without it this call ignored
-    # --apps-dir entirely, so an install redirected to a scratch tree still
-    # wrote its manifest into the real ~/kind-apps/plugins (measured
-    # 2026-10-05) -- silently breaking the containment --apps-dir is for.
-    from ...models_and_analyses.kind_manifest import register_manifest
-
-    manifest_result = register_manifest(apps_dir=resolved)
-
+    registrars = _manifest_registrars()
+    # The legacy modeling selector installs its existing bundle and manifest.
+    manifest_app = registrars[0][0] if app == "modeling" else app
+    manifests = {
+        name: register(apps_dir=resolved)
+        for name, register in registrars
+        if manifest_app is None or manifest_app == name
+    }
     results = [
         kind_install.install(bundle_dir, apps_dir=resolved)
-        for bundle_dir in _bundle_dirs(app)
+        for bundle_dir in (_bundle_dirs(app) if app is None or app in APPS else [])
     ]
 
     if as_json:
-        click.echo(json.dumps({"apps": results, "manifest": manifest_result}))
+        click.echo(json.dumps({
+            "apps": results,
+            "manifest": next(iter(manifests.values())),
+            "manifests": manifests,
+        }))
         return
 
     for result in results:
@@ -174,14 +176,16 @@ def install_cmd(app: Optional[str], apps_dir: Optional[str], as_json: bool) -> N
                 f"lose content.",
                 err=True,
             )
-    click.echo(f"  CONTEXT.md: {results[-1]['context_md']}")
-    click.echo(f"  serve-kind.sh: {results[-1]['serve_script']}")
-    click.echo(f"  KIND manifest: {manifest_result['manifest_path']}")
-    click.echo(
-        f"  plugin-union: {len(manifest_result['linked_upstream'])} upstream "
-        f"manifest(s) linked into {manifest_result['plugins_dir']} "
-        f"(king_root={manifest_result['king_root']})"
-    )
+    if results:
+        click.echo(f"  CONTEXT.md: {results[-1]['context_md']}")
+        click.echo(f"  serve-kind.sh: {results[-1]['serve_script']}")
+    for manifest_result in manifests.values():
+        click.echo(f"  KIND manifest: {manifest_result['manifest_path']}")
+        click.echo(
+            f"  plugin-union: {len(manifest_result['linked_upstream'])} upstream "
+            f"manifest(s) linked into {manifest_result['plugins_dir']} "
+            f"(king_root={manifest_result['king_root']})"
+        )
 
 
 @kind_cmd.command("uninstall")

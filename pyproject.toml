@@ -325,6 +325,7 @@ where = ["src"]
 # skill.md alongside the kbutillib package.
 kbutillib = [
     "domains/ai/embeddings/*.json",
+    "clearinghouse_explorer/templates/*.html", "clearinghouse_explorer/static/*",
     "kind_app/*.json", "kind_app/*.md",
     "kind_app/verab/*.json", "kind_app/verab/*.md",
     "kind_app_wake/*.json", "kind_app_wake/*.md",
@@ -400,6 +401,7 @@ kbu-api = "kbutillib.interfaces.api.app:main"
 # The Models and Analyses web app. A public on-PATH console script with no cwd
 # assumption and no venv-relative path, so KIND's _resolve_exe finds it whether
 # KBUtilLib is a checkout, an editable install or a pipx install.
+clearinghouse-explorer = "kbutillib.clearinghouse_explorer.app:main"
 models-and-analyses = "kbutillib.models_and_analyses.app:main"
 
 [tool.coverage.paths]

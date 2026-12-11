@@ -760,6 +760,34 @@ def _register_manifest() -> None:
     )
 
 
+def require_kind_contract() -> None:
+    """Apply the KIND startup gate used by both apps."""
+    import os
+
+    # I5 — contract-version gate. KING exposes its version via
+    # $KING_CONTRACT_VERSION; when unset (standalone / --no-king), the gate is a
+    # no-op and the app runs (I1).
+    king_version_raw = os.environ.get("KING_CONTRACT_VERSION")
+    king_version: Optional[int]
+    if king_version_raw is None or king_version_raw == "":
+        king_version = None
+    else:
+        try:
+            king_version = int(king_version_raw)
+        except ValueError:
+            print(
+                f"Error: $KING_CONTRACT_VERSION must be an integer, got "
+                f"{king_version_raw!r}",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+    try:
+        check_startup_contract_version(king_version)
+    except ContractVersionMismatch as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(3)
+
+
 def main(argv: Optional[list] = None) -> None:
     """Console entry point: ``models-and-analyses serve <port> [--root-path P] [--no-king]``.
 
@@ -775,8 +803,6 @@ def main(argv: Optional[list] = None) -> None:
       2. Manifest self-registration, unless ``--no-king`` (I1).
       3. Serve.
     """
-    import os
-
     parser = argparse.ArgumentParser(
         prog=APP_ID,
         description="The KOROS Models and Analyses web app.",
@@ -810,28 +836,7 @@ def main(argv: Optional[list] = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    # I5 — contract-version gate. KING exposes its version via
-    # $KING_CONTRACT_VERSION; when unset (standalone / --no-king), the gate is a
-    # no-op and the app runs (I1).
-    king_version_raw = os.environ.get("KING_CONTRACT_VERSION")
-    king_version: Optional[int]
-    if king_version_raw is None or king_version_raw == "":
-        king_version = None
-    else:
-        try:
-            king_version = int(king_version_raw)
-        except ValueError:
-            print(
-                f"Error: $KING_CONTRACT_VERSION must be an integer, got "
-                f"{king_version_raw!r}",
-                file=sys.stderr,
-            )
-            sys.exit(2)
-    try:
-        check_startup_contract_version(king_version)
-    except ContractVersionMismatch as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(3)
+    require_kind_contract()
 
     if not args.no_king:
         _register_manifest()

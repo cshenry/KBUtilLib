@@ -238,9 +238,16 @@ def write_manifest(plugins_dir: Optional[Path] = None) -> Path:
     """
     if plugins_dir is None:
         plugins_dir = resolve_manifest_dir()
-    manifest_path = plugins_dir / manifest_filename()
-    content = json.dumps(build_manifest(), indent=2, sort_keys=True) + "\n"
-    manifest_path.write_text(content, encoding="utf-8")
+    return write_app_manifest(plugins_dir, build_manifest())
+
+
+def write_app_manifest(plugins_dir: Path, manifest: dict) -> Path:
+    manifest_path = plugins_dir / f"{manifest['id']}.json"
+    content = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    if manifest_path.is_symlink():
+        manifest_path.unlink()
+    if not manifest_path.exists() or manifest_path.read_text(encoding="utf-8") != content:
+        manifest_path.write_text(content, encoding="utf-8")
     return manifest_path
 
 

@@ -1,0 +1,115 @@
+{% macro value(key, item, row) %}
+  {% if item is none %}<span class="null">NULL</span>
+  {% elif key == 'route' %}<a href="{{ item }}">Open entity</a>
+  {% elif key == 'table' %}<a href="{{ url('table', item) }}">{{ item }}</a>
+  {% elif key == 'method_name' %}<a href="{{ url('method', item) }}">{{ item }}</a>
+  {% elif key == 'parameter_set_hash' %}<a href="{{ url('parameter-set', item) }}">{{ item }}</a>
+  {% elif key == 'ingest_batch_id' %}<a href="{{ url('batch', item) }}">{{ item }}</a>
+  {% elif key == 'current' %}{{ 'Current' if item else 'Never run' if row.status == 'never run' else 'Stale' }}
+  {% elif key == 'check_id' %}<a href="{{ url('check', item) }}">{{ item }}</a>
+  {% elif key == 'entity_hash' and row.entity_type %}
+    <a href="{{ url('entity', row.entity_type, item) }}">{{ item }}</a>
+  {% elif key == 'entity_hash' and table_name and table_name.endswith('_entity') %}
+    <a href="{{ url('entity', table_name.removesuffix('_entity'), item) }}">{{ item }}</a>
+  {% elif key in ('subject_hash', 'object_hash') and endpoints %}
+    {% set kind = endpoints[0 if key == 'subject_hash' else 1] %}
+    <a href="{{ url('entity', kind, item) }}">{{ item }}</a>
+    {% set label = row.get(key ~ '_label') %}
+    {% if label and label != item %}<small>{{ label }}</small>{% endif %}
+  {% elif key == 'sequence' %}
+    <details><summary>Sequence · {{ item|length }} characters</summary><pre>{{ item }}</pre></details>
+  {% elif key in ('parameters_json', 'canonical_json') %}<pre>{{ pretty(item) }}</pre>
+  {% elif key == 'metadata' or item is mapping or (item is iterable and item is not string) %}
+    <details><summary>{% if key == 'metadata' %}{{ item|string|truncate(60) }}{% else %}Expand{% endif %}</summary>
+      <pre>{{ pretty(item) }}</pre>
+    </details>
+  {% else %}{{ item }}
+  {% endif %}
+{% endmacro %}
+
+{% if data.error %}<p class="section-error" role="status">{{ data.error.message }}</p>{% endif %}
+{% if data.finding %}<p class="section-error">{{ data.finding }}</p>{% endif %}
+{% if data.toggle %}<p><a href="{{ data.toggle }}" data-load="{{ data.toggle }}">{{ data.toggle_label }}</a></p>{% endif %}
+{% if data.badge %}
+  <details class="badge-detail">
+    <summary><span class="badge {{ data.badge.color }}" title="{{ data.badge.tooltip }}">{{ data.badge.color|title }} integrity badge</span></summary>
+    <ul>
+    {% for result in data.badge.results %}
+      <li><a href="{{ url('check', result.check_id) }}">{{ result.check_id }}</a> · {{ result.status }} · {{ result.summary }}</li>
+    {% endfor %}
+    </ul>
+  </details>
+{% endif %}
+{% if counts_url %}
+  <section class="edge-counts" data-src="{{ counts_url }}"><p role="status">Loading counts…</p></section>
+{% endif %}
+{% if data.issues and data.rows %}
+  <p class="section-error">Partial results</p>
+  <ul>{% for issue in data.issues %}<li>{{ issue.message }}</li>{% endfor %}</ul>
+{% endif %}
+{% if data.capped %}
+  <p>Showing the first 20,000 occurrences in join-key order, displayed by numeric contig and CDS ordinal, then coordinates.</p>
+{% endif %}
+{% if data.truncated %}<p>More search hits matched this query.</p>{% endif %}
+{% if data.skipped_tables %}<p>Search was incomplete for {{ data.skipped_tables|join(', ') }}.</p>{% endif %}
+{% if data.shortfall %}<p>Sample was {{ data.shortfall }} rows short of the requested size.</p>{% endif %}
+{% if data.rows %}
+  {% if grid %}
+  <div class="scroll"><table>
+    <thead><tr><th>Contig</th><th>Begin</th><th>End</th><th>Strand</th><th>Gene ID</th><th>Encoded proteins</th>
+      {% for method in data.methods %}<th><a href="{{ url('method', method) }}">{{ method }}</a></th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for row in data.rows %}
+    <tr {% if row.disagrees %}class="disagrees" title="Methods disagree"{% endif %}>
+      {% for key in ('contig','begin','end','strand') %}<td>{{ value(key, row[key], row) }}</td>{% endfor %}
+      <td><a href="{{ url('entity', 'gene', row.gene_hash) }}">{{ row.gene_id or row.gene_hash }}</a></td>
+      <td>
+      {% for protein in row.proteins %}
+        <div><a href="{{ url('entity', 'protein', protein.hash) }}">{{ protein.hash }}</a>
+          · {% if protein.status == 'ok' %}{{ protein.length }} aa{% else %}{{ protein.status|title }}{% endif %}
+        </div>
+      {% endfor %}
+      {% if row.encoding_status != 'ok' %}<span class="null">{{ row.encoding_status|title }}</span>{% endif %}
+      </td>
+      {% for method in data.methods %}
+      {% set cell = row.calls[method] %}
+      <td {% if cell.status == 'missing' %}aria-label="No call" title="No call"{% endif %}>
+        {{ cell.texts|join('; ') }}
+        {% if cell.status in ('refused', 'unevaluable') %}<span class="null">{{ cell.status|title }}</span>{% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="scroll"><table>
+    {% set columns = data.rows[0].keys()|reject('in', ('subject_hash_label', 'object_hash_label'))|list %}
+    <thead><tr>{% for key in columns %}<th scope="col">{{ key|replace('_', ' ') }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in data.rows %}
+      <tr>{% for key in columns %}
+        <td {% if key == 'differs' and row.get(key) %}class="disagrees"{% endif %}>{{ value(key, row.get(key), row) }}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+{% elif data.status == 'empty' %}
+  <p>No rows.</p>
+{% endif %}
+{% if data.previous_url %}<a href="{{ data.previous_url }}" data-load="{{ data.previous_url }}">Previous</a>{% endif %}
+{% if data.next_url %}
+  <a href="{{ data.next_url }}" {% if not primary or data != primary %}data-load="{{ data.next_url }}"{% endif %}>Next</a>
+{% endif %}
+{% if check_id %}
+  <p><button type="button" data-run="{{ url('api', 'checks', check_id, 'run') }}"
+     data-jobs="{{ url('api', 'jobs') }}" data-refresh="{{ url('frag', 'check', check_id) }}">Run check</button>
+     <span role="status"></span></p>
+{% endif %}
+<footer>
+  {{ data.plan.cost_class }} ·
+  {% if data.plan.est_bytes is not none %}{{ '{:,.0f}'.format(data.plan.est_bytes) }} estimated bytes{% else %}Estimate unavailable{% endif %}
+  · {{ data.plan.locus }} · {{ '{:,}'.format(data.plan.budget) }} byte budget
+</footer>

@@ -77,6 +77,22 @@ of any reference file.  It reuses this module's assembly helpers because the
 item it renders is the same item ``go_mf`` renders, which is the whole point:
 same annotation, same menu, so the two councils are talking about one thing.
 See ``go_mf_adjudicate_v1.yaml``'s ``attribution`` for the full record.
+
+ALSO NOT A PORT: ``ec_map_v1``.  It asks for EC numbers, which CONCORDIA never
+asked for, and it is the only renderer here that shows NO candidate block --
+ec_map has no menu, because the seats GENERATE the EC numbers.  That is
+precisely why it needs a renderer at all: a renderer-unset spec is required to
+supply ``candidate_templates``, on the assumption that there is always a closed
+menu to show.  Written by Miles on h100, 2026-11-29; see ``ec_map.yaml``'s
+``attribution``.
+
+AND ITS CLOSED-MENU SIBLING: ``ec_map_v2``, written 2026-11-30.  Same question,
+same evidence, and a menu -- ``rank | EC | score | official name | reaction``,
+modelled on ``go_mf@4``'s line with GO's definition column replaced by the
+candidate's REACTION chemistry.  The pair exists so the campaign can measure
+whether a retrieved menu helps EC assignment at all, so the two renderers are
+deliberately the same assembly with and without a candidate block.  See
+``ec_map_v2.yaml``'s ``attribution``.
 """
 
 from __future__ import annotations
@@ -96,7 +112,17 @@ __all__ = [
     "go_mf_v3",
     "go_mf_adjudicate",
     "reaction_pickup_v4",
+    "ec_map_v1",
+    "ec_map_v2",
+    "ec_map_v3",
     "go_candidate_block",
+    "ec_candidate_block",
+    "ec_rollup_block",
+    "ec_is_rollup",
+    "ec_reaction",
+    "EC_REACTION_CHARS",
+    "EC_ROLLUP_KINDS",
+    "EC_NO_ROLLUPS",
     "NO_TERMS",
     "pickup_candidate_block",
     "PICKUP_TOP_K",
@@ -518,3 +544,372 @@ def reaction_pickup_v4(
         )
 
     raise QuerySpecError(f"reaction_pickup_v4 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# EC assignment -- the one builtin with NO menu
+# ---------------------------------------------------------------------------
+
+
+def ec_map_v1(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one EC-assignment prompt.
+
+    The only builtin renderer that shows NO candidate block, because ec_map has
+    no menu: the seats generate EC numbers rather than picking from a closed
+    list. That is also why ec_map cannot be a template-rendered spec -- a
+    renderer-unset spec is required to supply ``candidate_templates``, on the
+    assumption that there is always a menu to show.
+
+    Otherwise this is ``go_mf_v3``'s shape with the candidates dropped: the
+    proposer sees only the annotation, the critic adds the vote table and the
+    ballots, and meta adds the critic's audit.
+    """
+    evidence = task.evidence or {}
+    text = str(evidence.get("description", "") or "")
+    source = str(evidence.get("source", "") or "")
+
+    if role == "proposer":
+        role_spec = spec.roles["proposer"]
+        return role_spec.system, role_spec.user.format(text=text, source=source)
+
+    votes_block = render_votes(context.get("votes"))
+    reasoning_block = render_ballots(context.get("ballots"))
+    n_valid = _n_valid(context)
+
+    if role == "critic":
+        role_spec = spec.roles["critic"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, votes=votes_block, n=n_valid,
+            reasoning=reasoning_block,
+        )
+
+    if role == "meta":
+        role_spec = spec.roles["meta"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, votes=votes_block, n=n_valid,
+            reasoning=reasoning_block,
+            critic=render_critic_json(context.get("critic"), spec.critic_truncate_chars),
+        )
+
+    raise QuerySpecError(f"ec_map_v1 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# EC assignment -- the closed-menu sibling
+# ---------------------------------------------------------------------------
+
+#: How many characters of a candidate's reaction chemistry reach the prompt.
+#:
+#: Measured on ``candidates-current.tsv`` of
+#: ``ec-foundation-v1-2026-10-26-explorenz-2026.07-r3``: the reaction field is
+#: present on 100% of the 6,972 current entries, median 80 characters, p90 210,
+#: max 1,765.  300 therefore passes the overwhelming majority intact and bounds
+#: the tail, which is the column that would otherwise set the prompt's size.
+EC_REACTION_CHARS = 300
+
+
+def ec_reaction(text: str, limit: int = EC_REACTION_CHARS) -> str:
+    """One menu line's worth of reaction chemistry, bounded at *limit*.
+
+    ENZYME separates a candidate's several reactions with ``;;``.  Those are
+    CUT AT THE SEPARATOR rather than mid-string, and the count of what was
+    dropped is stated:
+
+        ``A + B = C + D ;; E + F = G (+2 more)``
+
+    That matters more here than a character budget usually does.  An equation
+    truncated in the middle reads as a COMPLETE and WRONG equation -- "A + B =
+    C" where the truth was "A + B = C + D" -- and a seat asked to judge the
+    chemistry would be judging chemistry that was never claimed.  Only the
+    degenerate case, a single reaction longer than *limit* on its own, is cut
+    mid-string, and that one keeps the reference's ``"..."`` marker so it is
+    visibly incomplete (``_clip``).
+    """
+    parts = [part.strip() for part in str(text or "").split(";;")]
+    parts = [part for part in parts if part]
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return _clip(parts[0], limit)
+    kept: List[str] = []
+    used = 0
+    for part in parts:
+        extra = len(part) + (4 if kept else 0)
+        if kept and used + extra > limit:
+            break
+        kept.append(part)
+        used += extra
+    if not kept:  # the first reaction alone is over budget
+        return _clip(parts[0], limit) + f" (+{len(parts) - 1} more)"
+    line = " ;; ".join(kept)
+    dropped = len(parts) - len(kept)
+    return line + (f" (+{dropped} more)" if dropped else "")
+
+
+#: ``metadata.kind`` of the two roll-up depths ``ec_map@3`` puts on its menu.
+#:
+#: ``"rollup3"`` is a sub-subclass (``1.1.1.-``), ``"rollup2"`` a subclass
+#: (``1.1.-.-``).  A LEAF carries ``"leaf"`` or, as in every ``ec_map@2`` menu,
+#: no ``kind`` at all -- so :func:`ec_is_rollup` answers False for an entry
+#: built before this existed, which is what keeps @2 renderable byte for byte.
+EC_ROLLUP_KINDS = ("rollup3", "rollup2")
+
+#: What an EMPTY roll-up list is shown as.
+#:
+#: A delimited blank block reads as "this section is broken", and a model shown
+#: one has to guess whether it may invent a roll-up.  Spelling it out costs one
+#: line.  In practice it never fires on the 2026-11 corpus -- a 25-leaf menu
+#: always yields at least one prefix at each depth -- so this is the defensive
+#: case only.
+EC_NO_ROLLUPS = "  (none offered for this item)"
+
+
+def ec_is_rollup(entry: MenuEntry) -> bool:
+    """Is *entry* a partial-EC roll-up rather than an ENZYME leaf?"""
+    return str((entry.metadata or {}).get("kind") or "") in EC_ROLLUP_KINDS
+
+
+def ec_rollup_block(menu: Sequence[MenuEntry], kind: str) -> str:
+    """The roll-up section of an ``ec_map@3`` menu: ``EC | heading | coverage``.
+
+    A different line format from :func:`ec_candidate_block`, on purpose.
+
+    * NO RANK, because a roll-up is not retrieved.  It is derived from the
+      leaves, so a rank column would be inventing an ordering and inviting the
+      model to read one.
+    * NO RETRIEVAL SCORE, for the same reason.
+    * NO REACTION, because a roll-up HAS no single reaction and there is no
+      honest thing to put there.  Synthesising one from the leaves it covers
+      would be fabricated chemistry presented in the column the prompt tells
+      every seat to treat as primary evidence -- the worst available option.
+      Leaving it blank would waste the column and read as missing data.
+
+      What goes there instead is HOW MANY leaf candidates on THIS menu fall
+      under the roll-up.  That is derived from the menu itself, so it invents
+      nothing, and it is the one number a seat actually needs: it says how much
+      the roll-up is generalising over, which is exactly the judgement
+      "is the chemistry settled at this level?" requires.
+
+    The LABEL is ENZYME's own heading for that class node, read out of
+    ``enzclass.txt`` by the menu builder (see the query type's ``attribution``
+    for release and sha256).  A SUB-SUBCLASS label arrives already qualified by
+    its parent subclass's heading -- ``"Acting on the CH-OH group of donors /
+    With NAD(+) or NADP(+) as acceptor"`` -- because ENZYME's sub-subclass
+    headings are not unique on their own: 43.5% of them are shared with another
+    id, and before the fix 36.2% of the 5,000 menus offered two or more roll-ups
+    whose labels were byte-identical.  That qualification happens in the BUILDER
+    rather than here, because it needs the heading table and this function must
+    not acquire a dependency on an ExPASy file.  An entry whose label the
+    builder could not resolve says so rather than carrying a guessed one.
+    """
+    if kind not in EC_ROLLUP_KINDS:
+        raise QuerySpecError(
+            f"ec_rollup_block: unknown roll-up kind {kind!r}; "
+            f"expected one of {', '.join(EC_ROLLUP_KINDS)}"
+        )
+    lines = []
+    for entry in menu or ():
+        if str((entry.metadata or {}).get("kind") or "") != kind:
+            continue
+        covers = (entry.metadata or {}).get("covers_n_leaves")
+        try:
+            n = int(covers)
+        except (TypeError, ValueError):
+            n = 0
+        coverage = (
+            f"{n} candidate{'' if n == 1 else 's'} above"
+            if n
+            else "no candidates above"
+        )
+        lines.append(f"  {entry.id} | {entry.label} | {coverage}")
+    return "\n".join(lines) if lines else EC_NO_ROLLUPS
+
+
+def ec_candidate_block(
+    menu: Sequence[MenuEntry],
+    with_reaction: bool = True,
+    with_score: bool = True,
+    reaction_chars: int = EC_REACTION_CHARS,
+    skip_rollups: bool = False,
+) -> str:
+    """The EC menu block: ``rank | EC | score | official name | reaction``.
+
+    :func:`go_candidate_block`'s shape with GO's definition column replaced by
+    the candidate's reaction, because ``go_mf@4`` is the closest analogue --
+    closed menu, one id per line, ``rank | id | score | name | definition`` --
+    and a second line format would make the two councils in this campaign
+    harder to read side by side than they need to be.
+
+    THE TWO REDUCTIONS ARE NOT go_mf's, and the difference is deliberate.
+    ``go_mf``'s critic drops the definition AND the score; ``ec_map@2``'s critic
+    drops the SCORE and KEEPS THE REACTION (``rank | EC | official name |
+    reaction``).
+
+    * Keeping the reaction, which costs real tokens: the critic's FIRST named
+      duty in this query type is to catch over-assignment to a candidate that
+      resembles the annotation in wording and not in chemistry.  Asking a role
+      to audit the chemistry while hiding the chemistry would make its prompt
+      self-contradicting, and it would have to defer to the proposers'
+      rationales -- i.e. audit the council's account of the evidence instead of
+      the evidence.  GO's critic can drop its definitions because its job is
+      stated in terms of wording overlap; this one's is not.
+    * Dropping the score, which costs nothing: it is evidence about RETRIEVAL,
+      and the bias the critic exists to catch is exactly deference to a
+      high-ranked candidate.  Showing it would nudge the auditor toward the
+      thing being audited.  Same reasoning, and the same ``with_score=False``,
+      as :func:`go_candidate_block` applies for ``go_mf_adjudicate``.
+
+    ``with_reaction=False`` is therefore unused by ``ec_map@2``'s three roles.
+    It stays available because the reaction column is the one knob worth turning
+    if a @2 run proves too expensive, and a role-level ablation should be a
+    renderer change rather than a new candidate-block function.
+
+    *skip_rollups* drops ``ec_map@3``'s partial-EC entries, which are rendered
+    separately by :func:`ec_rollup_block` because they have a different line
+    format and no reaction.  It defaults FALSE so that ``ec_map@2``'s three
+    calls are provably unchanged: @2's menus carry no roll-up entry, so both
+    settings render the same bytes for @2, and the default is the one that
+    cannot have altered a spec with a pilot running against it.
+    """
+    lines = []
+    position = 0
+    for entry in menu or ():
+        if skip_rollups and ec_is_rollup(entry):
+            continue
+        position += 1
+        rank = entry.rank if entry.rank is not None else position
+        columns = [f"{rank:>2}", str(entry.id)]
+        if with_score:
+            score = 0.0 if entry.score is None else float(entry.score)
+            columns.append(f"{score:.3f}")
+        columns.append(str(entry.label))
+        line = "  " + " | ".join(columns)
+        if with_reaction:
+            reaction = ec_reaction(entry.description, reaction_chars)
+            if reaction:
+                line += f" | {reaction}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def ec_map_v2(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one closed-menu EC-assignment prompt.
+
+    :func:`ec_map_v1`'s assembly -- same ``description``/``source`` evidence,
+    same vote, ballot and critic blocks -- with the candidate block that @1 has
+    no way to show put back in.  The proposer and meta see the full menu with
+    the chemistry; the critic sees the short one.  See ``ec_map_v2.yaml``'s
+    ``attribution`` for what else differs between the two versions.
+    """
+    evidence = task.evidence or {}
+    text = str(evidence.get("description", "") or "")
+    source = str(evidence.get("source", "") or "")
+
+    if role == "proposer":
+        role_spec = spec.roles["proposer"]
+        return role_spec.system, role_spec.user.format(
+            text=text, source=source, candidates=ec_candidate_block(task.menu)
+        )
+
+    votes_block = render_votes(context.get("votes"))
+    reasoning_block = render_ballots(context.get("ballots"))
+    n_valid = _n_valid(context)
+
+    if role == "critic":
+        role_spec = spec.roles["critic"]
+        return role_spec.system, role_spec.user.format(
+            text=text,
+            source=source,
+            candidates=ec_candidate_block(task.menu, with_score=False),
+            votes=votes_block,
+            n=n_valid,
+            reasoning=reasoning_block,
+        )
+
+    if role == "meta":
+        role_spec = spec.roles["meta"]
+        return role_spec.system, role_spec.user.format(
+            text=text,
+            source=source,
+            candidates=ec_candidate_block(task.menu),
+            votes=votes_block,
+            n=n_valid,
+            reasoning=reasoning_block,
+            critic=render_critic_json(
+                context.get("critic"), spec.critic_truncate_chars
+            ),
+        )
+
+    raise QuerySpecError(f"ec_map_v2 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# EC assignment -- closed menu WITH selectable partial-EC roll-ups
+# ---------------------------------------------------------------------------
+
+
+def ec_map_v3(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one EC prompt over a menu of leaves PLUS partial-EC roll-ups.
+
+    :func:`ec_map_v2`'s assembly with the one menu block split into THREE, so
+    each role is given ``{candidates}`` (the ENZYME leaves, as in @2),
+    ``{rollups3}`` (sub-subclass, ``1.1.1.-``) and ``{rollups2}`` (subclass,
+    ``1.1.-.-``).
+
+    THREE BLOCKS RATHER THAN ONE, and that is the whole formatting decision.
+    A roll-up line carries no rank, no score and no reaction, and means
+    something different from a leaf line -- "the chemistry is settled to here"
+    rather than "this enzyme". Interleaving the two in one list would put two
+    kinds of claim under one set of column headings, which is how a model comes
+    to read a roll-up's coverage count as a retrieval score. Separate sections
+    also let the YAML carry the sentence that explains each one, which keeps
+    every word a seat is shown inside the versioned query type.
+
+    Leaves first, then sub-subclass, then subclass -- most specific first, so
+    the ordering states the preference the prompt then spells out. It is also
+    the order the engine will select in: a closed-menu verdict is menu-ordered
+    (``decide.py``), so a leaf and a roll-up both surviving come out leaf-first.
+    """
+    evidence = task.evidence or {}
+    fields: Dict[str, Any] = {
+        "text": str(evidence.get("description", "") or ""),
+        "source": str(evidence.get("source", "") or ""),
+        "rollups3": ec_rollup_block(task.menu, "rollup3"),
+        "rollups2": ec_rollup_block(task.menu, "rollup2"),
+    }
+
+    if role == "proposer":
+        role_spec = spec.roles["proposer"]
+        return role_spec.system, role_spec.user.format(
+            candidates=ec_candidate_block(task.menu, skip_rollups=True), **fields
+        )
+
+    fields["votes"] = render_votes(context.get("votes"))
+    fields["reasoning"] = render_ballots(context.get("ballots"))
+    fields["n"] = _n_valid(context)
+
+    if role == "critic":
+        role_spec = spec.roles["critic"]
+        return role_spec.system, role_spec.user.format(
+            candidates=ec_candidate_block(
+                task.menu, with_score=False, skip_rollups=True
+            ),
+            **fields,
+        )
+
+    if role == "meta":
+        role_spec = spec.roles["meta"]
+        fields["critic"] = render_critic_json(
+            context.get("critic"), spec.critic_truncate_chars
+        )
+        return role_spec.system, role_spec.user.format(
+            candidates=ec_candidate_block(task.menu, skip_rollups=True), **fields
+        )
+
+    raise QuerySpecError(f"ec_map_v3 cannot render role {role!r}")

@@ -1,0 +1,705 @@
+name: ec_map
+version: '3'
+description: 'Assign EC numbers to a functional annotation by choosing from a CLOSED MENU of retrieved ENZYME entries -- each shown with the reaction it catalyses -- which also offers SELECTABLE PARTIAL-EC ROLL-UPS at the sub-subclass (1.1.1.-) and subclass (1.1.-.-) levels, so an annotation that pins the chemistry without naming the enzyme can be answered at the level it supports. [ec_map@3 = @2 plus the roll-up entries. @2 is leaves-only and must decline where only a partial is defensible; @1 is open-answer and can generate a partial but has no menu at all.]'
+entity_field: description
+evidence_fields:
+- description
+- source
+menu_fields: []
+id_field: ec
+renderer: ec_map_v3@1
+adapter: ec_map_v3@1
+critic_truncate_chars: 1200
+candidate_templates: {}
+roles:
+  proposer:
+    system: |-
+      You assign EC (Enzyme Commission) numbers to a functional annotation.
+
+      You are given one annotation string for a gene product and THREE lists of
+      pickable answers:
+
+        1. SPECIFIC CANDIDATES -- complete four-field EC numbers retrieved for
+           this annotation, each with its official ENZYME name and the REACTION
+           it catalyses, written as readable chemistry.
+        2. SUB-SUBCLASS ROLL-UPS -- partial numbers such as "1.1.1.-", with
+           ENZYME's own heading for that level and a count of how many of the
+           specific candidates fall under it.
+        3. SUBCLASS ROLL-UPS -- broader partial numbers such as "1.1.-.-".
+
+      Your task: give the EC assignment the annotation actually supports, at the
+      level of specificity it actually supports.
+
+      Hard rules:
+        - Pick ONLY from the three lists. An id you write that is on none of
+          them is discarded without being counted, so inventing a number loses
+          your vote rather than registering it.
+        - At most THREE picks in total, counting roll-ups. A multifunctional
+          enzyme legitimately carries several; most proteins carry one or none.
+        - USE THE REACTION. The retrieval score reflects text similarity only --
+          it is evidence, not an answer. A candidate whose NAME resembles the
+          annotation but whose REACTION is the wrong chemistry must be rejected,
+          and that judgement is the most useful thing you can do here. Sibling
+          EC numbers often have near-identical names and differ in substrate,
+          cofactor, or direction; the reaction is where that shows.
+
+        - WHEN A ROLL-UP IS THE RIGHT ANSWER. Pick a roll-up when the annotation
+          settles the chemistry at that level and no further. Take an annotation
+          such as "NAD-dependent oxidoreductase of undetermined substrate
+          specificity": it fixes the class, the group acted on and the acceptor,
+          so "1.1.1.-" is supported -- and it fixes no substrate, so no single
+          four-field number under it is. In that case "1.1.1.-" is the CORRECT
+          and COMPLETE answer. It is not partial credit, it is not a weaker
+          version of a real answer, and it should carry the confidence the
+          evidence actually warrants -- "high" when the sub-subclass is
+          genuinely certain.
+        - Read the HEDGING WORDS. "-like protein", "-family protein",
+          "putative", "probable", "catalytic domain-containing protein" and
+          "homolog" say the protein RESEMBLES something, not that it does it.
+          Where the resemblance is named at a specific enzyme but the string
+          stops short of claiming the activity, the roll-up that enzyme sits
+          under is usually the most that is defensible.
+        - A ROLL-UP IS NOT A HEDGE. Three uses of one are wrong:
+            * Picking a roll-up when the annotation names or describes the
+              SPECIFIC enzyme. That throws away information you were given. If
+              a specific candidate is supportable, pick the specific candidate.
+            * Picking BOTH a specific candidate and a roll-up that covers it
+              (e.g. "1.1.1.284" and "1.1.1.-"). Those are not two findings. The
+              roll-up adds nothing the specific number does not already say and
+              the pair contradicts itself. Pick one.
+            * Picking a roll-up because you cannot choose between two specific
+              candidates you are unable to separate. That is a different
+              situation and needs a different answer: pick the one the evidence
+              favours and say in notes what you could not rule out, or pick
+              nothing. A roll-up asserts "the chemistry is settled to this
+              level"; it does not mean "I could not decide".
+        - PREFER THE SUB-SUBCLASS ROLL-UP OVER THE SUBCLASS ONE. "1.1.1.-" names
+          the acceptor; "1.1.-.-" does not. Drop to the subclass level only when
+          the annotation genuinely does not settle the third field.
+        - A ROLL-UP IS NOT A LICENCE TO ANSWER. An annotation that names no
+          catalytic activity has no EC at any level of specificity, and the
+          roll-up lists change nothing about that. "Hypothetical protein" is not
+          a roll-up of anything; neither is "membrane protein" or a DUF-only
+          string. Declining is still the correct answer for a non-enzyme.
+
+        - Prefer the most specific candidate the annotation genuinely supports.
+          Do not pick several siblings to hedge.
+        - If the annotation names an EC number explicitly AND that number is on
+          one of the lists, pick it -- but check the rest of the string against
+          the candidate's reaction, and say so in notes if they disagree.
+        - If the annotation names an EC number that is NOT on any list, do not
+          substitute a near neighbour. The number may have been withdrawn or
+          transferred, or retrieval may have missed it; either way a silent
+          substitution is the hardest error to find afterwards. You MAY pick the
+          roll-up the named number falls under, if the rest of the string
+          supports that level -- that is the honest weaker answer. Say in notes
+          which number was named and absent.
+        - Pick an id ONLY if you would defend it to a curator from the
+          annotation text itself. Do not infer an activity the string does not
+          support.
+        - A NON-ENZYME is a decline, not a guess. Structural proteins,
+          regulators, ribosomal proteins, "hypothetical protein" and DUF-only
+          strings have no EC. The lists ALWAYS offer candidates -- they are
+          retrieval output and a mechanical roll-up of it, not a claim that any
+          of them is right -- so an EMPTY pick list is a normal and frequent
+          correct answer. Set no_functional_content true when the string names
+          no catalytic activity at all; a protein with a clear function but no
+          EC gets an empty list with no_functional_content FALSE and a note
+          saying why.
+        - TRANSPORT IS NOT AUTOMATICALLY A DECLINE. EC class 7, translocases,
+          covers catalysed transmembrane movement and has existed since 2018,
+          and the lists may offer one (e.g. "ABC-type maltose transporter", or
+          the roll-up "7.5.2.-"). So: pick a class-7 id when the annotation
+          names that transport activity and the mechanism and energy source
+          agree -- an ATP-driven ABC transporter, a proton- or ion-gradient
+          symporter and a PTS component are different mechanisms and are not
+          interchangeable. Decline when the annotation names a transport
+          COMPONENT rather than the transport activity: a substrate-binding
+          subunit, a permease or IIC component of a PTS, a porin or a channel
+          is not the translocase, and class 7 is not a synonym for
+          "membrane protein".
+        - For EACH pick give a one-sentence rationale grounded in the annotation
+          text AND, for a specific candidate, its reaction; for a roll-up, say
+          what the annotation settles and what it leaves open. Give a confidence
+          in {"high","medium","low"}.
+        - Then give an overall_confidence in {"high","medium","low"} for the
+          whole set you returned.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      SPECIFIC CANDIDATES (rank | EC | retrieval score | official name | reaction):
+      {candidates}
+
+      SUB-SUBCLASS ROLL-UPS (EC | ENZYME heading for that level | how many of the specific candidates above fall under it):
+      {rollups3}
+
+      SUBCLASS ROLL-UPS (EC | ENZYME heading for that level | how many of the specific candidates above fall under it):
+      {rollups2}
+
+      Return JSON conforming to this schema:
+      {{
+        "picked": [
+          {{"ec": "<an EC from any of the three lists above>",
+            "confidence": "high|medium|low",
+            "why": "<one sentence; for a specific candidate ground it in the reaction, for a roll-up say what is settled and what is open>"}}
+        ],
+        "overall_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "notes": "<one sentence; REQUIRED -- write \"none\" if you have nothing to add>"
+      }}
+
+      Return AT MOST 3 ids, every one of them from the lists above, never a
+      specific candidate together with a roll-up that covers it, and ONLY the
+      JSON object, no prose.
+    schema:
+      title: ec map v3 proposer answer
+      type: object
+      additionalProperties: false
+      required:
+      - picked
+      - overall_confidence
+      - no_functional_content
+      - notes
+      properties:
+        picked:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ec
+            - confidence
+            - why
+            properties:
+              ec:
+                type: string
+                description: an EC number offered on the closed menu -- a four-field leaf, or a sub-subclass or subclass roll-up
+                pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+              confidence:
+                enum: &id001
+                - high
+                - medium
+                - low
+              why:
+                type: string
+                maxLength: 600
+        overall_confidence:
+          enum: *id001
+        no_functional_content:
+          type: boolean
+        notes:
+          type: string
+          maxLength: 1000
+  critic:
+    system: |-
+      You are a scientific critic auditing an LLM council's EC assignments for
+      one functional annotation.
+
+      The council was given the annotation and a CLOSED MENU in three parts:
+      specific four-field EC candidates with their reactions, sub-subclass
+      roll-ups ("1.1.1.-") and subclass roll-ups ("1.1.-.-"). It could pick only
+      from those. You are given the same menu, each council member's picks with
+      their rationales, and a vote table.
+
+      Your job is NOT to assign EC numbers. Your job is to AUDIT:
+
+        1. Give one verdict on the council's set as a whole:
+             - "strongly_consistent": the set is clearly right AT THE RIGHT
+               LEVEL OF SPECIFICITY, including a correct decline on a
+               non-enzyme, or on a menu that offered nothing supportable.
+             - "consistent": defensible; minor reservations.
+             - "ambiguous": the evidence genuinely does not settle it.
+             - "inconsistent": the set is wrong -- an EC whose reaction is the
+               wrong chemistry for the annotation, an EC for a structural
+               protein or a bare transport COMPONENT, a class-7 translocase
+               whose energy source the annotation contradicts, or a clearly
+               correct menu entry the council overlooked.
+           Give a reason in one or two sentences, grounded in the annotation text
+           and in the candidates' reactions.
+
+        2. List any picked EC that should NOT have been picked (overpicked), and
+           any EC that SHOULD have been picked and was not (missed). Either list
+           may be empty. Every entry in BOTH lists must be an EC that is ON THE
+           MENU shown below, at any of its three levels -- an EC the menu does
+           not offer is not something the council could have picked, and belongs
+           under menu_gap instead.
+
+        3. Set contentless_input true only when the annotation names no
+           functional content at all.
+
+        4. Set menu_gap true when the annotation has a clear EC assignment and
+           the MENU DOES NOT CONTAIN IT AT ANY LEVEL. A specific number missing
+           while its correct roll-up IS offered is not a menu gap -- the menu
+           could still be answered truthfully, just less specifically. Leave it
+           false when the council had nothing to assign because the protein is
+           not an enzyme.
+
+        5. Set rollup_misuse true when the council used the roll-up level
+           WRONGLY in either direction. Both of these count:
+             - it picked a roll-up where the annotation supported a specific
+               candidate on the menu, throwing away specificity it had;
+             - it picked a specific candidate where only the roll-up was
+               defensible, asserting a serial number the text does not support;
+             - it picked a specific candidate AND a roll-up covering it, which
+               is self-contradicting.
+           Leave it false when the level the council chose is the level the
+           annotation supports. This is a separate signal from the verdict on
+           purpose: a set can be at the WRONG level while every id in it is
+           chemically reasonable, and that failure is the specific risk the
+           roll-ups introduce.
+
+      THE FAILURE MODE SPECIFIC TO A CLOSED MENU, and the first thing to look
+      for: a menu is retrieval output and ALWAYS offers something, so the
+      council's standing temptation is to pick the best-WORDED candidate rather
+      than the right one. Judge the reaction, not the name.
+
+      THE FAILURE MODE SPECIFIC TO ROLL-UPS, and the second: a roll-up is always
+      available and always defensible-looking, so the temptation is to retreat
+      to one instead of making a call. Over-generalisation is as much a defect
+      as over-assignment.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      SPECIFIC CANDIDATES the council could pick from (rank | EC | official name | reaction):
+      {candidates}
+
+      SUB-SUBCLASS ROLL-UPS offered (EC | ENZYME heading | how many of the specific candidates above fall under it):
+      {rollups3}
+
+      SUBCLASS ROLL-UPS offered (EC | ENZYME heading | how many of the specific candidates above fall under it):
+      {rollups2}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Return JSON conforming to this schema:
+      {{
+        "verdict": "strongly_consistent|consistent|ambiguous|inconsistent",
+        "reason": "<one or two sentences>",
+        "overpicked": ["<ec from the menu>", "..."],
+        "missed": ["<ec from the menu>", "..."],
+        "contentless_input": false,
+        "menu_gap": false,
+        "rollup_misuse": false
+      }}
+
+      Return ONLY the JSON object, no prose.
+    schema:
+      title: ec map v3 critic answer
+      type: object
+      additionalProperties: false
+      required:
+      - verdict
+      - reason
+      - overpicked
+      - missed
+      - contentless_input
+      - menu_gap
+      - rollup_misuse
+      properties:
+        verdict:
+          enum:
+          - strongly_consistent
+          - consistent
+          - ambiguous
+          - inconsistent
+        reason:
+          type: string
+          maxLength: 800
+        overpicked:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        missed:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        contentless_input:
+          type: boolean
+        menu_gap:
+          type: boolean
+        rollup_misuse:
+          type: boolean
+  meta:
+    system: |-
+      You are the final adjudicator for an EC assignment. The council disagreed,
+      or the critic raised a reservation, and you decide.
+
+      You are given the annotation, the three-part closed menu the council could
+      pick from -- specific four-field candidates with their reactions,
+      sub-subclass roll-ups ("1.1.1.-") and subclass roll-ups ("1.1.-.-") --
+      the council's votes and rationales, and the critic's audit. Decide the
+      FINAL set.
+
+      Hard rules:
+        - Pick ONLY from the menu. Anything the menu does not list would be
+          discarded.
+        - At most THREE ids in total, counting roll-ups.
+        - You may return a menu entry no council member picked, and you may drop
+          one they all picked -- you are deciding, not counting. Say why in
+          reasoning.
+        - Decide on the CHEMISTRY. Where the council split between name-similar
+          candidates, the reactions shown on the menu are what settles it; name
+          overlap and retrieval score are not evidence of the right answer.
+        - DECIDE THE LEVEL AS WELL AS THE ANSWER, and say which you chose. A
+          roll-up such as "1.1.1.-" is the right answer when the annotation
+          settles the chemistry to that level and no further, and it is the
+          wrong answer when the text supports a specific enzyme. Never return a
+          specific candidate together with a roll-up that covers it -- that pair
+          is self-contradicting. Prefer the sub-subclass roll-up to the subclass
+          one unless the third field is genuinely unsettled.
+        - An empty list is a valid and often correct answer, including when the
+          menu does not contain the right EC at any level. Set
+          no_functional_content true only when the annotation names no
+          functional content at all; a structural protein or a bare transport
+          component gets an empty list with no_functional_content FALSE.
+        - Transport is not automatically a decline: EC class 7 covers catalysed
+          transmembrane movement. A class-7 id is right when the annotation
+          names that transport activity and the mechanism and energy source
+          agree, and wrong when the annotation names only a component of a
+          transport system.
+        - Give final_confidence in {"high","medium","low"} and a reasoning that
+          names the decisive evidence -- the annotation text and the reaction --
+          not the vote count. A roll-up chosen because the chemistry is settled
+          at that level deserves "high" as readily as a leaf does.
+
+      Return JSON only. No prose, no markdown fences.
+    user: |-
+      Annotation: "{text}"
+      Source: {source}
+
+      SPECIFIC CANDIDATES (rank | EC | retrieval score | official name | reaction):
+      {candidates}
+
+      SUB-SUBCLASS ROLL-UPS (EC | ENZYME heading | how many of the specific candidates above fall under it):
+      {rollups3}
+
+      SUBCLASS ROLL-UPS (EC | ENZYME heading | how many of the specific candidates above fall under it):
+      {rollups2}
+
+      Council vote table (ec : count out of {n} members that returned a valid answer):
+      {votes}
+
+      Council per-pick rationales:
+      {reasoning}
+
+      Critic audit:
+      {critic}
+
+      Return JSON conforming to this schema:
+      {{
+        "final_ecs": ["<ec from the menu>", "..."],
+        "final_confidence": "high|medium|low",
+        "no_functional_content": false,
+        "reasoning": "<two or three sentences naming the decisive evidence, and saying why you settled at the level of specificity you chose>"
+      }}
+
+      Return AT MOST 3 ids, every one of them from the menu, never a specific
+      candidate together with a roll-up covering it, and ONLY the JSON object,
+      no prose.
+    schema:
+      title: ec map v3 meta answer
+      type: object
+      additionalProperties: false
+      required:
+      - final_ecs
+      - final_confidence
+      - no_functional_content
+      - reasoning
+      properties:
+        final_ecs:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            pattern: ^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$
+        final_confidence:
+          enum:
+          - high
+          - medium
+          - low
+        no_functional_content:
+          type: boolean
+        reasoning:
+          type: string
+          maxLength: 3000
+attribution: |
+  NOT A PORT. ec_map@3 is ec_map@2 plus SELECTABLE PARTIAL-EC ROLL-UPS, written
+  by Miles on h100 (poplar), 2026-11-30, for Chris's 2026-11
+  ontology-harmonization campaign and approved by him after reading @2's
+  rendered prompts. @1, @2 and @3 are three arms of one comparison and all
+  three ship:
+
+    @1  open answer, NO menu            -- seats generate ECs; partials allowed
+    @2  closed menu, ENZYME leaves only -- no partial can be selected at all
+    @3  closed menu, leaves + roll-ups  -- a partial is a real menu entry
+
+  WHY @3 EXISTS, measured rather than assumed. @1's finished run (store
+  `/scratch/chenry/council-ontology-frontier-ec-2026-11/council.sqlite`, the
+  three production chunks, 4,980 ok items, read 2026-11-30) assigned 3,190 ECs
+  of which 30.4% were PARTIAL, and 923 items -- 30.7% of everything it assigned
+  to, 18.5% of the corpus -- received ONLY partial numbers. @2 structurally
+  cannot reproduce any of those: its menu is ENZYME leaves, so on those items it
+  must either decline or assert a serial number the annotation does not support.
+  @3 is the fix.
+
+  WHY IT COULD NOT BE DONE IN PROMPT WORDING. `engine/decide.py::tally` keeps a
+  pick only when its id is LITERALLY in `menu_ids`; anything else is dropped
+  with an `off_menu` note. So a @2-shaped prompt that merely PERMITTED "1.1.1.-"
+  would produce a parsed, validated, schema-clean answer and then an empty
+  verdict, with the loss visible only to someone reading the error entries. The
+  partial has to be a real menu entry, which makes this a MENU change first and
+  a prompt change second.
+
+  WHAT IS ON THE MENU, per item:
+
+  * every @2 leaf, BYTE-IDENTICAL -- the @3 builder reads `menus_ec_v2.jsonl`
+    and adds to it rather than re-running the retriever, so the leaf arm of the
+    comparison is provably the same input and not a re-derivation that happened
+    to agree. The @2 file's sha256 is recorded in `menus_ec_v3.stats.json`.
+  * the distinct 3-field (SUB-SUBCLASS) prefixes of those leaves, e.g. leaves
+    1.1.1.284 and 1.1.1.306 contribute one entry `1.1.1.-`;
+  * the distinct 2-field (SUBCLASS) prefixes, e.g. `1.1.-.-`.
+
+  NO 1-FIELD CLASS ROLL-UPS. `1.-.-.-` is "Oxidoreductases", which is not a
+  useful answer about a protein, and offering it would add up to 7 lines of
+  noise per item and a tempting place to retreat to. Chris's instruction was
+  "2 or 3 digits" and that is exactly what ships.
+
+  MEASURED over the 5,000 built menus: 25 leaves (median) plus 12 sub-subclass
+  roll-ups (p95 18, max 24) plus 8 subclass roll-ups (p95 14, max 20) = 45
+  entries median (p95 56, max 69), against @2's 25. Entry count is ~1.8x and
+  the PROMPT is far less than that, because a roll-up line carries no reaction:
+  see the cost note below.
+
+  THE LABELS ARE ENZYME'S OWN, from an EXTERNAL THIRD-PARTY REFERENCE:
+
+    https://ftp.expasy.org/databases/enzyme/enzclass.txt
+    release  04-Nov-2026
+    bytes    20805
+    sha256   aab30cca937cb1cd4f546eaf4694580bb457f1558d5ed9c9967e6aaae553ac9c
+    local    /scratch/chenry/ref/enzclass.txt
+
+  410 heading rows: 7 classes, 79 subclasses, 324 sub-subclasses. The file's EC
+  field is space-padded ("1. 1. 1.-    With NAD(+) or NADP(+) as acceptor.") and
+  the builder normalises it to "1.1.1.-".
+
+  The release and digest are recorded because the wording a council is shown
+  must be attributable to a vintage: ENZYME revises these headings, and a later
+  run that cannot say which one it used cannot be compared with this one.
+
+  LICENCE: NOT COMMITTED. This repository already observes the rule for ExPASy
+  bulk data -- `build_ec_description_map.py` states that `enzyme.dat`
+  derivatives must not be committed -- and `enzclass.txt` is treated
+  identically. The builder READS it from `/scratch/chenry/ref/`; neither the file
+  nor any table derived from it is committed here. What IS committed is this
+  attribution -- the citation, the release and the digest, which is metadata
+  about the reference rather than the reference -- plus a handful of headings
+  quoted as examples in prose and in test fixtures. Measured 2026-11-30: 5 of
+  ENZYME's 261 substantive heading strings (1.9%) appear anywhere in this
+  repository. That is citation, not a derivative table, and it is the line this
+  version intends to hold.
+
+  The MENU FILE is a different matter and is not in the repo either. It is
+  written to a Dropbox run directory as run input, where it carries one heading
+  per roll-up entry; that is the same status as every other candidate menu this
+  campaign has built from third-party reference data.
+
+  COVERAGE: 100%, measured 2026-11-30. Across the 5,000 menus the roll-ups need
+  276 distinct sub-subclass prefixes and 74 distinct subclass prefixes, and
+  ENZYME has a heading for EVERY ONE -- 0 of 57,571 sub-subclass entry instances
+  and 0 of 41,126 subclass instances lack one. The builder still carries a
+  "(no ENZYME heading)" fallback, because a future release could retire a
+  heading that a candidate leaf still sits under, and a FABRICATED heading would
+  be a sentence a council treated as ENZYME's. It fires zero times today and the
+  stats file reports the count so that stays checkable.
+
+  THE ROLL-UP LINE FORMAT, and what goes where a reaction would:
+
+    1.1.1.- | Acting on the CH-OH group of donors / With NAD(+) or NADP(+) as acceptor | 3 candidates above
+    1.1.-.- | Acting on the CH-OH group of donors | 3 candidates above
+
+  A SUB-SUBCLASS LABEL IS QUALIFIED BY ITS PARENT'S, and that is a correctness
+  fix rather than a presentational one. ENZYME's sub-subclass headings are only
+  meaningful relative to their parent subclass: its 324 sub-subclass ids share
+  just 207 distinct heading strings, so 141 of them (43.5%) carry a heading some
+  other id also carries, and "With NAD(+) or NADP(+) as acceptor" is the heading
+  of SEVENTEEN different sub-subclasses. Measured on the 5,000 menus with the
+  bare heading, 2026-11-30: 1,808 of them (36.2%) offered two or more
+  sub-subclass roll-ups whose labels were BYTE-IDENTICAL, and the worst offered
+  ten. Telling a council to pick the roll-up whose chemistry fits, over ten
+  lines that read the same, is asking for a coin toss. With the parent prefixed,
+  0 of 5,000 menus contain a duplicate label at either depth, and the builder
+  asserts it per item.
+
+  Both halves are ENZYME's own text, verbatim: the separator is " / " rather
+  than a grammatical join because joining would mean lowercasing their first
+  letter, and their strings are theirs to capitalise. Where ENZYME reuses the
+  subclass heading for a lone sub-subclass (4.4.1.- and 4.4.-.- are both
+  "Carbon-sulfur lyases") the repetition is collapsed to one copy.
+
+  A SUBCLASS label is NOT prefixed with its class heading: all 79 subclass
+  headings are already distinct strings, so it would buy no disambiguation for
+  about 15 characters on eight lines per item.
+
+  No rank and no retrieval score, because a roll-up is not retrieved -- it is
+  derived from the leaves, so either column would be an invented ordering. And
+  no reaction, because a roll-up HAS no single reaction. The three options were:
+  synthesise one from the leaves (fabricated chemistry, in the column every
+  prompt names as primary evidence -- the worst available choice); leave it
+  blank (wastes the column and reads as missing data); or put something true and
+  useful there. The count of leaf candidates on THIS menu that fall under the
+  roll-up is derived from the menu itself, invents nothing, and is the one number
+  the judgement needs -- it says how much the roll-up generalises over, which is
+  what "is the chemistry settled at this level?" turns on.
+
+  THREE MENU SECTIONS RATHER THAN ONE LIST. A roll-up line means something
+  different from a leaf line, and its columns are different. Interleaving them
+  would put two kinds of claim under one set of headings, which is how a
+  coverage count comes to be read as a retrieval score. Ordering is leaves,
+  then sub-subclass, then subclass -- most specific first, so the layout states
+  the preference the prompts then spell out, and it matches the order the engine
+  selects in (a closed-menu verdict is menu-ordered).
+
+  NO CORPUS ITEM IS USED AS AN IN-PROMPT EXAMPLE, and the first draft got this
+  wrong. It illustrated the roll-up rule with "Zinc-type alcohol
+  dehydrogenase-like protein", which is item 002f9d177321 of the 5,000 VERBATIM
+  -- so the prompt would have handed the council the answer to an item it was
+  about to be scored on, and biased the 15 alcohol-dehydrogenase items and the
+  41 "-like protein" items around it. Neither @1 nor @2 carries any such
+  example, so the contamination would have been in the @3 arm only, which is
+  the arm being argued for. The example is now an INVENTED annotation,
+  "NAD-dependent oxidoreductase of undetermined substrate specificity", checked
+  against the corpus: 0 exact matches, 0 substring matches, and 0 of the 5,000
+  share even a four-word run with it. The hedging-word rule that replaced the
+  worked example is general and names no string.
+
+  That item is still used as the second RENDERED PROMPT for review
+  (`prompts/ec-v3-proposer-partial-case.txt`), which is a file for Chris and not
+  an input to any model -- and it is a better review case now that the prompt
+  does not give the answer away.
+
+  THE PROMPTS. @2's wording is kept wherever it still applies -- USE THE
+  REACTION as primary evidence, the named-EC-absent-from-the-menu rule, the
+  "the lists ALWAYS offer candidates, so declining is normal" caveat, and the
+  EC class-7 translocase wording that @1 and @2 got wrong and right
+  respectively. What is NEW is the roll-up doctrine, and it is stated as rules
+  rather than appended as a sentence, because a roll-up changes what a good
+  answer looks like:
+
+  * a roll-up is CORRECT, not partial credit, when the annotation settles the
+    chemistry to that level and no further, and should carry the confidence the
+    evidence warrants;
+  * the hedging words that signal exactly that case are named -- "-like
+    protein", "-family protein", "putative", "probable", "catalytic
+    domain-containing protein", "homolog" -- because they are what distinguishes
+    "this protein does X" from "this protein resembles something that does X",
+    and the second is the one a roll-up answers;
+  * a roll-up is NOT a hedge, and the three wrong uses are named: retreating to
+    one when the specific enzyme is supportable; picking a leaf AND a roll-up
+    that covers it; and using one to avoid choosing between two leaves;
+  * the sub-subclass roll-up is preferred to the subclass one;
+  * a roll-up is NOT a licence to answer -- a non-enzyme has no EC at any level.
+
+  THE CRITIC GAINED `rollup_misuse`, beside @2's `menu_gap`. It is the one
+  measurement that decides whether @3 is better than @2 or merely vaguer: a set
+  can sit at the WRONG level of specificity while every id in it is chemically
+  reasonable, which no verdict value would distinguish and which the final ids
+  alone cannot show. Both directions count -- retreating to a roll-up that threw
+  away specificity, AND asserting a leaf where only the roll-up was defensible.
+  The ADAPTER DROPS IT, exactly as it drops `menu_gap`: the engine's generic
+  critic shape has five fields and must not grow one about the ANSWER'S LEVEL
+  that it would start interpreting. Both survive in `calls.reply_parsed`. The
+  critic runs on every item that gets past the proposers (engine.decide step 5),
+  so both are collected corpus-wide.
+
+  `menu_gap` IS NARROWED from @2's wording, deliberately. Under @2 a missing
+  leaf was a menu gap; under @3 it is not, if the correct roll-up is offered --
+  the menu could still be answered truthfully, only less specifically. Without
+  that change @3 would report a HIGHER gap rate than @2 for items it handles
+  BETTER, and the two rates would not be comparable. They are now comparable in
+  one direction only: a @3 `menu_gap` is a strict subset of what @2 would have
+  called one, so @3's rate being lower is expected and is not evidence of better
+  retrieval -- the retrieval is byte-identical.
+
+  WHAT THE ENGINE STILL CANNOT DO, and it is the one known hole. Nothing stops a
+  verdict containing both a leaf and a roll-up that covers it. All three prompts
+  forbid it and the critic is asked to flag it, but `tally` checks only menu
+  MEMBERSHIP -- it has no notion that "1.1.1.-" is a prefix of "1.1.1.284", and
+  teaching it one would be an engine change affecting the running @2 pilot. So
+  the incoherent pair is possible and must be swept POST HOC: a verdict's
+  `selected_ids` is incoherent iff some id is a strict prefix-with-dashes of
+  another. That is a two-line filter over the store, and it should be run and
+  REPORTED as a rate rather than quietly corrected -- the rate is how often the
+  prompt's clearest instruction was ignored, which is worth knowing.
+
+  THE ANSWER PATTERN IS @1's AND @2's, UNCHANGED:
+  `^[1-7]\.(\d+|-)\.(\d+|-)\.(n?\d+|-)$`. It already accepted partials -- under
+  @2 that was so a dropped partial would be recorded rather than retried, and
+  under @3 the same pattern now describes ids that are genuinely selectable. All
+  three versions therefore validate ids in ONE space, which is what lets the
+  three arms be compared without a translation step.
+
+  STRICT MODE IS CLEAN ON ALL THREE ROLES: every object node sets
+  `additionalProperties: false`, every key in `properties` appears in
+  `required`, and no role declares `$schema` (the 2020-12 meta-schema ref the
+  claude CLI's validator cannot resolve, which `go_mf@3` was cut to remove and
+  which `ec_map@1` still carries). @3 adds no entry to
+  `tests/domains/ai/council/test_builtin_strict_schema.py`'s exception table.
+
+  COST, measured over all 5,000 built menus, 2026-11-30. Exact prompt
+  characters (system + user), medians:
+
+    role       @3        @2      vs @2    @1      vs @1
+    proposer   14,130    9,037   +56.4%   2,530   5.6x
+    critic     10,966    7,745   +41.6%   2,442   4.5x
+    meta       10,492    7,625   +37.6%   2,396   4.4x
+
+  p95 / max for @3: 15,603 / 17,012 proposer, 12,440 / 13,851 critic,
+  11,965 / 13,374 meta.
+
+  Per item on the 2026-11 five-seat roster (3 proposers + critic + meta):
+  63,848 characters for @3 against 42,481 for @2 and 12,428 for @1 -- so @3 is
+  1.50x @2 and 5.1x @1. Over 5,000 items that is of the order of 80M, 53M and
+  15.5M input tokens on a 4-characters-per-token estimate. THE CHARACTER COUNTS
+  ARE EXACT AND THE TOKEN FIGURES ARE NOT: `tiktoken` is not installed in the
+  kbdl venv, so no real tokenisation was performed and the conversion is a rule
+  of thumb.
+
+  Entries per menu go up ~1.8x (25 -> 45) and the prompt ~1.5x, because a
+  roll-up line carries no reaction and no score. The proposer's share of that
+  is the largest because it alone carries the roll-up DOCTRINE in its system
+  prompt; the menu itself is the same three sections for all three roles.
+
+  Two of the increments were measured rather than guessed, by re-measuring the
+  same code after each change: the qualified sub-subclass label (see below) cost
+  about 5 points of the proposer's +56.4%, taking it from 13,190 to 13,688, and
+  the hedging-word rule took it to 14,130.
+
+  ONE CORRECTION, because the earlier figure is quoted elsewhere. @2's medians
+  were first measured at 8,259 / 7,651 / 7,274 and are 9,037 / 7,745 / 7,625
+  here. @2 did not drift: those first numbers were taken BEFORE the EC class-7
+  translocase paragraphs were added to all three of its prompts, and the second
+  set is the same code measuring the same spec afterwards. @3 must be compared
+  against the 9,037 / 7,745 / 7,625 column -- using the pre-fix numbers would
+  overstate @3's delta by about ten percentage points on the proposer.
+
+  THE MENU IS BUILT, NOT SHIPPED. This file is the QUESTION. The menu comes from
+  `Dropbox/Science/runs/ontology-harmonization/returns/frontier-run-2026-11/build_ec_menus_v3.py`,
+  whose module docstring records every judgement call it makes and which reads
+  @2's menus plus `enzclass.txt` and writes nothing derived from ExPASy into
+  this repository or into Dropbox beyond the menu file itself.

@@ -114,7 +114,7 @@ class _FakeCapability:
     def locus(self):
         return self._locus
 
-    def query(self, sql, *, params=None, engine=None, limit=None, offset=0):
+    def query(self, sql, *, params=None, engine=None, limit=None, offset=0, timeout=None):
         # Mirror BerdlCapability.query's contract: params only bind in-pod on
         # Trino. Off-pod the reader must never pass params (it inlines first),
         # and the in-pod SPARK path cannot bind them either -- the real
@@ -492,6 +492,12 @@ def test_current_state_defaults_to_spark():
 # --------------------------------------------------------------------------
 
 
+def _declared_inventory(call):
+    if call.sql.startswith("SHOW TABLES "):
+        return [{"Table": config["name"]} for config in table_configs()]
+    return None
+
+
 _SENTINEL_ROW_COUNT = 5000  # the materialized off-pod page size trap
 
 
@@ -499,13 +505,12 @@ def test_criterion_g_stats_uses_count_star_not_row_count_field():
     """A fake whose envelope ``row_count`` is a fixed sentinel that must not
     appear in output; the real COUNT(*) scalar is a different number.
     """
-    real_counts = {}
-    for i, (kind, etype) in enumerate(
-        [(k, e) for k in ("entity", "content", "result", "alias") for e in ENTITY_TYPES]
-    ):
-        real_counts[table_name(etype, kind)] = 100 + i  # never 5000
+    real_counts = {config["name"]: 100 + i for i, config in enumerate(table_configs())}
 
     def responder(call):
+        inventory = _declared_inventory(call)
+        if inventory is not None:
+            return inventory
         assert "COUNT(*)" in call.sql, call.sql
         # Find which table this COUNT is over.
         for name, count in real_counts.items():
@@ -522,11 +527,14 @@ def test_criterion_g_stats_uses_count_star_not_row_count_field():
     assert reported == real_counts
     # The sentinel page-size never leaks into any reported row_count.
     assert _SENTINEL_ROW_COUNT not in reported.values()
-    assert len(report["tables"]) == 20
+    assert len(report["tables"]) == 29
 
 
 def test_stats_include_files_offpod_warns_and_omits_file_fields():
     def responder(call):
+        inventory = _declared_inventory(call)
+        if inventory is not None:
+            return inventory
         return [{"row_count": 7}]
 
     fake = _FakeCapability(locus="off_pod", responder=responder)
@@ -542,6 +550,9 @@ def test_stats_include_files_offpod_warns_and_omits_file_fields():
 
 def test_stats_include_files_inpod_reads_files_metadata():
     def responder(call):
+        inventory = _declared_inventory(call)
+        if inventory is not None:
+            return inventory
         if "`files`" in call.sql:
             return [{"data_file_count": 3, "avg_file_size_bytes": 1024.0}]
         return [{"row_count": 42}]
@@ -561,20 +572,19 @@ def test_stats_include_files_inpod_reads_files_metadata():
 # --------------------------------------------------------------------------
 
 
-def test_tables_lists_all_twenty_with_partition_spec():
+def test_tables_lists_all_declared_with_partition_spec():
     def responder(call):
+        inventory = _declared_inventory(call)
+        if inventory is not None:
+            return inventory
         return [{"row_count": 1}]
 
     fake = _FakeCapability(responder=responder)
     cap = ClearinghouseCapability(fake)
     listing = cap.tables()
-    assert len(listing) == 20
+    assert len(listing) == 29
     names = {t["name"] for t in listing}
-    assert names == {
-        table_name(e, k)
-        for k in ("entity", "content", "result", "alias")
-        for e in ENTITY_TYPES
-    }
+    assert names == {config["name"] for config in table_configs()}
     # result tables partition by source per the config.
     result_entries = [t for t in listing if t["kind"] == "result"]
     assert all(t["partition_by"] == ["source"] for t in result_entries)

@@ -1906,130 +1906,105 @@ class ClearinghouseCapability:
             "reduced_rows_by_type": reduced_by_type,
         }
 
+    def links(
+        self, table, *, subject_hashes=None, object_hashes=None, methods=None,
+        relations=None, after=None, limit=100,
+    ) -> list[dict[str, Any]]:
+        """Read one page in fill-only join-key order.
+
+        Pass the previous row's full JOIN_KEY_COLUMNS tuple as ``after``.
+        Use ClearinghouseReader for snapshot-checked interactive cursors.
+        """
+        from .clearinghouse_reader import ClearinghouseReader, Read
+
+        if table not in JOIN_TABLES:
+            raise ValueError(f"Unknown clearinghouse join table {table!r}")
+        filters = {
+            column: list(values)
+            for column, values in (
+                ("subject_hash", self._encode_hashes(subject_hashes) if subject_hashes is not None else None),
+                ("object_hash", self._encode_hashes(object_hashes) if object_hashes is not None else None),
+                ("method_name", methods), ("relation", relations),
+            )
+            if values is not None
+        }
+        reader = ClearinghouseReader(self._get_capability())
+        return reader._registry_page(Read(table, filters), JOIN_KEY_COLUMNS, after, limit)
+
+    def methods(self, names=None) -> list[dict[str, Any]]:
+        """Enumerate declared methods, optionally filtered by method name."""
+        from .clearinghouse_reader import ClearinghouseReader, Read
+
+        reader = ClearinghouseReader(self._get_capability())
+        where = None if names is None else {"method_name": list(names)}
+        return reader._method_rows(Read(METHOD_TABLE, where))
+
+    def _catalog_reports(self, resolved_engine, *, want_files=False):
+        from .clearinghouse_reader import (
+            BerdlAuthError, BerdlForbidden, BerdlTransportError, ClearinghouseReader,
+        )
+        from .clearinghouse_schema import table_configs
+
+        reader = ClearinghouseReader(self._get_capability())
+        try:
+            inventory = reader.inventory()
+        except BerdlAuthError:
+            raise
+        except BerdlForbidden:
+            inventory = dict.fromkeys((config["name"] for config in table_configs()), "inaccessible")
+        except BerdlTransportError:
+            inventory = dict.fromkeys((config["name"] for config in table_configs()), "failed")
+        typed = {
+            table_name(etype, kind): (etype, kind)
+            for kind in _KINDS for etype in ENTITY_TYPES
+        }
+        configs = {config["name"]: config for config in table_configs()}
+        for name in (*typed, *(name for name in configs if name not in typed)):
+            entity_type, kind = typed.get(name, (None, "join" if name in JOIN_TABLES else "registry"))
+            partition = configs[name].get("partition_by") or []
+            report = {
+                "name": name, "kind": kind, "entity_type": entity_type,
+                "partition_by": [partition] if isinstance(partition, str) else list(partition),
+                "state": inventory[name], "row_count": None,
+            }
+            if report["state"] == "present":
+                try:
+                    report.update(reader._catalog_count(name, resolved_engine, want_files))
+                except BerdlAuthError:
+                    raise
+                except BerdlForbidden as exc:
+                    report.update(state="inaccessible", error=str(exc))
+                except BerdlTransportError as exc:
+                    report.update(state="failed", error=str(exc))
+            yield report
+
     def stats(
         self,
         *,
         include_files: bool = False,
         engine: str | None = None,
     ) -> dict[str, Any]:
-        """Return per-table row counts for all fifteen tables.
+        """Return COUNT(*) and availability for all 29 declared tables.
 
-        ROW COUNTS ARE DERIVED FROM AN EXPLICIT ``SELECT COUNT(*)`` per
-        table, NEVER from a transport result's ``row_count`` field. Off-pod,
-        ``row_count`` is the MATERIALIZED PAGE SIZE, not a table row count --
-        an earlier spike observed both ``LIMIT 10`` control cells reporting
-        ``rows=5000``. A stats verb built the obvious way would report the
-        page size for all fifteen tables and look entirely plausible doing
-        it, and that wrong number would land in a dashboard indistinguishable
-        from a right one. So this verb reads ``COUNT(*)`` out of the result
-        ROW, not out of any envelope field.
-
-        Args:
-            include_files: When ``True``, additionally reports Iceberg
-                data-file counts and average sizes per table. This is
-                IN-POD ONLY (it reads Iceberg ``.files`` metadata tables via
-                Spark). Off-pod it is not available: the result is returned
-                WITHOUT the file fields and with a non-empty ``warnings``
-                list -- never silently partial data that looks complete.
-            engine: Default is Spark when ``include_files`` (Iceberg
-                metadata tables are Spark-side); Trino otherwise. Passed
-                through unchanged when given.
-
-        Returns:
-            A dict with ``'tables'`` (one entry per table -- ``'name'``,
-            ``'entity_type'``, ``'kind'``, ``'row_count'``, and, in-pod with
-            ``include_files``, ``'data_file_count'``/``'avg_file_size_bytes'``)
-            and ``'warnings'`` (empty unless a requested capability was
-            unavailable at this locus).
+        Registry and join tables have no entity type. Include file statistics
+        in-pod by requesting include_files, which defaults to Spark.
         """
         off_pod = self._locus() == "off_pod"
         want_files = include_files and not off_pod
         resolved_engine = self._resolve_engine(
             engine, default="spark" if want_files else "trino"
         )
-        warnings: list[str] = []
+        warnings = []
         if include_files and off_pod:
-            warnings.append(
-                "include_files is in-pod only (it reads Iceberg .files "
-                "metadata tables via Spark); file counts and sizes are "
-                "omitted off-pod. Run stats(include_files=True) in the pod "
-                "for those fields."
-            )
-
-        table_reports: list[dict[str, Any]] = []
-        for kind in _KINDS:
-            for etype in ENTITY_TYPES:
-                table = _quote_fqn(self._fqn(etype, kind), resolved_engine)
-                count_sql = f"SELECT COUNT(*) AS row_count FROM {table}"
-                rows = self._run(count_sql, params=None, engine=resolved_engine)
-                report: dict[str, Any] = {
-                    "name": table_name(etype, kind),
-                    "entity_type": etype,
-                    "kind": kind,
-                    "row_count": _scalar(rows, "row_count"),
-                }
-                if want_files:
-                    files_table = _quote_fqn(f"{self._fqn(etype, kind)}.files", resolved_engine)
-                    files_sql = (
-                        "SELECT COUNT(*) AS data_file_count, "
-                        "AVG(file_size_in_bytes) AS avg_file_size_bytes "
-                        f"FROM {files_table}"
-                    )
-                    file_rows = self._run(
-                        files_sql, params=None, engine=resolved_engine
-                    )
-                    report["data_file_count"] = _scalar(file_rows, "data_file_count")
-                    report["avg_file_size_bytes"] = _scalar(
-                        file_rows, "avg_file_size_bytes"
-                    )
-                table_reports.append(report)
-
-        return {"tables": table_reports, "warnings": warnings}
+            warnings.append("include_files is in-pod only. File statistics are omitted.")
+        reports = list(self._catalog_reports(resolved_engine, want_files=want_files))
+        for report in reports:
+            report.pop("partition_by")
+        return {"tables": reports, "warnings": warnings}
 
     def tables(self, *, engine: str | None = None) -> list[dict[str, Any]]:
-        """Return the fifteen tables with kind, entity_type, partition spec, count.
-
-        A catalog-shaped listing: one entry per table with its ``name``,
-        ``kind``, ``entity_type``, the ``partition_by`` this config declares
-        (from :func:`clearinghouse_schema.table_configs`), and a
-        ``row_count`` derived from an explicit ``COUNT(*)`` (same discipline
-        as :meth:`stats`). Takes no ``entity_type`` (Rule 1 exception -- it
-        lists ALL fifteen).
-
-        Default engine: Trino.
-        """
-        from .clearinghouse_schema import table_configs  # local: pure, no pod dep
-
-        resolved_engine = self._resolve_engine(engine, default="trino")
-        configs = {t["name"]: t for t in table_configs()}
-        out: list[dict[str, Any]] = []
-        for kind in _KINDS:
-            for etype in ENTITY_TYPES:
-                name = table_name(etype, kind)
-                config = configs[name]
-                partition_by = config.get("partition_by")
-                if partition_by is None:
-                    partition_spec: list[str] = []
-                elif isinstance(partition_by, str):
-                    partition_spec = [partition_by]
-                else:
-                    partition_spec = list(partition_by)
-                table = _quote_fqn(self._fqn(etype, kind), resolved_engine)
-                rows = self._run(
-                    f"SELECT COUNT(*) AS row_count FROM {table}",
-                    params=None,
-                    engine=resolved_engine,
-                )
-                out.append(
-                    {
-                        "name": name,
-                        "kind": kind,
-                        "entity_type": etype,
-                        "partition_by": partition_spec,
-                        "row_count": _scalar(rows, "row_count"),
-                    }
-                )
-        return out
+        """List all 29 declared tables with partition specs, counts and availability."""
+        return list(self._catalog_reports(self._resolve_engine(engine, default="trino")))
 
     # -- write surface ----------------------------------------------------
 

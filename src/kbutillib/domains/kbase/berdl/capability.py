@@ -755,7 +755,9 @@ class BerdlCapability:
                 with no bound parameters. Passing a non-``None`` value on
                 the in-pod Spark path or off-pod raises ``ValueError``.
             **kwargs: In-pod with the default Trino engine: unused. In-pod
-                with ``engine='spark'``: unused. Off-pod: forwarded to
+                with ``engine='spark'``: an optional caller-owned ``spark_session``
+                and its ``spark_args`` are used for isolated Spark jobs.
+                Off-pod: forwarded to
                 :meth:`~.transports.OffPodTransport.query` (``limit``,
                 ``offset``, ``timeout``).
 
@@ -780,7 +782,15 @@ class BerdlCapability:
                         "Spark-version dependent and not relied on here). Route "
                         "parameterised reads through the default Trino engine."
                     )
-                return transport.spark_session().sql(sql).collect()
+                session = kwargs.get("spark_session")
+                spark_args = kwargs.get("spark_args")
+                if session is None:
+                    if spark_args is not None:
+                        raise ValueError("spark_args requires a caller-owned spark_session")
+                    session = transport.spark_session()
+                if spark_args:
+                    return session.sql(sql, args=spark_args).collect()
+                return session.sql(sql).collect()
             connection = transport.trino_connection(connector="iceberg")
             cursor = connection.cursor()
             if params is not None:

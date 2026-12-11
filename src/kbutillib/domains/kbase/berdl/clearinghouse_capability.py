@@ -201,6 +201,23 @@ def latest_alias_observations(
     return best
 
 
+def resolve_alias_observations(rows, alias_source, alias_id):
+    """Resolve an invertible alias to its current (entity type, hash) pair."""
+    winners = latest_alias_observations(rows).values()
+    live = sorted({
+        (row["entity_type"], row["entity_hash"])
+        for row in winners
+        if row["observation"] != "withdrawn"
+    })
+    if len(live) > 1:
+        found = ", ".join(f"{kind}:{entity_hash}" for kind, entity_hash in live)
+        raise AliasAmbiguousError(
+            f"alias ({alias_source!r}, {alias_id!r}) is contested: it maps "
+            f"to {len(live)} entities ({found}). Stop and escalate; do not pick one."
+        )
+    return live[0] if live else None
+
+
 #: The one cross-type content view :meth:`content_all_types` reads -- the
 #: explicitly-lossy ``all_content`` UNION-ALL (shared columns plus an
 #: ``entity_type`` discriminator; see
@@ -1205,24 +1222,8 @@ class ClearinghouseCapability:
             only_present=False,
             engine=resolved,
         )
-        winners = latest_alias_observations(rows).values()
-        live = sorted(
-            {
-                (r["entity_type"], r["entity_hash"])
-                for r in winners
-                if r["observation"] != "withdrawn"
-            }
-        )
-        if not live:
-            return None
-        if len(live) > 1:
-            found = ", ".join(f"{t}:{h}" for t, h in live)
-            raise AliasAmbiguousError(
-                f"alias ({alias_source!r}, {alias_id!r}) is contested: it maps "
-                f"to {len(live)} entities ({found}). Stop and escalate; do not "
-                f"pick one."
-            )
-        return live[0][1]
+        pair = resolve_alias_observations(rows, alias_source, alias_id)
+        return pair[1] if pair else None
 
     def entity_ids(
         self,

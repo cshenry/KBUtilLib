@@ -74,7 +74,7 @@ class FakeCapability:
         if action in {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ}:
             return sqlite3.SQLITE_OK
         if action == sqlite3.SQLITE_FUNCTION and argument in {
-            "avg", "coalesce", "count", "json_extract", "random", "starts_with",
+            "avg", "coalesce", "count", "json_extract", "like", "lower", "random", "starts_with",
         }:
             return sqlite3.SQLITE_OK
         return sqlite3.SQLITE_DENY

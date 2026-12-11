@@ -547,8 +547,9 @@ class ClearinghouseReader:
             "ORDER BY committed_at DESC, snapshot_id DESC", limit,
         )
 
-    def _snapshot(self, table):
-        self._present(table)
+    def _snapshot(self, table, *, check_inventory=True):
+        if check_inventory:
+            self._present(table)
         # A rollback or a commit to another branch can leave the newest
         # retained snapshot different from the one queries actually read.
         rows = self._query(
@@ -958,8 +959,9 @@ class ClearinghouseReader:
             cursor = page.next_cursor
 
     @_section
-    def table_rows(self, table, *, after=None, limit=100, where=None):
-        return self._page(Read(table, where), after, limit, raw=True)
+    def table_rows(self, table, *, after=None, limit=100, where=None, complete=False):
+        """Return a page, optionally keeping a cursor until an empty page."""
+        return self._page(Read(table, where), after, limit, raw=True, complete=complete)
 
     @_section
     def entity(self, entity_type, entity_hash):

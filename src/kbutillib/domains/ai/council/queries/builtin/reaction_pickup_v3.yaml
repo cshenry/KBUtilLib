@@ -1,0 +1,149 @@
+name: reaction_pickup
+version: '3'
+description: 'Pick the ONE template reaction an annotated gene function most directly catalyses, plus
+  up to four others the same gene product also catalyses, from a closed menus-v3 candidate list. [reaction_pickup@3
+  implements CONTRACT-rev2-2026-12-10 sections 3 and 5. It differs from @2 in four ways, each a defect
+  found by mining the pilot outputs: (a) the candidate block RENDERS THE EQUATION with compound names
+  and compartment tags -- @2 read metadata.equation while the v1/v2 menus carried it in description, so
+  no reaction prompt ever showed an equation and two arms were byte-identical to base; (b) the output
+  is one primary plus 0-4 ''also'', where @2''s prompt was CONCORDIA V4''s and said ''Do not artificially
+  limit to one'', which over-produced against a primary metric of Acc@1; (c) the retrieval-score and SKOS
+  columns are gone -- the score was labelled [0,1] in the prompt and rendered as 19.556, and SKOS is blank
+  on every Type 1 entry by construction; (d) candidates carry alias names and TEMPLATE/CORE tags, which
+  @2 had no column for. The per-pick confidence field is also gone: filtering @2''s answers to confidence=high
+  LOWERED Acc@1 on two of three seats, so it was measured to carry no usable signal and is no longer asked
+  for.]'
+entity_field: description
+evidence_fields:
+- description
+menu_fields:
+- aliases
+- ec
+- tags
+- equation
+id_field: rxn_id
+renderer: reaction_pickup_v3@1
+adapter: reaction_pickup_v3@1
+critic_truncate_chars: 1200
+candidate_templates: {}
+roles:
+  proposer:
+    system: "Map a gene's functional annotation to reactions in a ModelSEED model template.\nYou get the\
+      \ annotation and candidate reactions from a retriever, most likely first,\neach with its id, name,\
+      \ EC when known, and equation with compound names.\nCompartments are tagged only when a reaction\
+      \ spans them: [c] cytoplasm, [p] periplasm,\n[e] extracellular, e.g. Na+[e] => Na+[c].\nEach candidate\
+      \ also lists other names it is known by.\nTEMPLATE = in ModelSEED's genome-scale templates; CORE\
+      \ = also in core metabolism.\n\nHow to decide:\n  - Judge by the equation; names are only a guide.\
+      \ ModelSEED lists the same chemistry\n    many times under familiar, systematic and coded names\
+      \ (RXN0-1234, R01234). A name\n    matching the annotation word for word is no more likely right\
+      \ than the same\n    equation under another name.\n  - Transporter: the reaction moving the named\
+      \ substrate across the membrane by the\n    named mechanism (ATP-driven/ABC, proton symport, PTS,\
+      \ ...).\n  - Subunit or component of a complex: the reaction the whole complex catalyses.\n  - Favour\
+      \ TEMPLATE, then CORE: on equivalent chemistry always choose the TEMPLATE one.\n\nWhat to return:\n\
+      \  - primary: the ONE candidate this function most directly catalyses.\n  - also: other candidates\
+      \ the same gene product also catalyses (alternative substrates\n    or cofactors, other reactions\
+      \ of the same complex). Up to 4; usually none. No\n    duplicate of primary, and nothing listed\
+      \ merely because it is plausible or related.\n  - If no candidate is credible, set primary to null\
+      \ and say why in notes.\n  - Pick ONLY from the offered ids.\nReturn JSON only, no prose, no markdown\
+      \ fences."
+    user: "Annotation: \"{description}\"\n\nCandidates (most likely first):\n{header}\n{candidates}\n\n\
+      Return JSON matching:\n{{\"primary\": {{\"rxn_id\": \"<an offered id, or null>\", \"rationale\"\
+      : \"<one sentence grounded in the equation>\"}},\n \"also\": [{{\"rxn_id\": \"<an offered id>\"\
+      , \"rationale\": \"<one sentence>\"}}],\n \"notes\": \"<one sentence; write \\\"none\\\" if you\
+      \ have nothing to add>\"}}"
+    fragments: {}
+    schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: reaction pickup proposer answer
+      type: object
+      additionalProperties: false
+      required:
+      - primary
+      - also
+      - notes
+      properties:
+        primary:
+          type:
+          - object
+          - 'null'
+          additionalProperties: false
+          required:
+          - rxn_id
+          - rationale
+          properties:
+            rxn_id: &id001
+              type: string
+              minLength: 1
+              maxLength: 64
+            rationale: &id002
+              type: string
+              minLength: 1
+              maxLength: 600
+        also:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - rxn_id
+            - rationale
+            properties:
+              rxn_id: *id001
+              rationale: *id002
+        notes:
+          type: string
+          maxLength: 1000
+  critic:
+    system: 'NOT PART OF reaction_pickup@3. CONTRACT-rev2-2026-12-10 section 5 runs solo proposer seats
+      only, so this role is declared because the spec validator requires all three to exist, and is never
+      rendered: renderers.reaction_pickup_v3 refuses any role but proposer. Use reaction_pickup@2 for
+      a full critic/meta council.'
+    user: 'NOT PART OF reaction_pickup@3. CONTRACT-rev2-2026-12-10 section 5 runs solo proposer seats
+      only, so this role is declared because the spec validator requires all three to exist, and is never
+      rendered: renderers.reaction_pickup_v3 refuses any role but proposer. Use reaction_pickup@2 for
+      a full critic/meta council.'
+    fragments: {}
+    schema: &id003
+      $schema: https://json-schema.org/draft/2020-12/schema
+      title: unused role
+      type: object
+      additionalProperties: false
+      required:
+      - unused
+      properties:
+        unused:
+          type: string
+          maxLength: 1
+  meta:
+    system: 'NOT PART OF reaction_pickup@3. CONTRACT-rev2-2026-12-10 section 5 runs solo proposer seats
+      only, so this role is declared because the spec validator requires all three to exist, and is never
+      rendered: renderers.reaction_pickup_v3 refuses any role but proposer. Use reaction_pickup@2 for
+      a full critic/meta council.'
+    user: 'NOT PART OF reaction_pickup@3. CONTRACT-rev2-2026-12-10 section 5 runs solo proposer seats
+      only, so this role is declared because the spec validator requires all three to exist, and is never
+      rendered: renderers.reaction_pickup_v3 refuses any role but proposer. Use reaction_pickup@2 for
+      a full critic/meta council.'
+    fragments: {}
+    schema: *id003
+attribution: "reaction_pickup@3, 2026-12-12 (miles, h100).\n\nNOT a port. @1 is the byte-exact port of\
+  \ Jose Faria's CONCORDIA ontomap\nreaction-pickup council V4 and @2 is @1 plus three strict-schema fixes;\
+  \ both\nare left untouched and must stay installed. @3 is a new prompt, written to\nCONTRACT-rev2-2026-12-10\
+  \ sections 3 and 5 after mining the pilot outputs found\nthree input defects.\n\nspec:    ~/Dropbox/Science/runs/ontology-harmonization/jane-rxn-mining-2026-12-10/\n\
+  \         CONTRACT-rev2-2026-12-10.md   (revision 2.1, 2026-12-12)\nauthor:  Jane supplied the contract\
+  \ and the section 5 prompt text; Chris\n         decided D1-D12; Miles implemented.\nchecked: the candidate\
+  \ rendering reproduces Jane's render_v3_prototype.py\n         byte-for-byte on the contract's own worked\
+  \ example\n         (\"Lysine-specific permease\", section 5).\n\nWHY A NEW VERSION RATHER THAN AN EDIT\
+  \ OF @2. The same three reasons @2 could\nnot be an edit of @1, and they are structural rather than\
+  \ stylistic:\nput_query_type is immutable, so a store already holding reaction_pickup@2\nrefuses a changed\
+  \ spec under that label; types.prompt_hash keys on the schema\nAND the rendered prompt text, so an edited\
+  \ @2 would ask a different question\nunder @2's label and break cross-user answer reuse; and the 2026-12-09\
+  \ pilot\n(runs/phase2b-rxn-v2) was run against exactly @2's bytes and is the comparator\nthe whole ladder\
+  \ is measured against.\n\nSYSTEM TEXT. The contract's section 5 wording, tightened. Chris chose the\n\
+  tightened form on 2026-12-12: the system prompt is charged on all 400 calls,\nwhich made it the cheapest\
+  \ headroom when ALCF was refusing bodies over ~8 KiB.\nEvery instruction of the contract's text survives;\
+  \ what was removed is\nrepetition. The source of truth is prompt_v3.TIGHT_SYSTEM_LINES, and THIS FILE\n\
+  IS GENERATED FROM IT by rxn-ladder/gen_spec_v3.py -- edit that, not this.\n\nTHE LADDER. Each line of\
+  \ section 5 is tagged with the rung that introduces it,\nso a rung is built by deleting later-rung lines.\
+  \ This file is the FULL rung\n(L6). menu_fields declares which candidate columns render, and the lower\
+  \ rungs\nnarrow it: L1-L3 [ec, equation], L4 adds aliases, L6 adds tags.\n"

@@ -476,6 +476,7 @@ class TestStoreDiscipline:
                 "go_mf_adjudicate@1",
                 "reaction_pickup@1",
                 "reaction_pickup@2",
+                "reaction_pickup@3",
             ]
             assert council.db_init()["query_types"] == first["query_types"]
             check = council.db_check()

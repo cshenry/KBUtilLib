@@ -107,6 +107,10 @@ BUILTIN_QUERY_TYPES: Tuple[Tuple[str, str], ...] = (
     ("go_mf_adjudicate", "1"),
     ("reaction_pickup", "1"),
     ("reaction_pickup", "2"),
+    # @3 is CONTRACT-rev2-2026-12-10's prompt. @2 is NOT superseded by it and
+    # must not be removed: the 2026-12-09 pilot was run against exactly @2's
+    # bytes, and it is the rung the whole ladder is measured against.
+    ("reaction_pickup", "3"),
     ("ec_map", "1"),
     ("ec_map", "2"),
     ("ec_map", "3"),
@@ -129,6 +133,7 @@ BUILTIN_SPEC_FILES: Dict[Tuple[str, str], str] = {
     ("go_mf_adjudicate", "1"): "go_mf_adjudicate_v1.yaml",
     ("reaction_pickup", "1"): "reaction_pickup.yaml",
     ("reaction_pickup", "2"): "reaction_pickup_v2.yaml",
+    ("reaction_pickup", "3"): "reaction_pickup_v3.yaml",
     ("ec_map", "1"): "ec_map.yaml",
     ("ec_map", "2"): "ec_map_v2.yaml",
     ("ec_map", "3"): "ec_map_v3.yaml",
@@ -141,6 +146,14 @@ BUILTIN_RENDERERS: Dict[str, Builtin] = {
     ),
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _renderers.reaction_pickup_v4
+    ),
+    # @3 is a DIFFERENT prompt, not a flag on @2's: the score and SKOS columns
+    # are gone, aliases and tags are new, the gene_id and EC lines are gone,
+    # there is no promiscuity fragment, and only the proposer role renders.
+    # Same rule as ec_map's three names below -- a renderer IS the prompt, and
+    # the prompt hash has to distinguish them.
+    "reaction_pickup_v3": Builtin(
+        "reaction_pickup_v3", "1", _renderers.reaction_pickup_v3
     ),
     # ec_map@1 shows no candidate block at all; @2 shows the closed menu with
     # each candidate's reaction chemistry; @3 shows that menu in THREE sections
@@ -159,6 +172,12 @@ BUILTIN_ADAPTERS: Dict[str, Builtin] = {
     ),
     "reaction_pickup_v4": Builtin(
         "reaction_pickup_v4", "1", _adapters.reaction_pickup_v4
+    ),
+    # @3 answers {primary, also, notes} where @2 answered an unordered
+    # picked_reactions list, and ORDER is now load-bearing: Acc@1 scores
+    # ranked[0]. See adapters.reaction_pickup_v3.
+    "reaction_pickup_v3": Builtin(
+        "reaction_pickup_v3", "1", _adapters.reaction_pickup_v3
     ),
     # The generic rename under a name, so ec_map fills the same two slots every
     # other builtin does. See adapters.ec_map_v1 for why it holds no logic.

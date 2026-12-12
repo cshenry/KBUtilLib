@@ -129,6 +129,10 @@ __all__ = [
     "PICKUP_PROMISCUITY_THRESHOLD",
     "PICKUP_PICK_CAP",
     "PICKUP_PROMISCUOUS_PICK_CAP",
+    "reaction_pickup_v3",
+    "pickup_v3_candidate_block",
+    "pickup_v3_column_header",
+    "PICKUP_V3_COLUMNS",
 ]
 
 #: ``top_k`` in pickup_critic.council_critique and pickup_meta.meta_reviewer.
@@ -544,6 +548,119 @@ def reaction_pickup_v4(
         )
 
     raise QuerySpecError(f"reaction_pickup_v4 cannot render role {role!r}")
+
+
+# ---------------------------------------------------------------------------
+# Reaction pickup @3 -- CONTRACT-rev2-2026-12-10 section 5
+# ---------------------------------------------------------------------------
+
+#: The @3 candidate columns, in render order. PRESENCE is declared by the
+#: spec's ``menu_fields``; ORDER is fixed here, because the order is part of
+#: the prompt the column header promises.
+#:
+#: This is how the ladder's rungs differ in the candidate block without a
+#: renderer per rung: L1-L3 declare ``[ec, equation]``, L4 adds ``aliases``,
+#: L6 adds ``tags``. A rung is therefore a statement by its spec rather than a
+#: flag read out of a runner, and the prompt hash distinguishes the rungs
+#: because the rendered text differs.
+PICKUP_V3_COLUMNS: Tuple[str, ...] = ("aliases", "ec", "tags", "equation")
+
+#: Why the @2 columns are gone, each for a measured reason (contract section 5,
+#: "Removed columns"): the retrieval score was labelled "[0,1]" in the prompt
+#: and renders as 19.556, and the order already carries it; SKOS is blank on
+#: every Type 1 entry by construction; the EC line in the header always read
+#: "(none)"; and "shuffled order" was false -- V4 preserves upstream rank.
+PICKUP_V3_DROPPED = ("fused_score", "skos", "header_ec", "shuffled_order_claim")
+
+
+def _pickup_v3_fields(entry: MenuEntry) -> Dict[str, str]:
+    """The @3 candidate columns, read from the menu rather than recomputed.
+
+    ``menus v3`` resolves the equation (compound names, short compartment
+    tags), the aliases and the TEMPLATE/CORE tags at BUILD time and stores
+    them in metadata, so this renderer has no ModelSEEDDatabase dependency and
+    a prompt is reproducible from the menus file alone.
+
+    ``equation`` is read from ``metadata["equation"]`` -- the key @2 also read
+    and which the v1/v2 menus never populated, leaving the column empty on all
+    20,000 entries and making two arms identical to base. It is NOT clipped:
+    a truncated equation reads as a COMPLETE and WRONG equation, so an
+    over-long candidate is shortened by its compound names upstream instead.
+    """
+    metadata = entry.metadata or {}
+    aliases = metadata.get("aliases") or ()
+    if isinstance(aliases, str):
+        aliases = [aliases]
+    return {
+        "name": _clip(str(entry.label or entry.id or ""), 140),
+        "aliases": "; ".join(str(a) for a in aliases),
+        "ec": str(metadata.get("ec") or "") or "-",
+        "tags": str(metadata.get("tags") or "") or "-",
+        "equation": str(metadata.get("equation") or ""),
+    }
+
+
+def pickup_v3_candidate_block(
+    menu: Sequence[MenuEntry], columns: Sequence[str], top_k: int = 0
+) -> str:
+    """The @3 candidate table: one line per candidate, numbered by position."""
+    show = [c for c in PICKUP_V3_COLUMNS if c in set(columns)]
+    entries = _ranked(menu)
+    if top_k:
+        entries = entries[:top_k]
+    lines = []
+    for position, entry in enumerate(entries, start=1):
+        f = _pickup_v3_fields(entry)
+        line = f"  {position:>2} | {entry.id} | {f['name']}"
+        if "aliases" in show and f["aliases"]:
+            line += f" (also: {f['aliases']})"
+        for column in show:
+            if column == "aliases":
+                continue
+            line += f" | {f[column]}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def pickup_v3_column_header(columns: Sequence[str]) -> str:
+    """The header line the candidate block promises, from the same column set."""
+    show = [c for c in PICKUP_V3_COLUMNS if c in set(columns)]
+    parts = ["  # ", "rxn_id", "name (also: other names)" if "aliases" in show else "name"]
+    parts += [{"ec": "EC", "tags": "tags", "equation": "equation"}[c]
+              for c in show if c != "aliases"]
+    return " | ".join(parts)
+
+
+def reaction_pickup_v3(
+    spec: Any, role: str, task: CouncilTask, context: Mapping[str, Any]
+) -> Tuple[str, str]:
+    """Render one ``reaction_pickup@3`` prompt (contract section 5).
+
+    PROPOSER ONLY, deliberately. The contract puts the critic and meta roles
+    out of scope -- "solo seats only" -- and a renderer that silently rendered
+    a role the design excluded would let a council be run that nobody specified.
+
+    Differences from @2 beyond the columns: no ``gene_id`` and no EC line in
+    the user text (the EC header always read "(none)"), and no promiscuity
+    fragment. The promiscuity hint relaxed the pick cap to 12 to encourage
+    MORE picks; @3's output is one primary plus up to four "also", which is the
+    contract's answer to the same over-production the hint was amplifying.
+    """
+    if role != "proposer":
+        raise QuerySpecError(
+            f"reaction_pickup_v3 renders the proposer role only; the contract "
+            f"puts critic and meta out of scope (solo seats), so role {role!r} "
+            "is refused rather than rendered"
+        )
+    evidence = task.evidence or {}
+    description = str(evidence.get("description", "") or "")
+    role_spec = spec.roles["proposer"]
+    columns = list(spec.menu_fields or PICKUP_V3_COLUMNS)
+    return role_spec.system, role_spec.user.format(
+        description=description,
+        header=pickup_v3_column_header(columns),
+        candidates=pickup_v3_candidate_block(task.menu, columns),
+    )
 
 
 # ---------------------------------------------------------------------------

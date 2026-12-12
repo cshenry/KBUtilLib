@@ -314,12 +314,21 @@ class TestSchemaGuard:
     def test_db_init_seeds_the_builtins(self, runner: CliRunner, fake_council: List[str]) -> None:
         envelope = _envelope(runner.invoke(main, fake_council + ["db", "init", "--json"]))
         assert envelope["verb"] == "db init"
+        # The FULL shipped inventory, deliberately spelled out: this list had
+        # gone stale and was missing ec_map@1-3 and reaction_pickup@2 long
+        # before reaction_pickup@3 was added to it, so a seeded builtin could
+        # stop being seeded without any test noticing.
         assert sorted(envelope["data"]["query_types"]) == [
+            "ec_map@1",
+            "ec_map@2",
+            "ec_map@3",
             "go_mf@1",
             "go_mf@3",
             "go_mf@4",
             "go_mf_adjudicate@1",
             "reaction_pickup@1",
+            "reaction_pickup@2",
+            "reaction_pickup@3",
         ]
 
     def test_db_migrate_stamps_a_fresh_store(
@@ -670,11 +679,20 @@ class TestRegistryAndState:
         )
         assert retired["data"]["result"] == "retired"
         remaining = _envelope(runner.invoke(main, fake_council + ["query", "list", "--json"]))
-        # Only the reaction_pickup row went; every shipped go_mf version and
-        # the adjudication query type stay.
+        # Retiring ONE version leaves the name behind, because reaction_pickup
+        # ships three and only @1 was retired. Asserted on (name, version)
+        # pairs rather than names: the name-only form passed for as long as
+        # reaction_pickup had a single version and silently stopped testing
+        # anything once @2 shipped.
+        pairs = {(row["name"], row["version"]) for row in remaining["data"]["query_types"]}
+        assert ("reaction_pickup", "1") not in pairs
+        assert ("reaction_pickup", "2") in pairs
+        assert ("reaction_pickup", "3") in pairs
         assert {row["name"] for row in remaining["data"]["query_types"]} == {
+            "ec_map",
             "go_mf",
             "go_mf_adjudicate",
+            "reaction_pickup",
         }
 
     def test_query_retire_demands_an_exact_version(

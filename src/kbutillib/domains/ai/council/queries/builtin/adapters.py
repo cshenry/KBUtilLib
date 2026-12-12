@@ -39,6 +39,8 @@ __all__ = [
     "go_mf_v3",
     "go_mf_adjudicate",
     "reaction_pickup_v4",
+    "reaction_pickup_v3",
+    "PICKUP_V3_MAX_ALSO",
     "ec_map_v1",
     "ec_map_v2",
     "ec_map_v3",
@@ -313,6 +315,78 @@ def reaction_pickup_v4(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[
         }
 
     raise QuerySpecError(f"reaction_pickup_v4 cannot postprocess role {role!r}")
+
+
+#: Contract section 5: "also" is capped at 4, so ``ranked`` holds at most 5.
+PICKUP_V3_MAX_ALSO = 4
+
+
+def reaction_pickup_v3(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
+    """``ranked = [primary] + also`` (CONTRACT-rev2-2026-12-10 section 5).
+
+    The ORDER is the whole point of this adapter, and it is why @3 cannot reuse
+    @2's. Acc@1 -- the contract's primary metric (D1) -- scores ``ranked[0]``,
+    so "which pick came first" has to survive into the generic shape. @2's
+    reply was an unordered ``picked_reactions`` list whose order was whatever
+    the model emitted and whose semantics the prompt explicitly disclaimed
+    ("Do not artificially limit to one"); @3 asks for ONE primary and names the
+    rest as secondary, so first position now carries a declared meaning.
+
+    A null primary is a DECLINE, not an error: the prompt offers it
+    ("if no candidate is credible, set primary to null and say why in notes")
+    and D1 counts a decline as wrong. Returning it as an empty selection is
+    what makes it score that way, rather than dropping the item from the
+    denominator -- which would quietly turn caution into accuracy.
+
+    A duplicate of the primary inside ``also`` is dropped rather than refused.
+    The prompt forbids it, but a model that disobeys has still told us its
+    first choice, and failing the whole item would discard a usable Acc@1
+    measurement over a secondary-list defect.
+    """
+    if role != "proposer":
+        raise QuerySpecError(
+            f"reaction_pickup_v3 postprocesses the proposer role only; the "
+            f"contract puts critic and meta out of scope, so role {role!r} is "
+            "refused"
+        )
+    parsed = dict(parsed or {})
+    picked: List[Dict[str, Any]] = []
+    seen = set()
+
+    def add(entry: Any, confidence: str) -> None:
+        if not isinstance(entry, Mapping):
+            return
+        rid = str(entry.get("rxn_id", "") or "").strip()
+        if not rid or rid in seen:
+            return
+        seen.add(rid)
+        picked.append(
+            {"id": rid, "confidence": confidence,
+             "why": str(entry.get("rationale", "") or "")}
+        )
+
+    # "high" for the primary and "medium" for the rest is a RECORDING of the
+    # prompt's own two-tier shape, not a model-reported confidence: @3 does not
+    # ask for one. The 2026-12 mining showed the @2 confidence field carried no
+    # usable signal (filtering to "high" LOWERED Acc@1 on two of three seats),
+    # which is why @3 stopped asking and why nothing downstream may read these
+    # as if the model had said them.
+    add(parsed.get("primary"), "high")
+    also = list(parsed.get("also") or ())
+    if len(also) > PICKUP_V3_MAX_ALSO:
+        raise InvalidOutput(
+            f"reaction_pickup@3 proposer returned {len(also)} 'also' entries; "
+            f"the answer schema allows at most {PICKUP_V3_MAX_ALSO}"
+        )
+    for entry in also:
+        add(entry, "medium")
+
+    return {
+        "picked": picked,
+        "overall_confidence": None,
+        "no_functional_content": False,
+        "notes": str(parsed.get("notes", "") or ""),
+    }
 
 
 def ec_map_v1(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:

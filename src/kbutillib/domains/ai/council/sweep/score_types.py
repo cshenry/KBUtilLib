@@ -189,12 +189,51 @@ def credit_go(answer: ItemAnswer, gold: FrozenSet[str], dag: GoDag) -> Credit:
     )
 
 
-def credit_rxn(answer: ItemAnswer, gold: FrozenSet[str]) -> Credit:
-    """Exact SET match, plus Jaccard over the two sets."""
+def credit_rxn(
+    answer: ItemAnswer,
+    gold: FrozenSet[str],
+    equiv: Optional[Mapping[str, object]] = None,
+) -> Credit:
+    """Exact SET match, plus Jaccard over the two sets, plus Acc@1.
+
+    **Acc@1 is the reaction task's PRIMARY metric** as of
+    CONTRACT-rev2-2026-12-10 D1: the FIRST answer is in the gold set, and a
+    decline counts wrong. It lives in ``extra`` rather than in ``exact``
+    because ``exact`` is set equality and the contract requires both, side by
+    side, in every table -- exact-set is the required secondary and swapping
+    which one is headline is precisely the disclosure the paper has to make.
+
+    ``acc_at_1`` reads ``answer.ranked[0]``. An arm that returns an unordered
+    set has no first answer, so it is ``None``, NOT ``False``: a metric that
+    cannot be computed must not aggregate as a zero.
+
+    *equiv* maps a reaction id to a chemistry-class key (contract section 3
+    step 4's key: compound names normalised, H+/H2O ignored, compartments
+    kept). With it, ``acc_at_1_chem`` credits a first pick whose chemistry
+    equals some gold reaction's under a different ModelSEED id -- the thing
+    that makes reaction scoring differ from EC and GO, where an id IS the
+    answer. Without it the key is ``None`` and not silently equal to
+    ``acc_at_1``.
+    """
     sel = answer.selected
     exact = bool(sel) and sel == gold
     union = sel | gold
     jac = (len(sel & gold) / len(union)) if union else 0.0
+    first = answer.ranked[0] if answer.ranked else None
+    acc1: Optional[bool] = None
+    acc1_chem: Optional[bool] = None
+    if answer.ranked or answer.declined:
+        # A decline IS a measurement and it is wrong (D1), so an empty ranked
+        # list scores False here rather than None -- but only when the seat
+        # actually answered; an errored item stays unscorable.
+        acc1 = first in gold if first is not None else False
+        if equiv is not None:
+            gold_chem = {equiv.get(g, ("nokey", g)) for g in gold}
+            acc1_chem = (
+                acc1 or (equiv.get(first, ("nokey", first)) in gold_chem)
+                if first is not None
+                else False
+            )
     return Credit(
         item_id=answer.item_id,
         exact=exact,
@@ -211,6 +250,9 @@ def credit_rxn(answer: ItemAnswer, gold: FrozenSet[str]) -> Credit:
             # think of and one that returns too few score alike.
             "set_recall": (len(sel & gold) / len(gold)) if gold else 0.0,
             "set_precision": (len(sel & gold) / len(sel)) if sel else 0.0,
+            "acc_at_1": acc1,
+            "acc_at_1_chem": acc1_chem,
+            "first": first,
         },
     )
 
@@ -220,12 +262,17 @@ def credit(
     gold: FrozenSet[str],
     query_type: str,
     dag: Optional[GoDag] = None,
+    equiv: Optional[Mapping[str, object]] = None,
 ) -> Credit:
-    """Dispatch to the per-type credit function."""
+    """Dispatch to the per-type credit function.
+
+    *equiv* is the reaction chemistry-equivalence map and is ignored by the
+    other two types, exactly as *dag* is ignored by ``ec`` and ``rxn``.
+    """
     if query_type == "ec":
         return credit_ec(answer, gold)
     if query_type == "rxn":
-        return credit_rxn(answer, gold)
+        return credit_rxn(answer, gold, equiv)
     if query_type == "go":
         if dag is None:
             raise ValueError("go credit needs a GoDag for ancestor-aware scoring")

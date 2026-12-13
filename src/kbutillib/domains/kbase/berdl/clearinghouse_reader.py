@@ -28,6 +28,11 @@ from . import clearinghouse_schema as schema
 from .capability import BerdlCapability
 from .tokens import NoTokenAvailableError
 
+try:
+    from trino.types import NamedRowTuple as _NamedRowTuple
+except ImportError:  # off-pod readers need not have the trino client
+    _NamedRowTuple = ()
+
 _NAMESPACE = schema.CLEARINGHOUSE_NAMESPACE
 _HASH = re.compile(r"[0-9a-f]{64}")
 _EPOCH = "1970-01-01 00:00:00 UTC"
@@ -288,6 +293,28 @@ def _json(value):
     return json.dumps(value, default=_cursor_value, sort_keys=True, separators=(",", ":"))
 
 
+def _plain(value):
+    """Return a query value as the dicts and lists the off-pod JSON API yields.
+
+    In-pod, Trino ROW columns arrive as NamedRowTuple and Spark structs as
+    nested Rows; neither has a usable .get. NamedRowTuple is tested first
+    because its __getattr__ answers every unknown name, so hasattr(value,
+    "asDict") is true for it.
+    """
+    if isinstance(value, _NamedRowTuple):
+        names = value.__annotations__["names"]
+        if None in names or len(set(names)) != len(names):
+            return [_plain(item) for item in value]
+        return {name: _plain(item) for name, item in zip(names, value)}
+    if isinstance(value, Mapping):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        if hasattr(type(value), "asDict"):
+            return _plain(value.asDict())
+        return [_plain(item) for item in value]
+    return value
+
+
 def _encode_cursor(value):
     return base64.urlsafe_b64encode(_json(value).encode()).decode()
 
@@ -489,7 +516,7 @@ class ClearinghouseReader:
             if limit is None and result.get("has_more"):
                 raise BerdlTransportError("Incomplete BERDL catalog response")
             return result["data"]
-        return [row.asDict() if hasattr(row, "asDict") else dict(row) for row in result]
+        return [_plain(row.asDict() if hasattr(type(row), "asDict") else dict(row)) for row in result]
 
     @_section
     def _catalog_count(self, table, engine, files):

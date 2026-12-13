@@ -22,6 +22,7 @@ from kbutillib.domains.kbase.berdl.clearinghouse_reader import (
     Prefix,
     Read,
     ScanBudgetExceeded,
+    _plain,
     sql_literal,
 )
 
@@ -323,6 +324,48 @@ def test_trino_timeout_cancels_cursor_and_closes_connection(monkeypatch):
     with pytest.raises(BerdlDeadlineExceeded):
         reader.inventory()
     assert executing.is_set() and cancelled.wait(1) and closed.wait(1)
+
+
+def test_in_pod_trino_row_columns_become_dicts(monkeypatch):
+    NamedRowTuple = pytest.importorskip("trino.types").NamedRowTuple
+    partition = NamedRowTuple(["RAST", NamedRowTuple([1, 2], [None, None], ["integer", "integer"])],
+                              ["method_name", "pair"], ["varchar", "row(integer, integer)"])
+
+    class Connection:
+        def cursor(self):
+            return self
+
+        def execute(self, sql, params=None):
+            if sql.startswith("SHOW TABLES"):
+                self.description, self.rows = [("Table",)], [(schema.PROTEIN_X_FUNCTION,)]
+            elif " WHERE " in sql:
+                self.description, self.rows = [("partition",)], []
+            else:
+                self.description = [("partition",), ("record_count",), ("page_key",)]
+                self.rows = [(partition, 7, "RAST")]
+
+        def fetchall(self):
+            return self.rows
+
+        def close(self):
+            pass
+
+    class Transport:
+        def trino_connection(self, *, connector):
+            return Connection()
+
+    cap = BerdlCapability()
+    monkeypatch.setattr(cap, "locus", lambda: "in_pod")
+    monkeypatch.setattr(cap, "_get_transport", Transport)
+    rows = ClearinghouseReader(cap).partitions(schema.PROTEIN_X_FUNCTION)
+    assert [row["partition"] for row in rows] == [{"method_name": "RAST", "pair": [1, 2]}]
+    assert rows[0]["partition"].get("method_name") == "RAST"
+
+
+def test_in_pod_spark_nested_rows_become_dicts():
+    Row = pytest.importorskip("pyspark.sql").Row
+    row = Row(partition=Row(method_name="RAST"), batches=[Row(id=1)])
+    assert _plain(row.asDict()) == {"partition": {"method_name": "RAST"}, "batches": [{"id": 1}]}
 
 
 def test_nonadvancing_metadata_page_is_rejected(fake, monkeypatch):

@@ -3235,12 +3235,24 @@ class ClearinghouseCapability:
         unit: str | None = None,
         coverage_floor: float | None = None,
         transfer_deadline_seconds: int | None = None,
+        staged_prefix: str | None = None,
     ) -> dict[str, Any]:
         """Ingest a published shard run's batches, FILL-ONLY and resumably.
 
         IN-POD ONLY. Refuses off-pod (:class:`BerdlLoadRefusedError`) before it
         reads the inventory, resolves any namespace, opens the ledger or makes
         any transport call.
+
+        TWO ROUTES. With ``staged_prefix`` (an ``s3a://`` URI) this is the
+        SPARK-NATIVE bulk ingest of W3/W4 (lw-18): ``shard_dir`` is the local
+        directory holding a delivery's ``delivery.json`` (and, for a vault
+        shard, ``vault-shard.json``), the Parquet is read from
+        ``<staged_prefix>/<table>/<batch_id>.parquet`` by the executors with
+        ``spark.read.parquet``, and no row is materialised in Python. See
+        :mod:`clearinghouse_staged_ingest` for that contract; it takes
+        ``run_id``, ``dry_run``, ``reconcile``, ``tenant`` and ``dataset`` and
+        refuses the options below that belong to the driver-side route.
+        Without ``staged_prefix``, everything below applies unchanged.
 
         THE SHARDS ARE ON THIS POD'S OWN DISK. The backfill runs entirely
         inside the BERDL pod and the bronze sharder writes its batches to the
@@ -3428,6 +3440,35 @@ class ClearinghouseCapability:
             ClearinghouseLoadPostflightError: A null postflight (dev 1194).
         """
         self._require_in_pod("ingest_shards")
+        if staged_prefix is not None:
+            unsupported = {
+                "adopt_source_batch_ids": adopt_source_batch_ids,
+                "unit": unit,
+                "transfer_deadline_seconds": transfer_deadline_seconds,
+            }
+            given = [name for name, value in unsupported.items() if value not in (None, False)]
+            if coverage_floor is not None and float(coverage_floor) != 1.0:
+                given.append("coverage_floor")
+            if given:
+                raise ValueError(
+                    f"ingest_shards: {given} do not apply to a staged (Spark-native) "
+                    "ingest. Its unit is one table of one delivery under a fresh "
+                    "execution batch id, its link endpoints are held to coverage "
+                    "1.0, and arrival is proven by the staged files' row counts. "
+                    "Nothing has been written."
+                )
+            from . import clearinghouse_staged_ingest as staged  # noqa: PLC0415
+
+            return staged.ingest_staged_delivery(
+                self,
+                shard_dir,
+                staged_prefix=staged_prefix,
+                run_id=run_id,
+                dry_run=dry_run,
+                reconcile=reconcile,
+                tenant=tenant,
+                dataset=dataset,
+            )
         shard_root = Path(shard_dir)
         run = ci.read_run_inventory(shard_root)
         floor = (
@@ -4385,6 +4426,29 @@ class ClearinghouseCapability:
     _CATALOG_PROBE_BACKOFF_S = (1.0, 2.0, 4.0)
     #: Injectable so tests do not sleep.
     _catalog_sleep = staticmethod(time.sleep)
+
+    #: The staged (Spark-native) ingest's per-unit lock retry and file sizing;
+    #: see :mod:`clearinghouse_staged_ingest`. Class attributes so a test (or
+    #: an operator's notebook) can tune them without a new argument.
+    _staged_lock_attempts = 6
+    _staged_lock_backoff_s = (5.0, 10.0, 20.0, 40.0, 60.0)
+    _staged_lock_sleep = staticmethod(time.sleep)
+    _staged_target_file_bytes = 128 * 1024 * 1024
+
+    def file_range_layout(
+        self, table: str, *, tenant: str = TENANT, dataset: str = NAMESPACE
+    ) -> dict[str, Any]:
+        """Per data file of ``table``, its min/max on the range column, and any overlap.
+
+        Read-only verification of the staged ingest's READ LAYOUT (lw-18): after
+        a range-clustered append no two data files' ``[lo, hi]`` intersect. Reads
+        the WRITE namespace's ``<table>.files`` Iceberg metadata. See
+        :func:`clearinghouse_staged_ingest.file_range_layout`.
+        """
+        from . import clearinghouse_staged_ingest as staged  # noqa: PLC0415
+
+        write_ns = self._assert_write_target(dataset=dataset, tenant=tenant)
+        return staged.file_range_layout(self, table, write_ns=write_ns)
 
     def _live_columns(self, name: str) -> set[str] | None:
         """The live column names of one clearinghouse table, or ``None``.

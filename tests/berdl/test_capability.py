@@ -25,9 +25,11 @@ from kbutillib.domains.kbase.berdl import capability as capability_module
 from kbutillib.domains.kbase.berdl.capability import (
     POD_MACHINE,
     BerdlCapability,
+    BerdlIngestFailedError,
     BerdlLoadRefusedError,
     BerdlMembershipUnavailableError,
     _quote_fqn,
+    failed_ingest_reasons,
     berdl_notebook_utils_importable,
     build_ingest_config,
     select_write_mode,
@@ -520,6 +522,71 @@ class TestLoadNamespaceResolution:
 
         modes = [t["mode"] for t in fake_ingest.configs[0]["tables"]]
         assert modes == ["overwrite"]
+
+
+@pytest.mark.usefixtures("force_in_pod")
+class TestLoadFailsLoudlyOnAFailedIngest:
+    """KBUtilLib issue 01M9P38QV52VWB5VZZ1YPWSWG1 (lw-18 addendum section 3).
+
+    ``load()`` used to RETURN ``{"operation": "append", "row_count": 0,
+    "new_snapshot_id": None}`` while ``ingest_result["success"]`` was false and
+    the table had no snapshot. It must raise instead.
+    """
+
+    def _load(self, monkeypatch, fake_ingest, ingest_result):
+        fake_ingest_result = ingest_result
+        monkeypatch.setattr(
+            sys.modules["data_lakehouse_ingest"],
+            "ingest",
+            lambda config, **_kw: (fake_ingest.configs.append(config), fake_ingest_result)[1],
+        )
+        cap = BerdlCapability()
+        cap._transport = _FakeInPodTransport(exists=True)
+        monkeypatch.setattr(cap, "memberships", lambda: {"kbaseincubator": "rw"})
+        return cap.load(
+            dataset="clearinghouse_links_rehearsal",
+            tenant="kbaseincubator",
+            tables=[{"name": "protein_entity", "mode": "append"}],
+            dataframes={"protein_entity": object()},
+        )
+
+    def test_success_false_raises_with_the_errors_and_the_report(self, monkeypatch, fake_ingest):
+        measured = {
+            "success": False,
+            "errors": ['[INCOMPATIBLE_DATA_FOR_TABLE.CANNOT_SAFELY_CAST] `observed_at` "STRING" to "TIMESTAMP"'],
+        }
+        with pytest.raises(BerdlIngestFailedError, match="CANNOT_SAFELY_CAST") as excinfo:
+            self._load(monkeypatch, fake_ingest, measured)
+        report = excinfo.value.load_result
+        assert report["ingest_result"] is measured
+        assert report["tables"][0]["name"] == "protein_entity"
+        assert report["tables"][0]["operation"] == "append"  # the misleading field is still there
+
+    @pytest.mark.parametrize("status", ["failed", "FAILURE", "error", "aborted"])
+    def test_a_failed_table_status_raises(self, monkeypatch, fake_ingest, status):
+        result = {"success": True, "tables": [{"name": "protein_entity", "status": status, "error": "x"}]}
+        with pytest.raises(BerdlIngestFailedError, match="status="):
+            self._load(monkeypatch, fake_ingest, result)
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            {"success": True, "tables": [{"name": "protein_entity", "status": "success"}]},
+            {"status": "ok"},  # a shape that says nothing either way is not judged
+            "ok",
+        ],
+    )
+    def test_a_successful_or_unjudgeable_ingest_returns(self, monkeypatch, fake_ingest, result):
+        report = self._load(monkeypatch, fake_ingest, result)
+        assert report["ingest_result"] == result
+
+    def test_the_helper_names_every_reason(self):
+        reasons = failed_ingest_reasons(
+            {"success": False, "errors": ["e1"], "tables": [{"name": "a", "status": "failed"}]}
+        )
+        assert len(reasons) == 2
+        assert failed_ingest_reasons({"success": True}) == []
+        assert failed_ingest_reasons(None) == []
 
 
 @pytest.mark.usefixtures("force_off_pod")

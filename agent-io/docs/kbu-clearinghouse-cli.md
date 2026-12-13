@@ -624,3 +624,49 @@ KofamScan one link per element of `hits[]` with the KO CURIE as `link_key` and `
 `<file>\t<size>\t<rows>` footer lines, which the method `source_dataset` pins as `funcfinder-vault:<stack>@<digest>`).
 
 `validate_delivery` loads a whole delivery into memory: run it on small shards only, not on a production shard.
+
+## `load --staged-prefix` — Spark-native bulk ingest of a staged delivery (lw-18, W3 stage 2)
+
+```bash
+kbu clearinghouse load <delivery_dir> \
+    --staged-prefix s3a://cdm-lake/users-general-warehouse/chenry/w3-staging/<shard> \
+    --dataset clearinghouse_links_rehearsal --json
+```
+
+IN-POD ONLY. `<delivery_dir>` is a local directory holding the delivery's
+`delivery.json` and (vault shards) `vault-shard.json`; the Parquet itself is read
+by the Spark executors from `<staged-prefix>/<table>/<batch_id>.parquet`, the same
+layout `vault-shard` writes. Only `s3a://` is accepted: pod-local `file://` paths
+are unreadable by the remote executors. `--dataset` is accepted only with
+`--staged-prefix` (the driver-side route's fill-only reads are hard-wired to the
+production namespace). Python API: `ClearinghouseCapability().ingest_shards(
+delivery_dir, staged_prefix=..., dataset=..., run_id=..., reconcile=...,
+dry_run=...)`; implementation in `clearinghouse_staged_ingest.py`.
+
+One unit per table of the shard, in the order parameter_set, method,
+function_entity, function_content, other entities, other content, aliases, links.
+Per unit, before anything is committed: an integrity aggregate (declared columns,
+row count = manifest = `rows_per_table`, range min/max = manifest, no NULL key, no
+value the cast to the target type would turn into NULL); alignment of every
+(all-STRING) column to the LIVE target type plus `schema_sql` on the table dict;
+one row per key; for link tables both endpoints and the method proven by
+semi-joins at coverage 1.0 and no committed key with different metadata; then a
+range-scoped Spark left-anti-join (fill-only), `repartitionByRange` on the range
+column and `sortWithinPartitions` on the key, a persisted count, a fsynced
+`started` ledger line, and one `load()` append. Every read targets the WRITE
+namespace.
+
+ROWS WRITTEN come from the Iceberg snapshot summary: each unit report carries
+`added_records` and `snapshot_ids` (the snapshots the append created), and the
+envelope carries `rows_written`, their sum. A unit whose new snapshots' `added-records`
+differs from the counted survivors, or whose `deleted-records` is non-zero, is
+FAILED. A replay (new execution over a landed delivery) reports `rows_ingested: 0`
+per unit and calls `load()` zero times; a resume of the same `--run-id` skips
+committed units. A refused or failed unit exits 1.
+
+The namespace lock is taken per unit and retried with backoff (5, 10, 20, 40, 60 s;
+6 attempts) when another loader holds it.
+
+Layout check (lw-19): `ClearinghouseCapability().file_range_layout(table,
+dataset=...)` reads `<table>.files` (`readable_metrics.<range column>`) and reports
+`overlapping_pairs`; 0 means the written files are range-clustered.

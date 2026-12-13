@@ -126,6 +126,61 @@ class BerdlLoadRefusedError(RuntimeError):
     """
 
 
+class BerdlIngestFailedError(RuntimeError):
+    """Raised when ``data_lakehouse_ingest.ingest`` reports that it FAILED.
+
+    KBUtilLib issue ``01M9P38QV52VWB5VZZ1YPWSWG1``: :meth:`BerdlCapability.load`
+    used to return normally with ``ingest_result = {"success": False,
+    "errors": [...]}`` while the table had zero snapshots, so a caller using
+    ``try``/``except`` or reading the per-table ``operation`` saw a successful
+    append of nothing (measured in-pod 2026-12-12 on a ``CANNOT_SAFELY_CAST``
+    of ``observed_at``). ``load_result`` carries the full report.
+    """
+
+    def __init__(self, message: str, load_result: Mapping[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.load_result = load_result
+
+
+#: Per-table ``status`` values in an ingest result that mean the table failed.
+#: The successful shape is not documented in this repo, so only a status that
+#: SAYS failure is judged; an unknown status is not held against the ingest.
+_FAILED_TABLE_STATUS_PREFIXES = ("fail", "error", "abort")
+
+
+def failed_ingest_reasons(ingest_result: Any) -> list[str]:
+    """Why an ``ingest`` result reports failure, or ``[]`` when it does not.
+
+    Two signals: ``success`` present and falsy; and any per-table entry (in
+    ``ingest_result["tables"]``) whose ``status`` starts with ``fail``,
+    ``error`` or ``abort``. A non-mapping result says nothing either
+    way and is not judged.
+    """
+    if not isinstance(ingest_result, Mapping):
+        return []
+    reasons: list[str] = []
+    if "success" in ingest_result and not ingest_result["success"]:
+        detail = (
+            ingest_result.get("errors")
+            or ingest_result.get("error")
+            or ingest_result.get("phase")
+        )
+        reasons.append(f"success={ingest_result['success']!r} ({detail!r})")
+    for entry in ingest_result.get("tables") or ():
+        if not isinstance(entry, Mapping):
+            continue
+        status = entry.get("status")
+        if isinstance(status, str) and status.strip().lower().startswith(
+            _FAILED_TABLE_STATUS_PREFIXES
+        ):
+            name = entry.get("name") or entry.get("table") or entry.get("table_name")
+            reasons.append(
+                f"table {name!r} status={status!r} "
+                f"({entry.get('error') or entry.get('errors')!r})"
+            )
+    return reasons
+
+
 class BerdlMembershipUnavailableError(RuntimeError):
     """Raised when tenant membership cannot be determined.
 
@@ -538,6 +593,11 @@ class BerdlCapability:
                 membership on the target tenant.
             ValueError: Invalid table/config shape -- see
                 :func:`build_ingest_config` and :func:`select_write_mode`.
+            BerdlIngestFailedError: ``data_lakehouse_ingest.ingest`` reported
+                failure (``success`` falsy, or a table ``status`` of
+                fail/error/abort). Raised after the postflight, with the full
+                report on ``.load_result``. Before issue
+                01M9P38QV52VWB5VZZ1YPWSWG1 this RETURNED normally.
         """
         locus = self.locus()
         if locus != "in_pod":
@@ -714,7 +774,26 @@ class BerdlCapability:
                 report["new_snapshot_id"] = None
                 report["snapshot_history_error"] = str(exc)
 
-        return {"ingest_result": result, "tables": table_reports}
+        # -- Fail loudly on a failed ingest (issue 01M9P38QV52VWB5VZZ1YPWSWG1).
+        # After the postflight, so the raised report carries the row counts and
+        # snapshot ids it read; a caller can never mistake it for an append.
+        load_result = {"ingest_result": result, "tables": table_reports}
+        reasons = failed_ingest_reasons(result)
+        if reasons:
+            raise BerdlIngestFailedError(
+                "BerdlCapability.load(): data_lakehouse_ingest reported FAILURE for "
+                f"{[t['name'] for t in table_reports]!r} in {resolved_namespace!r}: "
+                + "; ".join(reasons)
+                + ". Treat nothing as written; the postflight read "
+                + ", ".join(
+                    f"{t['name']} row_count={t.get('row_count')!r} "
+                    f"new_snapshot_id={t.get('new_snapshot_id')!r}"
+                    for t in table_reports
+                )
+                + ".",
+                load_result,
+            )
+        return load_result
 
     def query(self, sql: str, *, params: Sequence[Any] | None = None, **kwargs: Any) -> Any:
         """Run a SQL query, routed by locus.

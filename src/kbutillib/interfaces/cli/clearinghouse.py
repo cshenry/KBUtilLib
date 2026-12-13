@@ -508,6 +508,9 @@ def _load_failures(envelope: dict[str, Any]) -> list[str]:
         transfer = report.get("transfer")
         if transfer:
             lines.append(str(report.get("error") or transfer))
+        # The staged (lw-18) route names a refused or failed unit's reasons
+        # in ``failures``; the driver-side route never sets that key.
+        lines.extend(str(line) for line in report.get("failures") or ())
     return lines
 
 
@@ -1611,8 +1614,18 @@ def _build_load(
     reconcile: bool,
     coverage_floor: Optional[float] = None,
     transfer_deadline_seconds: Optional[int] = None,
+    staged_prefix: Optional[str] = None,
+    dataset: Optional[str] = None,
 ) -> dict[str, Any]:
     """Build the ``load`` envelope: the ledger's outcome for each shard batch.
+
+    STAGED (lw-18): with ``staged_prefix`` the Spark-native route runs
+    (:mod:`clearinghouse_staged_ingest`), ``shard_dir`` is the delivery
+    directory and ``dataset`` may redirect the target (for example
+    ``clearinghouse_links_rehearsal``). Its envelope adds ``rows_written`` --
+    the sum of the snapshots' ``added-records`` -- and skips the namespace-wide
+    registry orphan check, whose reads are hard-wired to the production
+    namespace and would audit a namespace this load did not touch.
 
     IN-POD ONLY -- but the locus refusal happens in :func:`load_cmd` BEFORE this
     is reached, so a bare :class:`BerdlLoadRefusedError` from deep in a
@@ -1645,14 +1658,28 @@ def _build_load(
     not be exited zero over; it is also not a reason to un-mark a batch this
     load proved landed.
     """
-    result = cap.ingest_shards(
-        shard_dir,
-        run_id=run_id,
-        dry_run=dry_run,
-        reconcile=reconcile,
-        coverage_floor=coverage_floor,
-        transfer_deadline_seconds=transfer_deadline_seconds,
-    )
+    if staged_prefix is not None:
+        staged_kwargs: dict[str, Any] = {"staged_prefix": staged_prefix}
+        if dataset is not None:
+            staged_kwargs["dataset"] = dataset
+        result = cap.ingest_shards(
+            shard_dir,
+            run_id=run_id,
+            dry_run=dry_run,
+            reconcile=reconcile,
+            coverage_floor=coverage_floor,
+            transfer_deadline_seconds=transfer_deadline_seconds,
+            **staged_kwargs,
+        )
+    else:
+        result = cap.ingest_shards(
+            shard_dir,
+            run_id=run_id,
+            dry_run=dry_run,
+            reconcile=reconcile,
+            coverage_floor=coverage_floor,
+            transfer_deadline_seconds=transfer_deadline_seconds,
+        )
     warnings: list[str] = []
     # A refused or not-yet-arrived batch is a DEGRADED answer, and the
     # envelope contract says warnings is never empty for one. The exit status
@@ -1689,9 +1716,26 @@ def _build_load(
             "coverage_floor": result.get("coverage_floor"),
             "transfer_deadline_seconds": result.get("transfer_deadline_seconds"),
             "tables": result.get("tables", []),
-            "parameter_set_integrity": cap.parameter_set_orphans(),
+            **(
+                {
+                    "mode": "staged",
+                    "staged_prefix": result.get("staged_prefix"),
+                    "rows_written": result.get("rows_written"),
+                    "parameter_set_integrity": None,
+                }
+                if staged_prefix is not None
+                else {"parameter_set_integrity": cap.parameter_set_orphans()}
+            ),
         },
-        warnings=warnings,
+        warnings=warnings
+        + (
+            [
+                "staged load: the namespace-wide parameter-set orphan check was "
+                "not run (its reads are hard-wired to the production namespace)."
+            ]
+            if staged_prefix is not None
+            else []
+        ),
     )
 
 
@@ -1742,6 +1786,24 @@ def _build_load(
     "still ARRIVING rather than a failed delivery (default 6). run.json "
     "existing is not proof that the batches arrived.",
 )
+@click.option(
+    "--staged-prefix",
+    "staged_prefix",
+    default=None,
+    help="SPARK-NATIVE route (lw-18): the s3a:// prefix the delivery's "
+    "<table>/<batch_id>.parquet files were staged under. SHARD_DIR is then the "
+    "delivery directory (delivery.json, vault-shard.json); the Parquet is read "
+    "by the executors and rows written are reported from the Iceberg snapshot "
+    "summary.",
+)
+@click.option(
+    "--dataset",
+    "dataset",
+    default=None,
+    help="Target dataset (namespace) for a --staged-prefix load, e.g. "
+    "clearinghouse_links_rehearsal. Default: the production clearinghouse. "
+    "Refused without --staged-prefix.",
+)
 @click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
 def load_cmd(
     shard_dir: str,
@@ -1750,6 +1812,8 @@ def load_cmd(
     reconcile: bool,
     coverage_floor: Optional[float],
     transfer_deadline_hours: Optional[float],
+    staged_prefix: Optional[str],
+    dataset: Optional[str],
     as_json: bool,
 ) -> None:
     """Ingest a published shard run (IN-POD ONLY), fill-only and resumably.
@@ -1791,6 +1855,12 @@ def load_cmd(
     # bare BerdlLoadRefusedError from deep in a transport is not an adequate
     # answer. This resolves the locus at THIS boundary, before ingest_shards
     # touches any namespace, ledger, or transport.
+    if dataset is not None and staged_prefix is None:
+        raise click.UsageError(
+            "--dataset is only accepted with --staged-prefix: the driver-side "
+            "route's fill-only reads are hard-wired to the production namespace, "
+            "so redirecting only its writes would fill-only against the wrong table."
+        )
     _require_in_pod_or_refuse(cap, "load")
     envelope = _build_load(
         cap,
@@ -1804,6 +1874,8 @@ def load_cmd(
             if transfer_deadline_hours is None
             else int(transfer_deadline_hours * 3600)
         ),
+        staged_prefix=staged_prefix,
+        dataset=dataset,
     )
     _emit(envelope, as_json=as_json)
     # The namespace-wide orphan check's findings are a FAILURE, so the exit

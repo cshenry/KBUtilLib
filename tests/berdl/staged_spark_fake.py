@@ -154,6 +154,13 @@ class Expr:
 
         return _Fn(ne, "boolean")
 
+    def eqNullSafe(self, other):  # noqa: N802
+        other = other if isinstance(other, Expr) else _Lit(other)
+        return _Fn(lambda r: self.eval(r) == other.eval(r), "boolean")  # None == None is True
+
+    def __invert__(self):
+        return _Fn(lambda r: not bool(self.eval(r)), "boolean")
+
     __hash__ = object.__hash__
 
 

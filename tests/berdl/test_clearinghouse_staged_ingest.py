@@ -146,6 +146,7 @@ def test_first_write_lands_every_row_and_a_replay_writes_zero(lake, shard):
         assert {r["ingest_batch_id"] for r in table_rows(lake, table)} == {report["batch_id"]}
         snapshots[table] = report["snapshot_ids"]
     assert first["rows_written"] == sum(expected.values())
+    assert first["ok"] is True and first["failed_units"] == []
 
     calls_before = len(lake.load_calls)
     second = ingest(cap, shard["00"], staged)  # a NEW execution over a landed delivery
@@ -631,3 +632,84 @@ def test_without_a_shard_report_the_manifest_row_count_still_binds(lake, shard):
     report = by_name(ingest(cap, shard["00"], staged))["protein_alias"]
     assert report["action"] == "failed"
     assert any("the manifest says" in f for f in report["failures"])
+
+
+# ===========================================================================
+# Review round 1 (maestro-reviewer, 2026-12-13): stop on a failed unit, a
+# top-level verdict, and a NULL-safe metadata comparison
+# ===========================================================================
+
+
+def test_a_failed_unit_stops_the_run_so_dependents_never_land(lake, shard):
+    cap = cap_over(lake)
+    staged = stage(lake, shard["00"], "00")
+    original = None
+
+    def null_key(rows):
+        nonlocal original
+        original = rows[1]["entity_hash"]
+        rows[1]["entity_hash"] = None
+
+    _edit_staged(lake, staged, shard["00"], "protein_entity", null_key)
+    result = ingest(cap, shard["00"], staged)
+    reports = by_name(result)
+    assert reports["protein_entity"]["action"] == "failed"
+    # every unit ranked after it -- content, aliases, links -- is not attempted
+    for table in ("protein_content", "protein_alias", "protein_x_function"):
+        assert reports[table]["action"] == "not_attempted", reports[table]
+        assert any("protein_entity" in f for f in reports[table]["failures"])
+        assert ((REHEARSAL_NS, table) not in lake.lake.tables
+                or table_rows(lake, table) == []), table
+    # ... and a Python caller that never reads per-unit actions still sees it
+    assert result["ok"] is False
+    assert result["failed_units"] == [
+        "protein_entity", "protein_content", "protein_alias", "protein_x_function"]
+    # units ranked BEFORE the failure did land
+    assert reports["function_entity"]["action"] == "ingest"
+
+    # fix the staged file and re-run the same execution: the ledger resumes
+    _edit_staged(lake, staged, shard["00"], "protein_entity",
+                 lambda rows: rows[1].__setitem__("entity_hash", original))
+    again = ingest(cap, shard["00"], staged, run_id=result["run_id"])
+    assert again["ok"] is True
+    expected = rows_per_table(shard["00"])
+    for table in ("protein_entity", "protein_content", "protein_alias", "protein_x_function"):
+        assert len(table_rows(lake, table)) == expected[table], table
+
+
+def test_a_dry_run_reports_every_unit_past_a_failure(lake, shard):
+    cap = cap_over(lake)
+    staged = stage(lake, shard["00"], "00")
+    _edit_staged(lake, staged, shard["00"], "protein_entity",
+                 lambda rows: rows[1].__setitem__("entity_hash", None))
+    result = ingest(cap, shard["00"], staged, dry_run=True)
+    reports = by_name(result)
+    assert reports["protein_entity"]["action"] == "failed"
+    assert reports["protein_content"]["action"] == "would_ingest"
+    assert result["ok"] is False and result["failed_units"] == ["protein_entity"]
+    assert lake.load_calls == []
+
+
+def test_a_committed_null_metadata_against_a_real_value_is_a_conflict(lake, shard):
+    cap = cap_over(lake)
+    staged = stage(lake, shard["00"], "00")
+    kept = {}
+
+    def null_metadata(rows):
+        kept["metadata"] = rows[0]["metadata"]
+        assert kept["metadata"] is not None
+        rows[0]["metadata"] = None
+
+    _edit_staged(lake, staged, shard["00"], "protein_x_function", null_metadata)
+    first = ingest(cap, shard["00"], staged)
+    assert by_name(first)["protein_x_function"]["action"] == "ingest"
+    landed = len(table_rows(lake, "protein_x_function"))
+
+    # the same key now arrives WITH metadata: SQL ``!=`` is NULL here and would
+    # call it no conflict, and fill-only would then drop it silently
+    _edit_staged(lake, staged, shard["00"], "protein_x_function",
+                 lambda rows: rows[0].__setitem__("metadata", kept["metadata"]))
+    report = by_name(ingest(cap, shard["00"], staged))["protein_x_function"]
+    assert report["action"] == "refused"
+    assert report["endpoint_checks"]["metadata_conflicts"] == 1
+    assert len(table_rows(lake, "protein_x_function")) == landed

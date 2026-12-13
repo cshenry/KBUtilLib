@@ -662,7 +662,12 @@ envelope carries `rows_written`, their sum. A unit whose new snapshots' `added-r
 differs from the counted survivors, or whose `deleted-records` is non-zero, is
 FAILED. A replay (new execution over a landed delivery) reports `rows_ingested: 0`
 per unit and calls `load()` zero times; a resume of the same `--run-id` skips
-committed units. A refused or failed unit exits 1.
+committed units. A refused or failed unit exits 1, and it STOPS the run: every unit
+after it (they run in dependency order) is reported `not_attempted`, so content,
+aliases and links never land over entities that did not. Fix the cause and re-run
+with the same `--run-id`. A `--dry-run` keeps going and reports every unit. The
+Python result carries `ok` and `failed_units` at the top level, so a caller that
+does not read per-unit `action`s still sees a failed run.
 
 The namespace lock is taken per unit and retried with backoff (5, 10, 20, 40, 60 s;
 6 attempts) when another loader holds it.

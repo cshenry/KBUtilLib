@@ -504,10 +504,35 @@ def ingest_staged_delivery(
     if not dry_run:
         ci.write_execution(state_dir, binding)
 
+    # Units run in dependency order, so a unit that fails or is refused STOPS
+    # the run: a later content, alias or link table of the same shard would
+    # otherwise land rows describing entities that were never written. A dry
+    # run writes nothing and keeps going, so it reports every unit's verdict.
     reports: list[dict[str, Any]] = []
+    stopped_by: str | None = None
     for unit in binding["inventory"]:
-        reports.append(context.run_unit(unit))
+        if stopped_by is not None:
+            reports.append({
+                "name": unit["table"],
+                "batch_id": unit["batch_id"],
+                "action": "not_attempted",
+                "failures": [
+                    f"{unit['table']}: not attempted because {stopped_by} failed "
+                    "earlier in this run; fix it and re-run (the ledger resumes)"
+                ],
+                "rows_ingested": 0,
+                "added_records": 0,
+                "snapshot_ids": [],
+            })
+            continue
+        report = context.run_unit(unit)
+        reports.append(report)
+        if report.get("action") in _FAILED_ACTIONS and not dry_run:
+            stopped_by = str(unit["table"])
+    failed_units = [str(r["name"]) for r in reports if r.get("action") in _FAILED_ACTIONS]
     return {
+        "ok": not failed_units,
+        "failed_units": failed_units,
         "mode": "staged",
         "run_id": execution_id,
         "execution_id": execution_id,
@@ -521,6 +546,10 @@ def ingest_staged_delivery(
         "rows_written": sum(int(r.get("added_records") or 0) for r in reports),
         "tables": reports,
     }
+
+
+#: Unit actions that mean the unit's rows did NOT land and the run is not done.
+_FAILED_ACTIONS = frozenset({"failed", "refused", "not_attempted"})
 
 
 def _fqn(write_ns: str, table: str, *suffix: str) -> str:
@@ -863,7 +892,9 @@ class _Context:
         )
         conflicts = int(
             aligned.join(committed, on=list(JOIN_KEY_COLUMNS), how="inner")
-            .filter(F.col("metadata") != F.col("committed_metadata"))
+            # Null-safe: ``!=`` is NULL when either side is NULL, which would
+            # pass a committed NULL against an incoming value as "no conflict".
+            .filter(~F.col("metadata").eqNullSafe(F.col("committed_metadata")))
             .count()
         )
         checks["metadata_conflicts"] = conflicts

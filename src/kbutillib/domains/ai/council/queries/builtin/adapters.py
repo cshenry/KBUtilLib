@@ -321,8 +321,38 @@ def reaction_pickup_v4(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[
 PICKUP_V3_MAX_ALSO = 4
 
 
+def _pickup_v3_shape(spec: Any) -> str:
+    """Which output shape this spec's proposer asks for: ``primary`` or ``list``.
+
+    Read from the SPEC's schema, not from the reply's keys. The ladder runs the
+    same adapter over two output shapes -- contract section 5: "Below L5,
+    ``ranked`` is V4's ``picked_reactions`` in emitted order, as now" -- and
+    sniffing the reply cannot tell "this rung does not use primary" from "the
+    model omitted primary", which is a decline. Keying on the spec makes a
+    missing key mean the same thing it means in the schema that asked for it.
+    """
+    try:
+        properties = spec.roles["proposer"].json_schema["properties"]
+    except Exception:  # noqa: BLE001 -- a spec without a proposer schema
+        return "primary"
+    return "primary" if "primary" in properties else "list"
+
+
 def reaction_pickup_v3(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[str, Any]:
-    """``ranked = [primary] + also`` (CONTRACT-rev2-2026-12-10 section 5).
+    """``ranked = [primary] + also``, or ``picked_reactions`` below L5.
+
+    (CONTRACT-rev2-2026-12-10 section 5.)
+
+    TWO SHAPES, because the ladder's rungs L1-L4 keep V4's output schema and
+    only L5 introduces primary/also. Below L5 ``ranked`` is
+    ``picked_reactions`` IN EMITTED ORDER, which the contract states
+    explicitly; from L5 up it is ``[primary] + also``.
+
+    Getting this wrong is silent and total: an adapter that reads only
+    ``primary`` turns every L1-L4 answer into an empty selection, so all 400
+    items score as declines, the calls all report ``ok``, and the rung reads
+    as Acc@1 = 0.000 rather than as a bug. Measured on h100 2026-12-13 --
+    L1's two ALCF cells came back 400/400 ok with decline_rate 1.000.
 
     The ORDER is the whole point of this adapter, and it is why @3 cannot reuse
     @2's. Acc@1 -- the contract's primary metric (D1) -- scores ``ranked[0]``,
@@ -371,15 +401,30 @@ def reaction_pickup_v3(spec: Any, role: str, parsed: Mapping[str, Any]) -> Dict[
     # usable signal (filtering to "high" LOWERED Acc@1 on two of three seats),
     # which is why @3 stopped asking and why nothing downstream may read these
     # as if the model had said them.
-    add(parsed.get("primary"), "high")
-    also = list(parsed.get("also") or ())
-    if len(also) > PICKUP_V3_MAX_ALSO:
-        raise InvalidOutput(
-            f"reaction_pickup@3 proposer returned {len(also)} 'also' entries; "
-            f"the answer schema allows at most {PICKUP_V3_MAX_ALSO}"
-        )
-    for entry in also:
-        add(entry, "medium")
+    if _pickup_v3_shape(spec) == "primary":
+        add(parsed.get("primary"), "high")
+        also = list(parsed.get("also") or ())
+        if len(also) > PICKUP_V3_MAX_ALSO:
+            raise InvalidOutput(
+                f"reaction_pickup@3 proposer returned {len(also)} 'also' entries; "
+                f"the answer schema allows at most {PICKUP_V3_MAX_ALSO}"
+            )
+        for entry in also:
+            add(entry, "medium")
+    else:
+        picks = list(parsed.get("picked_reactions") or ())
+        if len(picks) > PICKUP_MAX_PICKS:
+            raise InvalidOutput(
+                f"reaction_pickup@3 proposer returned {len(picks)} picks; the "
+                f"answer schema allows at most {PICKUP_MAX_PICKS}"
+            )
+        # Emitted order, deliberately: below L5 the prompt does not nominate a
+        # primary, so position 1 is whatever the model led with, and that is
+        # what Acc@1 scores. Re-sorting here would invent an ordering the model
+        # was never asked for and would make L5's "name a primary" change
+        # unmeasurable against it.
+        for entry in picks:
+            add(entry, "medium")
 
     return {
         "picked": picked,

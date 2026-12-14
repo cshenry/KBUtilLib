@@ -96,3 +96,16 @@ def test_create_narrative_accepts_the_live_struct_reply_and_legacy_tuples():
     impl._narrative_service.create_new_narrative.return_value = {
         "workspaceInfo": [77, "u:n"], "narrativeInfo": [3, "Narrative.3", "T", "", 1, "u", 77]}
     assert impl.create_narrative("t") == "77/3"
+
+
+def test_audit_cell_shows_ee2_job_times_not_ledger_bookkeeping_times():
+    from datetime import datetime, timezone
+    from kbutillib.domains.kbase.kb_narrative_audit import render_app_run_cell_markdown
+
+    rec = JobRecord(job_id="j", method="m.run", state=JobState.COMPLETED,
+                    ee2_raw={"created": 1797264860000, "finished": 1797264941000})
+    md = render_app_run_cell_markdown(rec)
+    assert f"**Submitted:** {datetime.fromtimestamp(1797264860, tz=timezone.utc).isoformat()}" in md
+    assert f"**Finished:** {datetime.fromtimestamp(1797264941, tz=timezone.utc).isoformat()}" in md
+    bare = render_app_run_cell_markdown(JobRecord(job_id="k", method="m.run", state=JobState.COMPLETED))
+    assert "**Submitted:**" in bare and "**Finished:**" in bare      # falls back to ledger times

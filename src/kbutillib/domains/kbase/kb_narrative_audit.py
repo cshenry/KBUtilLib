@@ -159,6 +159,22 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
     return ordered
 
 
+def _ee2_times(record: JobRecord) -> tuple:
+    """(submitted, finished) as ISO strings. EE2's own ``created``/``finished`` (epoch ms,
+    kept in ``ee2_raw``) when present; the ledger's created_at/updated_at are bookkeeping
+    times (updated_at is reset on every store write), used only as a fallback."""
+    from datetime import datetime, timezone
+
+    raw = record.ee2_raw or {}
+
+    def _ms(key):
+        v = raw.get(key)
+        return datetime.fromtimestamp(v / 1000, tz=timezone.utc).isoformat() if isinstance(v, (int, float)) else None
+
+    return (_ms("created") or record.created_at.isoformat(),
+            _ms("finished") or record.updated_at.isoformat())
+
+
 def render_app_run_cell_markdown(record: JobRecord) -> str:
     """Build the markdown audit-cell source for one terminal ``JobRecord``.
 
@@ -182,8 +198,9 @@ def render_app_run_cell_markdown(record: JobRecord) -> str:
         lines.append(f"- **Service version:** `{service_ver}`")
     lines.append(f"- **Job ID:** `{record.job_id}`")
     lines.append(f"- **State:** {outcome}")
-    lines.append(f"- **Submitted:** {record.created_at.isoformat()}")
-    lines.append(f"- **Finished:** {record.updated_at.isoformat()}")
+    submitted, finished = _ee2_times(record)
+    lines.append(f"- **Submitted:** {submitted}")
+    lines.append(f"- **Finished:** {finished}")
 
     params_summary = _params_summary(run_params.get("params"))
     if params_summary:

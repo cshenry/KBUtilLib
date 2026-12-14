@@ -109,3 +109,12 @@ def test_audit_cell_shows_ee2_job_times_not_ledger_bookkeeping_times():
     assert f"**Finished:** {datetime.fromtimestamp(1797264941, tz=timezone.utc).isoformat()}" in md
     bare = render_app_run_cell_markdown(JobRecord(job_id="k", method="m.run", state=JobState.COMPLETED))
     assert "**Submitted:**" in bare and "**Finished:**" in bare      # falls back to ledger times
+
+
+def test_output_upas_come_from_the_job_output_not_its_inputs():
+    from kbutillib.domains.kbase.kb_narrative_audit import extract_output_upas
+
+    raw = {"job_input": {"params": [{"genome_refs": ["1/3/1"], "gapfilling_media_list": ["262/473/2"]}]},
+           "job_output": {"result": [{"report_ref": "1/7/1"}]}}
+    assert extract_output_upas(raw) == ["1/7/1"]
+    assert extract_output_upas({"result": [{"report_ref": "1/7/1"}], "job_input": {"x": "1/3/1"}}) == ["1/7/1"]

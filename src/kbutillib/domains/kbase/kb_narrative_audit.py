@@ -133,7 +133,12 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
     (``JobRecord.ee2_raw`` / the terminal ``JobReport.result``). Walks the
     raw structure for UPA-shaped strings; de-duplicates, preserves first-
     seen order. Never fabricates -- returns ``[]`` when nothing UPA-shaped
-    is found."""
+    is found.
+
+    Only the job's OUTPUT is walked: ``job_output`` when the payload is a full
+    ``check_job`` record (whose ``job_input`` holds every input ref), else the
+    payload itself minus any ``job_input``. Walking the whole record reported
+    the job's inputs (genome, media, templates) as its outputs."""
     if not ee2_raw:
         return []
     found: List[str] = []
@@ -143,13 +148,14 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
             if _looks_like_upa(node):
                 found.append(node)
         elif isinstance(node, dict):
-            for v in node.values():
-                _walk(v)
+            for k, v in node.items():
+                if k != "job_input":
+                    _walk(v)
         elif isinstance(node, (list, tuple)):
             for v in node:
                 _walk(v)
 
-    _walk(ee2_raw)
+    _walk(ee2_raw["job_output"] if isinstance(ee2_raw, dict) and "job_output" in ee2_raw else ee2_raw)
     seen: set = set()
     ordered: List[str] = []
     for upa in found:

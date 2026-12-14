@@ -118,6 +118,8 @@ def build_app(*, capability=None, reader=None, state_path=None, root_path="",
             yield
         finally:
             jobs.close()
+            # Idle Trino connections the reader pooled across requests.
+            reader.close()
 
     # Starlette needs a prefix without a final slash to route requests that
     # arrive with that prefix. url() adds the slash back for the home URL.

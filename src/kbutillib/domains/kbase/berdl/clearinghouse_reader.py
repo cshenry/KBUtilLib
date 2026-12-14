@@ -21,7 +21,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import wraps
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import monotonic
 
 from . import clearinghouse_schema as schema
@@ -34,6 +34,14 @@ except ImportError:  # off-pod readers need not have the trino client
     _NamedRowTuple = ()
 
 _NAMESPACE = schema.CLEARINGHOUSE_NAMESPACE
+# In-pod a Trino connection takes about a second to open while a query on an
+# already-open one takes tens of milliseconds, so the explorer's genome grid --
+# around ninety sequential queries -- spent nearly all of its section opening
+# connections (KBUtilLib#145). Idle connections are kept per reader and handed
+# back out. The cap matches the widest concurrent read (_metadata_map), and the
+# age bound keeps a connection from carrying a rotated KBase token for long.
+_POOL_MAX = 8
+_POOL_MAX_AGE_S = 300.0
 _HASH = re.compile(r"[0-9a-f]{64}")
 _EPOCH = "1970-01-01 00:00:00 UTC"
 _OBSERVATION_KEY = ("observed_at", "ingest_batch_id")
@@ -401,6 +409,19 @@ def _worker(operation, seconds, cancel=None):
         raise BerdlDeadlineExceeded("BERDL section deadline exceeded") from exc
 
 
+def _close_quietly(resource):
+    """Close a cursor or connection we are discarding, never raising.
+
+    A connection is discarded exactly when something has already gone wrong
+    with it -- a cancelled query, a stale pooled handle -- so a failure to
+    close it says nothing the caller needs and must not mask the real error.
+    """
+    try:
+        resource.close()
+    except Exception:
+        pass
+
+
 class ClearinghouseReader:
     """Read clearinghouse tables using Trino or the BERDL REST transport."""
 
@@ -420,6 +441,9 @@ class ClearinghouseReader:
         self._active = ContextVar("clearinghouse_read_section", default=None)
         self._layouts = {}
         self._inventory = None
+        # Idle Trino connections as (connection, opened_at), newest last.
+        self._pool = []
+        self._pool_lock = Lock()
 
     @contextmanager
     def section(self):
@@ -442,39 +466,104 @@ class ClearinghouseReader:
             raise BerdlDeadlineExceeded("BERDL section deadline exceeded")
         return remaining
 
+    def _checkout(self):
+        """Take an idle Trino connection, or open one.
+
+        Returns the connection, when it was opened, and whether it came from
+        the pool -- which the caller needs, because an idle connection can have
+        been closed by the server or be carrying a token that has since
+        rotated, and only a pooled one is worth retrying on a fresh handle.
+        """
+        cutoff = monotonic() - _POOL_MAX_AGE_S
+        expired, found = [], None
+        with self._pool_lock:
+            while self._pool:
+                connection, opened_at = self._pool.pop()
+                if opened_at >= cutoff:
+                    found = (connection, opened_at)
+                    break
+                expired.append(connection)
+        for connection in expired:
+            _close_quietly(connection)
+        if found is not None:
+            return found[0], found[1], True
+        transport = self.capability._get_transport()
+        return transport.trino_connection(connector="iceberg"), monotonic(), False
+
+    def _checkin(self, connection, opened_at, cancelled):
+        """Return a connection to the idle pool, or close it.
+
+        One lock acquisition covers the cancelled check and the append
+        together. Without that, a deadline firing between them would leave the
+        connection it had just closed sitting in the pool for the next query.
+        """
+        with self._pool_lock:
+            if not cancelled.is_set() and len(self._pool) < _POOL_MAX:
+                self._pool.append((connection, opened_at))
+                return
+        _close_quietly(connection)
+
+    def close(self):
+        """Close every idle pooled connection. Reusable afterwards."""
+        with self._pool_lock:
+            idle, self._pool = self._pool, []
+        for connection, _ in idle:
+            _close_quietly(connection)
+
     def _trino(self, sql, params, seconds):
         cancelled = Event()
         resources = {}
 
-        def query():
-            connection = self.capability._get_transport().trino_connection(connector="iceberg")
-            resources["connection"] = connection
+        def run(connection):
+            cursor = connection.cursor()
+            resources["cursor"] = cursor
             try:
-                cursor = connection.cursor()
-                resources["cursor"] = cursor
-                try:
-                    if cancelled.is_set():
-                        raise BerdlDeadlineExceeded("BERDL section deadline exceeded")
-                    if params:
-                        cursor.execute(sql, params)
-                    else:
-                        cursor.execute(sql)
-                    columns = [column[0] for column in cursor.description or ()]
-                    return [dict(zip(columns, row)) for row in cursor.fetchall()]
-                finally:
-                    cursor.close()
+                if cancelled.is_set():
+                    raise BerdlDeadlineExceeded("BERDL section deadline exceeded")
+                if params:
+                    cursor.execute(sql, params)
+                else:
+                    cursor.execute(sql)
+                columns = [column[0] for column in cursor.description or ()]
+                return [dict(zip(columns, row)) for row in cursor.fetchall()]
             finally:
-                connection.close()
+                resources.pop("cursor", None)
+                # Closing the cursor cancels any still-running query, which is
+                # what makes the connection safe to hand to the next caller.
+                _close_quietly(cursor)
+
+        def query():
+            retried = False
+            while True:
+                connection, opened_at, pooled = self._checkout()
+                resources["connection"] = connection
+                try:
+                    rows = run(connection)
+                except Exception:
+                    resources.pop("connection", None)
+                    _close_quietly(connection)
+                    if pooled and not retried and not cancelled.is_set():
+                        retried = True
+                        continue
+                    raise
+                resources.pop("connection", None)
+                self._checkin(connection, opened_at, cancelled)
+                return rows
 
         def cancel():
-            cancelled.set()
+            with self._pool_lock:
+                cancelled.set()
+                connection = resources.get("connection")
+                # The worker may have pooled it in the instant before this lock.
+                self._pool[:] = [
+                    entry for entry in self._pool if entry[0] is not connection
+                ]
             cursor = resources.get("cursor")
             if cursor is not None:
                 Thread(target=cursor.cancel, daemon=True).start()
                 # Closing also interrupts a stalled client request independently of cancel().
-            connection = resources.get("connection")
             if connection is not None:
-                Thread(target=connection.close, daemon=True).start()
+                Thread(target=lambda: _close_quietly(connection), daemon=True).start()
 
         return _worker(query, seconds, cancel)
 

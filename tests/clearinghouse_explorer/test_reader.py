@@ -454,3 +454,123 @@ def test_commit_between_pages_of_one_section_is_still_detected(fake):
             reader.edges(JOIN, GENOME, "in", after=first.next_cursor, limit=999)
         assert JOIN not in section.snapshots
         assert reader.snapshot(JOIN) == 999
+
+
+class _CountingTrino:
+    """A transport whose connections record every query run through them."""
+
+    def __init__(self, fail_on_reuse=False):
+        self.opened = []
+        self.fail_on_reuse = fail_on_reuse
+
+    def trino_connection(self, *, connector):
+        assert connector == "iceberg"
+        transport = self
+
+        class Connection:
+            def __init__(self):
+                self.queries = []
+                transport.opened.append(self)
+
+            def cursor(self):
+                return self
+
+            def execute(self, sql, params=None):
+                reused = bool(self.queries)
+                self.queries.append(sql)
+                if reused and transport.fail_on_reuse:
+                    raise OSError("connection reset by peer")
+                if sql.startswith("SHOW TABLES"):
+                    self.description = [("Table",)]
+                    self.rows = [(schema.PROTEIN_X_FUNCTION,), (JOIN,)]
+                else:
+                    self.description = [("page_key",), ("snapshot_id",)]
+                    self.rows = []
+
+            def fetchall(self):
+                return self.rows
+
+            def close(self):
+                pass
+
+        return Connection()
+
+
+def _in_pod(monkeypatch, transport, **kwargs):
+    cap = BerdlCapability()
+    monkeypatch.setattr(cap, "locus", lambda: "in_pod")
+    monkeypatch.setattr(cap, "_get_transport", lambda: transport)
+    return ClearinghouseReader(cap, **kwargs)
+
+
+def test_in_pod_trino_reuses_one_connection_across_sequential_queries(monkeypatch):
+    # In-pod a connection costs about a second to open and a query on an open
+    # one tens of milliseconds, so the grid's ninety-odd sequential reads must
+    # not open ninety-odd connections (KBUtilLib#145).
+    transport = _CountingTrino()
+    reader = _in_pod(monkeypatch, transport)
+    for _ in range(5):
+        reader.table_names(fresh=True)
+    assert len(transport.opened) == 1
+    assert len(transport.opened[0].queries) == 5
+
+
+def test_in_pod_trino_does_not_pool_a_connection_a_deadline_cancelled(monkeypatch):
+    cancelled, closed, executing = Event(), Event(), Event()
+
+    class Connection:
+        def cursor(self):
+            return self
+
+        def execute(self, sql):
+            executing.set()
+            cancelled.wait(2)
+
+        def cancel(self):
+            cancelled.set()
+
+        def close(self):
+            closed.set()
+
+    class Transport:
+        def trino_connection(self, *, connector):
+            return Connection()
+
+    reader = _in_pod(monkeypatch, Transport(), timeout_s=0.15)
+    with pytest.raises(BerdlDeadlineExceeded):
+        reader.inventory()
+    assert executing.is_set() and cancelled.wait(1) and closed.wait(1)
+    assert reader._pool == []
+
+
+def test_in_pod_trino_retries_a_stale_pooled_connection_on_a_fresh_one(monkeypatch):
+    # A pooled connection can have been closed by the server, or carry a token
+    # that has since rotated. One retry, and only for a connection that came
+    # from the pool -- a fresh one failing is a real failure.
+    transport = _CountingTrino(fail_on_reuse=True)
+    reader = _in_pod(monkeypatch, transport)
+    first = reader.table_names(fresh=True)
+    assert first and len(transport.opened) == 1
+    assert reader.table_names(fresh=True) == first
+    assert len(transport.opened) == 2
+
+
+def test_in_pod_trino_drops_a_pooled_connection_past_its_age_bound(monkeypatch):
+    import kbutillib.domains.kbase.berdl.clearinghouse_reader as module
+
+    transport = _CountingTrino()
+    reader = _in_pod(monkeypatch, transport)
+    reader.table_names(fresh=True)
+    assert len(reader._pool) == 1
+    monkeypatch.setattr(module, "_POOL_MAX_AGE_S", -1.0)
+    reader.table_names(fresh=True)
+    assert len(transport.opened) == 2
+
+
+def test_reader_close_drains_the_idle_pool(monkeypatch):
+    transport = _CountingTrino()
+    reader = _in_pod(monkeypatch, transport)
+    reader.table_names(fresh=True)
+    assert len(reader._pool) == 1
+    reader.close()
+    assert reader._pool == []

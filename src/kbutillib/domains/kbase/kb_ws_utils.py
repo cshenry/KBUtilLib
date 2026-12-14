@@ -1014,7 +1014,7 @@ class KBWSUtilsImpl:
         added to ``kbase_endpoints.py``.
         """
         if self._narrative_service is None:
-            from .installed_clients.NarrativeServiceClient import NarrativeService
+            from ...installed_clients.NarrativeServiceClient import NarrativeService
 
             wizard_url = service_url("service_wizard", self.kb_version)
             self._narrative_service = NarrativeService(
@@ -1066,23 +1066,26 @@ class KBWSUtilsImpl:
         """
         params = {"markdown": "", "title": title, "includeIntroCell": 1}
         result = self._narrative_service_client().create_new_narrative(params)
-        narrative_info = result.get("narrativeInfo") or []
-        if len(narrative_info) < 5:
-            raise RuntimeError(
-                f"create_new_narrative returned an unexpected narrativeInfo "
-                f"shape: {narrative_info!r}"
-            )
-        ws_info = result.get("workspaceInfo") or []
-        if ws_info:
-            wsid = ws_info[0]
-        elif len(narrative_info) > 6:
-            wsid = narrative_info[6]
+        # The live service returns both infos as structs (dicts keyed id/wsid/...),
+        # per NarrativeService.spec; older clients documented tuples. Accept both.
+        narrative_info = result.get("narrativeInfo") or {}
+        ws_info = result.get("workspaceInfo") or {}
+        if isinstance(narrative_info, dict):
+            objid, wsid = narrative_info.get("id"), narrative_info.get("wsid")
+        elif len(narrative_info) >= 5:
+            objid, wsid = narrative_info[0], (narrative_info[6] if len(narrative_info) > 6 else None)
         else:
+            objid, wsid = None, None
+        if isinstance(ws_info, dict):
+            wsid = ws_info.get("id", wsid)
+        elif ws_info:
+            wsid = ws_info[0]
+        if objid is None or wsid is None:
             raise RuntimeError(
-                "create_new_narrative response carries neither workspaceInfo "
-                "nor a wsid-bearing narrativeInfo"
+                f"create_new_narrative returned an unexpected shape: "
+                f"workspaceInfo={ws_info!r} narrativeInfo={narrative_info!r}"
             )
-        return f"{wsid}/{narrative_info[0]}"
+        return f"{wsid}/{objid}"
 
     def resolve_narrative(
         self, workspace_id: int, narrative_ref: Optional[str] = None

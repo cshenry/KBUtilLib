@@ -73,3 +73,26 @@ def test_audit_callback_renders_from_the_runners_own_ledger(tmp_path):
     handle = JobHandle(job_id="j", app_id="m/a", wsid=9, meta={"narrative_ref": "9/1"})
     runner.audit_callback()(JobReport(handle=handle, state="completed", result={}))
     ws.append_app_run_audit.assert_called_once_with("9/1", 9, job_store=jobs.store)
+
+
+def test_narrative_service_client_import_resolves():
+    """create_narrative's client import was also left on a path the domains/ reorg removed."""
+    impl = _impl(MagicMock())
+    impl.kb_version = "prod"
+    with patch("kbutillib.installed_clients.NarrativeServiceClient.NarrativeService") as ns:
+        impl._narrative_service_client()
+    ns.assert_called_once()
+
+
+def test_create_narrative_accepts_the_live_struct_reply_and_legacy_tuples():
+    """The live NarrativeService returns workspaceInfo/narrativeInfo as dicts; create_narrative
+    raised KeyError: 0 after the Narrative had already been created."""
+    impl = _impl(MagicMock())
+    impl._narrative_service = MagicMock()
+    impl._narrative_service.create_new_narrative.return_value = {
+        "workspaceInfo": {"id": 280591, "name": "u:narrative_1"},
+        "narrativeInfo": {"id": 1, "name": "Narrative.1", "version": 1, "wsid": 280591}}
+    assert impl.create_narrative("t") == "280591/1"
+    impl._narrative_service.create_new_narrative.return_value = {
+        "workspaceInfo": [77, "u:n"], "narrativeInfo": [3, "Narrative.3", "T", "", 1, "u", 77]}
+    assert impl.create_narrative("t") == "77/3"

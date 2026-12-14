@@ -231,9 +231,16 @@ def render_audit_cells(records: Iterable[JobRecord]) -> List[dict]:
     """The COMPLETE, freshly-rendered set of audit cells for *records*
     (already scoped to one workspace by the caller). Only TERMINAL jobs
     are rendered (a still-running job has nothing to report yet); sorted
-    oldest-first by ``updated_at`` so re-renders are deterministic."""
+    oldest-first by EE2 submit time (ledger ``created_at`` as fallback) so the
+    cells follow the order the apps ran. ``updated_at`` is NOT used: every
+    ``JobStore.upsert`` resets it, so refreshing a job reordered the cells."""
     terminal = [r for r in records if r.state.is_terminal]
-    terminal.sort(key=lambda r: (r.updated_at, r.job_id))
+
+    def _submitted_ms(r: JobRecord) -> float:
+        v = (r.ee2_raw or {}).get("created")
+        return float(v) if isinstance(v, (int, float)) else r.created_at.timestamp() * 1000
+
+    terminal.sort(key=lambda r: (_submitted_ms(r), r.job_id))
     return [
         {
             "cell_type": "markdown",

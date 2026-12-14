@@ -118,3 +118,14 @@ def test_output_upas_come_from_the_job_output_not_its_inputs():
            "job_output": {"result": [{"report_ref": "1/7/1"}]}}
     assert extract_output_upas(raw) == ["1/7/1"]
     assert extract_output_upas({"result": [{"report_ref": "1/7/1"}], "job_input": {"x": "1/3/1"}}) == ["1/7/1"]
+
+
+def test_audit_cells_follow_submit_order_even_after_a_refresh():
+    from kbutillib.domains.kbase.kb_narrative_audit import render_audit_cells
+
+    first = JobRecord(job_id="a-rast", method="RAST.run", state=JobState.COMPLETED, ee2_raw={"created": 1000})
+    second = JobRecord(job_id="b-build", method="MS.build", state=JobState.COMPLETED, ee2_raw={"created": 2000})
+    from datetime import datetime, timezone
+    first.updated_at = datetime.now(timezone.utc)           # refreshed last: must not move it after `second`
+    cells = render_audit_cells([second, first])
+    assert "a-rast" in cells[0]["source"] and "b-build" in cells[1]["source"]

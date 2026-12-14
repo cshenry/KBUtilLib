@@ -9,6 +9,7 @@ import re
 import stat
 import tempfile
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
@@ -57,16 +58,41 @@ def _validate_manifest(manifest: dict) -> None:
             raise ValueError("serve_only sets require private visibility")
 
 
+@contextmanager
+def _staging_directory(*, dir, prefix):
+    temporary = tempfile.TemporaryDirectory(dir=dir, prefix=prefix)
+    try:
+        yield Path(temporary.name)
+    except BaseException:
+        # Preserve the operation's exception if staging removal also fails.
+        with suppress(OSError):
+            temporary.cleanup()
+        raise
+    else:
+        temporary.cleanup()
+
+
+def _close_mappings(matrices):
+    # NumPy exposes no public memmap close method. Explicitly close the mmap
+    # even when a view (including one held by a traceback) still refers to it.
+    for matrix in matrices.values():
+        matrix._mmap.close()
+    matrices.clear()
+
+
 def _open_member(path: Path):
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     if not stat.S_ISREG(path.lstat().st_mode):
         raise ValueError(f"{path.name}: expected a regular file")
     descriptor = os.open(path, flags)
-    info = os.fstat(descriptor)
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError(f"{path.name}: expected a regular file with one link")
+        return os.fdopen(descriptor, "rb")
+    except BaseException:
         os.close(descriptor)
-        raise ValueError(f"{path.name}: expected a regular file with one link")
-    return os.fdopen(descriptor, "rb")
+        raise
 
 
 def _matrix(path: Path, rows: int, model: dict) -> np.ndarray:
@@ -164,12 +190,20 @@ class EmbeddingSet:
         if manifest["n_sequences"] != len(ids):
             raise ValueError("n_sequences does not match ids.txt")
         positions = {identifier: index for index, identifier in enumerate(ids)}
-        matrices = {}
-        for key, model in manifest["models"].items():
-            matrix = _matrix(root / f"{key}.npy", len(ids), model)
-            _validate_rows(matrix, ids, positions, model)
-            matrices[key] = matrix
-        return cls(root, manifest, ids, positions, matrices)
+        result = cls(root, manifest, ids, positions, {})
+        result._map_matrices(validate_rows=True)
+        return result
+
+    def _map_matrices(self, *, validate_rows: bool) -> None:
+        try:
+            for key, model in self.manifest["models"].items():
+                matrix = _matrix(self.path / f"{key}.npy", len(self.ids), model)
+                self._matrices[key] = matrix
+                if validate_rows:
+                    _validate_rows(matrix, self.ids, self._positions, model)
+        except BaseException:
+            _close_mappings(self._matrices)
+            raise
 
     @classmethod
     def write(
@@ -193,8 +227,8 @@ class EmbeddingSet:
         _validate_manifest(document)
         if matrices.keys() != document["models"].keys():
             raise ValueError("matrix keys must match manifest models")
-        with tempfile.TemporaryDirectory(dir=root.parent, prefix=".embedding-set-") as staging:
-            staged = Path(staging) / "set"
+        with _staging_directory(dir=root.parent, prefix=".embedding-set-") as staging:
+            staged = staging / "set"
             staged.mkdir(mode=0o700)
             manifest_text = json.dumps(document, ensure_ascii=False, sort_keys=True,
                                        separators=(",", ":"), allow_nan=False)
@@ -204,13 +238,19 @@ class EmbeddingSet:
                 array = np.asarray(matrix, dtype="<f4", order="C")
                 np.save(staged / f"{key}.npy", array, allow_pickle=False)
             result = cls.open(staged)
+            result.close()
             staged.rename(root)
-            result.path = root
+        result.path = root
+        # The rename published the files whose rows were already validated.
+        result._map_matrices(validate_rows=False)
         return result
 
     def close(self) -> None:
-        """Release this set's matrices and clean up an owned download directory."""
-        self._matrices.clear()
+        """Release mappings, then clean up any owned download directory.
+
+        Arrays previously obtained from this set must no longer be used.
+        """
+        _close_mappings(self._matrices)
         if self._temporary_directory is not None:
             self._temporary_directory.cleanup()
             self._temporary_directory = None
@@ -222,6 +262,7 @@ class EmbeddingSet:
         self.close()
 
     def vectors(self, key: str) -> np.ndarray:
+        """Return the read-only matrix, which is valid only until close()."""
         return self._matrices[key]
 
     def get(self, key: str, identifier: str) -> np.ndarray:

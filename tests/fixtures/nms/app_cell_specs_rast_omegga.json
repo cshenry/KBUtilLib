@@ -1,0 +1,495 @@
+{
+ "omegga": {
+  "behavior": {
+   "kb_service_input_mapping": [
+    {
+     "narrative_system_variable": "workspace",
+     "target_property": "workspace"
+    },
+    {
+     "input_parameter": "genome_refs",
+     "target_property": "genome_refs",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "gapfilling_media_list",
+     "target_property": "gapfilling_media_list",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "suffix",
+     "target_property": "suffix"
+    },
+    {
+     "input_parameter": "run_gapfilling",
+     "target_property": "run_gapfilling"
+    },
+    {
+     "input_parameter": "gapfilling_media_list",
+     "target_property": "gapfilling_media_list"
+    },
+    {
+     "input_parameter": "atp_safe",
+     "target_property": "atp_safe"
+    },
+    {
+     "input_parameter": "change_to_complete",
+     "target_property": "change_to_complete"
+    },
+    {
+     "input_parameter": "forced_atp_list",
+     "target_property": "forced_atp_list"
+    },
+    {
+     "input_parameter": "expression_refs",
+     "target_property": "expression_refs",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "expression_conditions",
+     "target_property": "expression_conditions"
+    },
+    {
+     "input_parameter": "gs_template",
+     "target_property": "gs_template"
+    },
+    {
+     "input_parameter": "gs_template_ref",
+     "target_property": "gs_template_ref",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "core_template_ref",
+     "target_property": "core_template_ref",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "gapfilling_mode",
+     "target_property": "gapfilling_mode"
+    }
+   ],
+   "kb_service_method": "build_metabolic_models",
+   "kb_service_name": "ModelSEEDReconstruction",
+   "kb_service_output_mapping": [
+    {
+     "service_method_output_path": [
+      "0",
+      "report_name"
+     ],
+     "target_property": "report_name"
+    },
+    {
+     "service_method_output_path": [
+      "0",
+      "report_ref"
+     ],
+     "target_property": "report_ref"
+    },
+    {
+     "narrative_system_variable": "workspace",
+     "target_property": "workspace"
+    }
+   ],
+   "kb_service_version": "061b8d25e7bc0527c4d4c2e72c4161869169117f"
+  },
+  "fixed_parameters": [],
+  "info": {
+   "app_type": "app",
+   "git_commit_hash": "061b8d25e7bc0527c4d4c2e72c4161869169117f",
+   "id": "ModelSEEDReconstruction/build_metabolic_models",
+   "module_name": "ModelSEEDReconstruction",
+   "name": "MS2 - Build Prokaryotic Metabolic Models with OMEGGA",
+   "subtitle": "Using ModelSEED2 pipeline, construct draft metabolic models based on input annotated genomes.",
+   "ver": "2.0.0"
+  },
+  "job_id_output_field": "docker",
+  "parameters": [
+   {
+    "allow_multiple": 1,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "genome_refs"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     ".mdl"
+    ],
+    "field_type": "text",
+    "id": "suffix"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "1"
+    ],
+    "field_type": "checkbox",
+    "id": "run_gapfilling"
+   },
+   {
+    "allow_multiple": 1,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "gapfilling_media_list"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "change_to_complete"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "1"
+    ],
+    "field_type": "checkbox",
+    "id": "atp_safe"
+   },
+   {
+    "allow_multiple": 1,
+    "default_values": [
+     ""
+    ],
+    "field_type": "dropdown",
+    "id": "forced_atp_list"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "auto"
+    ],
+    "field_type": "dropdown",
+    "id": "gs_template"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "gs_template_ref"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "core_template_ref"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "Sequential"
+    ],
+    "field_type": "dropdown",
+    "id": "gapfilling_mode"
+   },
+   {
+    "allow_multiple": 1,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "expression_refs"
+   },
+   {
+    "allow_multiple": 1,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "expression_conditions"
+   }
+  ],
+  "widgets": {
+   "input": "null",
+   "output": "no-display"
+  }
+ },
+ "rast": {
+  "behavior": {
+   "kb_service_input_mapping": [
+    {
+     "input_parameter": "input_genome",
+     "target_property": "input_genome",
+     "target_type_transform": "resolved-ref"
+    },
+    {
+     "input_parameter": "call_features_rRNA_SEED",
+     "target_property": "call_features_rRNA_SEED"
+    },
+    {
+     "input_parameter": "call_features_tRNA_trnascan",
+     "target_property": "call_features_tRNA_trnascan"
+    },
+    {
+     "input_parameter": "call_selenoproteins",
+     "target_property": "call_selenoproteins"
+    },
+    {
+     "input_parameter": "call_pyrrolysoproteins",
+     "target_property": "call_pyrrolysoproteins"
+    },
+    {
+     "input_parameter": "call_features_repeat_region_SEED",
+     "target_property": "call_features_repeat_region_SEED"
+    },
+    {
+     "input_parameter": "call_features_strep_suis_repeat",
+     "target_property": "call_features_strep_suis_repeat"
+    },
+    {
+     "input_parameter": "call_features_strep_pneumo_repeat",
+     "target_property": "call_features_strep_pneumo_repeat"
+    },
+    {
+     "input_parameter": "call_features_crispr",
+     "target_property": "call_features_crispr"
+    },
+    {
+     "input_parameter": "call_features_CDS_glimmer3",
+     "target_property": "call_features_CDS_glimmer3"
+    },
+    {
+     "input_parameter": "call_features_CDS_prodigal",
+     "target_property": "call_features_CDS_prodigal"
+    },
+    {
+     "input_parameter": "annotate_proteins_kmer_v2",
+     "target_property": "annotate_proteins_kmer_v2"
+    },
+    {
+     "input_parameter": "kmer_v1_parameters",
+     "target_property": "kmer_v1_parameters"
+    },
+    {
+     "input_parameter": "annotate_proteins_similarity",
+     "target_property": "annotate_proteins_similarity"
+    },
+    {
+     "input_parameter": "resolve_overlapping_features",
+     "target_property": "resolve_overlapping_features"
+    },
+    {
+     "input_parameter": "call_features_prophage_phispy",
+     "target_property": "call_features_prophage_phispy"
+    },
+    {
+     "input_parameter": "retain_old_anno_for_hypotheticals",
+     "target_property": "retain_old_anno_for_hypotheticals"
+    },
+    {
+     "generated_value": {
+      "prefix": "genome_"
+     },
+     "input_parameter": "output_genome",
+     "target_property": "output_genome"
+    },
+    {
+     "narrative_system_variable": "workspace",
+     "target_property": "workspace"
+    }
+   ],
+   "kb_service_method": "annotate_genome",
+   "kb_service_name": "RAST_SDK",
+   "kb_service_output_mapping": [
+    {
+     "service_method_output_path": [
+      "0",
+      "report_name"
+     ],
+     "target_property": "report_name"
+    },
+    {
+     "service_method_output_path": [
+      "0",
+      "report_ref"
+     ],
+     "target_property": "report_ref"
+    },
+    {
+     "narrative_system_variable": "workspace",
+     "target_property": "workspace_name"
+    },
+    {
+     "input_parameter": "output_genome",
+     "target_property": "id"
+    },
+    {
+     "narrative_system_variable": "workspace",
+     "target_property": "ws"
+    }
+   ],
+   "kb_service_version": "7171090d87fccc8b7ecf1a1d02398995dcc2dd45"
+  },
+  "fixed_parameters": [],
+  "info": {
+   "app_type": "app",
+   "git_commit_hash": "7171090d87fccc8b7ecf1a1d02398995dcc2dd45",
+   "id": "RAST_SDK/reannotate_microbial_genome",
+   "module_name": "RAST_SDK",
+   "name": "Annotate Microbial Genome with RASTtk - v1.073",
+   "subtitle": "Annotate or re-annotate bacterial or archaeal genome using RASTtk (Rapid Annotations using Subsystems Technology toolkit).",
+   "ver": "1.9.5"
+  },
+  "job_id_output_field": "docker",
+  "parameters": [
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "input_genome"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     ""
+    ],
+    "field_type": "text",
+    "id": "output_genome"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_rRNA_SEED"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_tRNA_trnascan"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_selenoproteins"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_pyrrolysoproteins"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_repeat_region_SEED"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_strep_suis_repeat"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_strep_pneumo_repeat"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_crispr"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_CDS_glimmer3"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_CDS_prodigal"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "1"
+    ],
+    "field_type": "checkbox",
+    "id": "annotate_proteins_kmer_v2"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "1"
+    ],
+    "field_type": "checkbox",
+    "id": "kmer_v1_parameters"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "1"
+    ],
+    "field_type": "checkbox",
+    "id": "annotate_proteins_similarity"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "retain_old_anno_for_hypotheticals"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "resolve_overlapping_features"
+   },
+   {
+    "allow_multiple": 0,
+    "default_values": [
+     "0"
+    ],
+    "field_type": "checkbox",
+    "id": "call_features_prophage_phispy"
+   }
+  ],
+  "widgets": {
+   "input": "null",
+   "output": "kbaseGenomeView"
+  }
+ }
+}

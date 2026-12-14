@@ -297,10 +297,10 @@ def compute_narrative_meta(cells: list, data_dependencies: List[str]) -> dict:
     """The Narrative-object ``meta`` the KBase Navigator reads, recomputed
     on every render so a Narrative filled with real audit work never shows
     stale "0 cells / temporary" counts. All values are strings (the
-    Workspace metadata contract is string->string). We write ONLY what can
-    be legitimately computed from the cells + referenced objects -- no
-    native ``method.<id>`` app-cell keys are fabricated (KBUtilLib records
-    runs as audit markdown cells, not native KBase app cells).
+    Workspace metadata contract is string->string). Only what can be
+    computed from the cells + referenced objects is written; native app
+    cells (real cells in the Narrative) are counted as the Narrative counts
+    them. The caller merges this over the object's existing metadata.
 
     Keys:
       - ``cell_count`` -- total cells.
@@ -308,17 +308,26 @@ def compute_narrative_meta(cells: list, data_dependencies: List[str]) -> dict:
       - ``data_object_count`` -- honest count of referenced objects.
       - ``data_dependencies`` -- a BOUNDED JSON sample (900-byte cap).
       - ``is_temporary`` -- ``"false"`` once real content exists.
+      - ``method.<app_id>/<commit>`` -- app cells per app, as the Narrative writes them.
     """
     cell_count = len(cells)
     markdown_count = sum(1 for c in cells if c.get("cell_type") == "markdown")
     deps = sorted(set(data_dependencies))
-    return {
+    meta = {
         "cell_count": str(cell_count),
         "jupyter.markdown": str(markdown_count),
         "data_object_count": str(len(deps)),
         "data_dependencies": _bounded_data_dependencies(deps),
         "is_temporary": "false",
     }
+    # Native app cells are counted the way the Narrative counts them:
+    # ``method.<app_id>/<git commit>`` -> number of cells.
+    for c in cells:
+        app = ((((c.get("metadata") or {}).get("kbase") or {}).get("appCell") or {}).get("app")) or {}
+        if app.get("id"):
+            key = f"method.{app['id']}/{app.get('gitCommitHash') or ''}"
+            meta[key] = str(int(meta.get(key, "0")) + 1)
+    return meta
 
 
 def to_latest_ref(upa: str) -> str:

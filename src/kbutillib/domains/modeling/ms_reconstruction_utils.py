@@ -146,6 +146,27 @@ _ALIAS_PROBE_ROLE_NAME = "KBUtilLib probe role whose name no genome carries 9000
 _ALIAS_PROBE_NAMED_FUNCTION = "KBUtilLib name-matched probe function 90002"
 
 
+#: Descriptive fields of a reconstructed KBaseFBA.FBAModel (as on KBase's reference models).
+MODEL_SOURCE = "ModelSEED"
+MODEL_TYPE = "GenomeScale"
+
+
+def set_reconstruction_fields(model: Any, model_id: str) -> Any:
+    """Fill a reconstructed FBAModel's ``source``, ``source_id`` and ``type``.
+
+    ``FBAModel({"id": ..., "name": ...})`` leaves all three empty, so every model
+    built here was saved with ``""`` for each and the Narrative's model viewer
+    showed Source and Model type blank. Values already set are kept.
+    """
+    if not model.source:
+        model.source = MODEL_SOURCE
+    if not model.source_id:
+        model.source_id = model_id
+    if not model.model_type:
+        model.model_type = MODEL_TYPE
+    return model
+
+
 def _probe_solver(backend: str) -> bool:
     """Return True only if ``backend`` completes a real LP solve.
 
@@ -2153,6 +2174,7 @@ class MSReconstructionUtils(KBModelUtils):
             # Add KBase-specific references
             mdlutl.model.genome_ref = self.wsinfo_to_ref(genome.annoont.info)
             mdlutl.wsid = gid + suffix
+            set_reconstruction_fields(mdlutl.model, gid + suffix)
 
             # Set template refs (requires .info from KBase workspace objects)
             if loaded_core_template and hasattr(loaded_core_template, "info"):

@@ -93,6 +93,32 @@ class KBWSUtils(SharedEnvUtils):
         """
         return self._ws_client
 
+    # ── Narrative provenance (delegates to KBWSUtilsImpl) ───────────────
+    # AppRunner(record_narrative_provenance=True) calls resolve_narrative and
+    # audit_callback calls append_app_run_audit on whatever ``ws`` it was given.
+    # Those live on KBWSUtilsImpl; without these delegates a legacy KBWSUtils
+    # raised AttributeError at submit time. This class IS a SharedEnvUtils,
+    # so it serves as the Impl's env (same token, same kb_version).
+
+    def _narrative_impl(self) -> "KBWSUtilsImpl":
+        impl = getattr(self, "_narrative_impl_obj", None)
+        if impl is None:
+            impl = KBWSUtilsImpl(self, kb_version=self.kb_version)
+            self._narrative_impl_obj = impl
+        return impl
+
+    def find_narrative_in_workspace(self, workspace_id: int) -> Optional[str]:
+        return self._narrative_impl().find_narrative_in_workspace(workspace_id)
+
+    def create_narrative(self, title: str = "KBUtilLib run") -> str:
+        return self._narrative_impl().create_narrative(title)
+
+    def resolve_narrative(self, workspace_id: int, narrative_ref: Optional[str] = None) -> str:
+        return self._narrative_impl().resolve_narrative(workspace_id, narrative_ref)
+
+    def append_app_run_audit(self, narrative_ref: str, workspace_id: int, *, job_store: Any = None) -> str:
+        return self._narrative_impl().append_app_run_audit(narrative_ref, workspace_id, job_store=job_store)
+
     def set_ws(self, workspace):
         if self.ws_id == workspace or self.ws_name == workspace:
             return
@@ -1100,7 +1126,7 @@ class KBWSUtilsImpl:
         Returns:
             The new Narrative UPA (``wsid/objid/version``) after the save.
         """
-        from .kb_job_utils.store import JobStore
+        from ...kb_job_utils.store import JobStore
         from .kb_narrative_audit import (
             compute_narrative_meta,
             data_dependencies_from_records,

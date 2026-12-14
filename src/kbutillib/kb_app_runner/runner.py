@@ -345,7 +345,8 @@ class AppRunner:
             ref = narrative_ref or (handle.meta or {}).get("narrative_ref")
             if not ref:
                 return  # record_narrative_provenance=False invariant
-            self._ws.append_app_run_audit(ref, handle.wsid)
+            store = self._jobs.store if self._jobs is not None else None
+            self._ws.append_app_run_audit(ref, handle.wsid, job_store=store)
 
         return _on_progress
 

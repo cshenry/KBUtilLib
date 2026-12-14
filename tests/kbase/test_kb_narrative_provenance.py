@@ -118,8 +118,8 @@ class FakeWorkspace:
 def _make_ws_impl(temp_dir: str) -> tuple[KBWSUtilsImpl, FakeWorkspace]:
     """Build a KBWSUtilsImpl wired to a fresh FakeWorkspace."""
     fake_ws = FakeWorkspace()
-    with patch("kbutillib.kb_ws_utils.Workspace", return_value=fake_ws):
-        with patch("kbutillib.kb_ws_utils.HandleService"):
+    with patch("kbutillib.domains.kbase.kb_ws_utils.Workspace", return_value=fake_ws):
+        with patch("kbutillib.domains.kbase.kb_ws_utils.HandleService"):
             env = SharedEnvUtils(
                 token_file=f"{temp_dir}/tokens",
                 kbase_token_file=f"{temp_dir}/kbase_token",
@@ -413,7 +413,7 @@ def _make_job_utils(ee2_mock) -> "object":
     return jutils
 
 
-FASTQC_SPEC_RAW_PATH = Path(__file__).parent / "fixtures" / "nms" / "nms_runFastQC.json"
+FASTQC_SPEC_RAW_PATH = Path(__file__).parents[1] / "fixtures" / "nms" / "nms_runFastQC.json"
 
 
 def _load_fastqc_spec() -> dict:
@@ -574,7 +574,7 @@ class TestAuditCallback:
         report = self._make_report("completed", 3000, {"narrative_ref": "3000/1"})
         callback(report)
 
-        ws.append_app_run_audit.assert_called_once_with("3000/1", 3000)
+        ws.append_app_run_audit.assert_called_once_with("3000/1", 3000, job_store=runner._jobs.store)
 
     def test_terminal_error_also_renders(self):
         """Failures are visible too -- error/terminated is also terminal."""
@@ -585,7 +585,7 @@ class TestAuditCallback:
         report = self._make_report("error", 3100, {"narrative_ref": "3100/2"})
         callback(report)
 
-        ws.append_app_run_audit.assert_called_once_with("3100/2", 3100)
+        ws.append_app_run_audit.assert_called_once_with("3100/2", 3100, job_store=runner._jobs.store)
 
     def test_non_terminal_report_is_noop(self):
         ws = MagicMock()
@@ -624,4 +624,4 @@ class TestAuditCallback:
         report = self._make_report("completed", 3400, {"narrative_ref": "3400/5"})
         callback(report)
 
-        ws.append_app_run_audit.assert_called_once_with("9999/1", 3400)
+        ws.append_app_run_audit.assert_called_once_with("9999/1", 3400, job_store=runner._jobs.store)

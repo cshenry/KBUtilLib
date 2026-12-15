@@ -126,6 +126,32 @@ TEMPLATE_MATCH_SCORING: dict = {
     # trying candidate combinations, at most this many per reaction.
     "exact_db_ignore": ["cpd00067"],
     "exact_db_max_combinations": 64,
+    # Off-template candidates.  Besides the template's reactions, the ranked
+    # list always carries the non-obsolete DATABASE reactions that are not in
+    # the template but that the existing searches turn up: alias hits,
+    # search_reactions hits (identifier / EC / stoichiometry) and exact
+    # database matches.  Each is scored on the same components from its
+    # database stoichiometry, then this penalty is subtracted, so a model
+    # reaction with no template equivalent shows its real match instead of
+    # being pushed onto a weaker template reaction.  2.0 equals the most an
+    # exact database match can gain over a template reaction whose chemistry
+    # is identical apart from H+/H2O (exact_db_match 1.0 + proton_balance 0.5
+    # + water_balance 0.5): such a template equivalent keeps the top slot (a
+    # tie goes to the template), while any heavier difference -- a cofactor
+    # swap, a missing or extra compound, a different transported species --
+    # lets the better off-template reaction rank first.
+    "offtemplate_reaction_penalty": 2.0,
+    # Off-template database candidates scored per model reaction, taken in
+    # search_reactions order after the alias hits and exact matches (EC-only
+    # searches can return hundreds of reactions).
+    "max_offtemplate_db_candidates": 100,
+    # Compound side: every compound hit is kept; a hit that is not a template
+    # compound is ranked as if its search_compounds score were lower by this
+    # much.  search_compounds adds 10 per matching identifier, 8 per structure
+    # and 2-4 for a formula, so 5 (half an identifier) puts a template
+    # compound first when the evidence is equal, and an off-template compound
+    # first when it matched at least one more identifier.
+    "offtemplate_compound_penalty": 5.0,
     "top_k": 25,
 }
 
@@ -581,7 +607,7 @@ class ModelStandardizationUtils(MSBiochemUtils):
 
     def match_model_compounds_to_db(
         self, model_or_mdlutl, template="gp", create_dataframe=True, filter_based_on_template=True, annotate_model=False,
-        keep_offtemplate_hits=True
+        keep_offtemplate_hits=True, offtemplate_penalty=None
     ):
         """Searching all compounds in a model against the ModelSEEDDatabase and a template
 
@@ -590,6 +616,12 @@ class ModelStandardizationUtils(MSBiochemUtils):
         behaviour (``keep_offtemplate_hits=True``) keeps every hit and marks the
         compound ``in template = False``; pass ``keep_offtemplate_hits=False``
         to drop them instead, so only template compounds are ever returned.
+
+        ``offtemplate_penalty`` (a number) replaces that filtering: every hit is
+        kept, each is marked ``in_template``, and ``adjusted_score`` is its
+        score minus the penalty when it is not a template compound.  The
+        DataFrame then gains ``hit in template`` and ``adjusted score`` columns
+        and is sorted by the adjusted score.
         """
         #Getting template
         if isinstance(template, str):
@@ -633,9 +665,16 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 results["matches"][cpd.id][hit]["compartment"] = compartment
                 results["matches"][cpd.id][hit]["index"] = index
                 results["matches"][cpd.id][hit]["match_name"] = self.biochem_db.compounds.get_by_id(hit).name
-                if filter_based_on_template and hit not in template.compounds:
+                if offtemplate_penalty is not None:
+                    hit_in_template = hit in template.compounds
+                    results["matches"][cpd.id][hit]["in_template"] = hit_in_template
+                    results["matches"][cpd.id][hit]["adjusted_score"] = (
+                        results["matches"][cpd.id][hit]["score"] - (0 if hit_in_template else offtemplate_penalty))
+                elif filter_based_on_template and hit not in template.compounds:
                     hits_to_remove.append(hit)
-            if len(hits_to_remove) < len(results["matches"][cpd.id]):
+            if offtemplate_penalty is not None:
+                in_template[cpd.id] = any(h.get("in_template") for h in results["matches"][cpd.id].values())
+            elif len(hits_to_remove) < len(results["matches"][cpd.id]):
                 for hit in hits_to_remove:
                     del results["matches"][cpd.id][hit]
             else:
@@ -666,11 +705,14 @@ class ModelStandardizationUtils(MSBiochemUtils):
                         "structure_match": str(match_info["structure_hits"]),
                         "in template": in_template[model_cpd_id]
                     })
+                    if offtemplate_penalty is not None:
+                        df_data[-1]["hit in template"] = match_info["in_template"]
+                        df_data[-1]["adjusted score"] = match_info["adjusted_score"]
             results["df"] = pd.DataFrame(df_data)
             # Sort by model compound ID and then by score (descending)
             if not results["df"].empty:
                 results["df"] = results["df"].sort_values(
-                    ["model_compound_id", "score"],
+                    ["model_compound_id", "adjusted score" if offtemplate_penalty is not None else "score"],
                     ascending=[True, False]
                 ).reset_index(drop=True)
         if annotate_model:
@@ -955,14 +997,76 @@ class ModelStandardizationUtils(MSBiochemUtils):
         cache[ignore] = index
         return index
 
+    def _db_reaction_info(self, db_id, scoring):
+        """A database reaction described like a template-index entry (for off-template candidates).
+
+        Compartment index 0 is "inside"; every other index is "outside".
+        Cached per reaction and per (inside, generic) setting.
+        """
+        generic = set(scoring["generic_compounds"])
+        cache = self.__dict__.setdefault("_db_reaction_info_cache", {})
+        key = (db_id, tuple(sorted(generic)))
+        if key in cache:
+            return cache[key]
+        db_rxn = self.get_reaction_by_id(db_id)
+        if db_rxn is None:
+            cache[key] = None
+            return None
+        entries = []
+        for met, coef in db_rxn.metabolites.items():
+            base, _, comp_index = met.id.rpartition("_")
+            entries.append((base or met.id, comp_index, coef))
+        net, transport, is_transport = _collapse(entries, {"0"})
+        names = {db_rxn.name} if getattr(db_rxn, "name", None) else set()
+        names.update(str(n) for n in (getattr(db_rxn, "names", None) or []))
+        ecs = set(_annotation_values((db_rxn.annotation or {}).get("ec-code")))
+        # names with the database compartment index ("Acetate [0] <=> Acetate [1]"); the
+        # database's own name string drops the compartment, which hides what a transport moves
+        sides = {-1: [], 1: []}
+        for met, coef in db_rxn.metabolites.items():
+            label = f"{getattr(met, 'name', None) or met.id} [{met.id.rpartition('_')[2]}]"
+            sides[1 if coef > 0 else -1].append(label if abs(coef) == 1 else f"{abs(coef):g} {label}")
+        lb, ub = getattr(db_rxn, "lower_bound", -1000), getattr(db_rxn, "upper_bound", 1000)
+        arrow = "<=>" if lb < 0 < ub else "-->" if ub > 0 else "<--"
+        equation = f"{' + '.join(sides[-1])} {arrow} {' + '.join(sides[1])}"
+        info = {
+            "id": db_id,
+            "ms_id": db_id,
+            "name": db_rxn.name or "",
+            "type": None,
+            "net": net,
+            "transport": transport,
+            "is_transport": is_transport,
+            "core": {c: v for c, v in net.items() if c not in generic},
+            "transport_core": {c: v for c, v in transport.items() if c not in generic},
+            "chem": {**{c: v for c, v in net.items() if c not in generic},
+                     **{_TRANSPORT_KEY + c: v for c, v in transport.items() if c not in generic}},
+            "ecs": ecs,
+            "std_names": {self._standardize_string(n) for n in names if n},
+            "equation": equation,
+            "db_obsolete": bool(getattr(db_rxn, "is_obsolete", False)),
+            "in_database": True,
+        }
+        cache[key] = info
+        return info
+
     @staticmethod
-    def _compound_candidates(hits, drop_formula_only):
-        """Ranked candidate cpd ids for one model metabolite from its search_compounds hits."""
+    def _compound_candidates(hits, drop_formula_only, template_cpds=None, penalty=0.0):
+        """Ranked candidate cpd ids for one model metabolite from its search_compounds hits.
+
+        Every hit is kept; with ``template_cpds`` a hit outside the template
+        ranks as if its score were lower by ``penalty``.
+        """
         if not hits:
             return []
         strong = [h for h, i in hits.items() if i.get("identifier_hits") or i.get("structure_hits")]
         pool = strong if (strong and drop_formula_only) else list(hits)
-        return sorted(pool, key=lambda h: (-hits[h].get("score", 0), h))
+
+        def adjusted(h):
+            off = template_cpds is not None and h not in template_cpds
+            return hits[h].get("score", 0) - (penalty if off else 0.0)
+
+        return sorted(pool, key=lambda h: (-adjusted(h), h))
 
     def _model_reaction_profile(self, rxn, cpd_cands, scoring):
         """Collapse a model reaction to base compounds with their candidate ModelSEED ids."""
@@ -1152,15 +1256,25 @@ class ModelStandardizationUtils(MSBiochemUtils):
         reaction_ids=None,
         create_dataframe=True,
         run_db_search=True,
+        include_offtemplate=True,
     ):
-        """Rank TEMPLATE reactions as candidates for every model reaction.
+        """Rank TEMPLATE reactions -- and off-template database reactions -- for every model reaction.
 
         Unlike ``match_model_reactions_to_db`` (which searches the database and
-        filters by the template), the template's reaction set is the candidate
-        pool here, and each template reaction is compared through its own
-        template stoichiometry.  An exact database match that is in the
+        filters by the template), the template's reaction set is the main
+        candidate pool here, and each template reaction is compared through its
+        own template stoichiometry.  An exact database match that is in the
         template is a strong candidate but competes on the same scale as any
         equivalent template alternative; both appear in the ranked list.
+
+        With ``include_offtemplate`` (the default) the list also carries the
+        non-obsolete database reactions that are NOT in the template but that
+        the alias index, ``search_reactions`` or the exact-stoichiometry index
+        turn up.  They are scored on the same components from their database
+        stoichiometry, minus ``scoring["offtemplate_reaction_penalty"]``, and
+        flagged ``in_template=False``: a model reaction with no template
+        equivalent then shows its real match rather than only template
+        reactions.  ``include_offtemplate=False`` gives the template-only list.
 
         Args:
             model_or_mdlutl: cobra Model or MSModelUtil.
@@ -1176,17 +1290,24 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 reaction whose id prefix is not in ``const_util_rxn_prefixes``).
             create_dataframe: also return a long-format DataFrame (``df``).
             run_db_search: also run the database-wide ``search_reactions`` and
-                use its hits (mapped into the template) as extra candidates.
+                use its hits (mapped into the template, and as off-template
+                candidates) as extra candidates.
+            include_offtemplate: also rank off-template database reactions.
 
         Returns:
             dict with ``reactions`` ({model_rxn_id: record}), ``cpd_matches``,
             ``template_compound_matches``, ``df``, ``scoring`` and ``template``.
             Each record holds ``candidates``: ranked dicts with ``rank``,
-            ``template_reaction_id``, ``ms_id``, ``score``, ``components``
-            (per-component scores), ``evidence``, ``reasons``,
-            ``is_exact_db_match`` and ``match_class`` (``"exact_db_match"`` or
-            ``"template_alternative"``), plus ``exact_db_matches`` (all exact
-            database matches, in or out of the template) and ``db_search_top``.
+            ``reaction_id`` (template reaction id, or database id when off the
+            template), ``template_reaction_id`` (None off the template),
+            ``ms_id``, ``in_template``, ``score`` (after any penalty),
+            ``raw_score``, ``penalty``, ``components`` (per-component scores),
+            ``evidence``, ``reasons``, ``is_exact_db_match``, ``equation`` and
+            ``match_class``: ``"exact_db_match"`` / ``"template_alternative"``
+            (template reactions) or ``"offtemplate_exact_db_match"`` /
+            ``"offtemplate_reaction"``.  Each record also has
+            ``exact_db_matches`` (all exact database matches, in or out of the
+            template), ``exact_db_in_template`` and ``db_search_top``.
         """
         scoring = scoring or TEMPLATE_MATCH_SCORING
         weights = scoring["weights"]
@@ -1196,15 +1317,20 @@ class ModelStandardizationUtils(MSBiochemUtils):
         mdlutl = self._check_and_convert_model(model_or_mdlutl)
         tindex = self.build_template_reaction_index(template, scoring)
         template_cpds = {c.id for c in template.compounds}
+        cpd_penalty = scoring["offtemplate_compound_penalty"]
+        rxn_penalty = scoring["offtemplate_reaction_penalty"]
 
         if cpd_match_hits is None:
             cpd_match_hits = self.match_model_compounds_to_db(
-                mdlutl, template, create_dataframe=False, filter_based_on_template=False)
+                mdlutl, template, create_dataframe=False, filter_based_on_template=False,
+                offtemplate_penalty=cpd_penalty)
         cpd_matches = cpd_match_hits["matches"]
-        cpd_cands = {mid: self._compound_candidates(hits, scoring["drop_formula_only_when_strong"])
+        cpd_cands = {mid: self._compound_candidates(hits, scoring["drop_formula_only_when_strong"],
+                                                    template_cpds, cpd_penalty)
                      for mid, hits in cpd_matches.items()}
         template_compound_matches = {
-            mid: [{"cpd": c, "score": cpd_matches[mid][c].get("score"), "in_template": c in template_cpds}
+            mid: [{"cpd": c, "score": cpd_matches[mid][c].get("score"), "in_template": c in template_cpds,
+                   "adjusted_score": cpd_matches[mid][c].get("score", 0) - (0 if c in template_cpds else cpd_penalty)}
                   for c in cands]
             for mid, cands in cpd_cands.items()
         }
@@ -1217,15 +1343,23 @@ class ModelStandardizationUtils(MSBiochemUtils):
             wanted = set(reaction_ids)
             rxns = [r for r in mdlutl.model.reactions if r.id in wanted]
 
+        def offtemplate_ok(db_id):
+            """A non-obsolete database reaction that is not in the template."""
+            if not include_offtemplate or db_id in tindex["by_ms_id"]:
+                return False
+            info = self._db_reaction_info(db_id, scoring)
+            return info is not None and not info["db_obsolete"]
+
         identifier_hash = self.rxn_identifier_hash
         results = {}
         for rxn in rxns:
             profile = self._model_reaction_profile(rxn, cpd_cands, scoring)
             identifiers, ecs, name = self._reaction_query(rxn, hide_reaction_xrefs)
-            sources = {}  # tid -> {component: (credit, reason)}
+            sources = {}     # template reaction id -> {component: (credit, reason)}
+            db_sources = {}  # off-template database id -> {component: (credit, reason)}
 
-            def add(tid, component, value, reason):
-                slot = sources.setdefault(tid, {})
+            def add(tid, component, value, reason, pool=sources):
+                slot = pool.setdefault(tid, {})
                 if component not in slot or value > slot[component][0]:
                     slot[component] = (value, reason)
 
@@ -1245,6 +1379,9 @@ class ModelStandardizationUtils(MSBiochemUtils):
                             for tid in tindex["by_ms_id"].get(linked, ()):
                                 add(tid, "identifier", scoring["identifier_credit"]["linked"],
                                     f"alias {item} -> {db_id} (not in template), linked to {linked}")
+                        if offtemplate_ok(db_id):
+                            add(db_id, "identifier", scoring["identifier_credit"]["direct"],
+                                f"alias {item} ({hit['type']}) -> {db_id}", db_sources)
             # EC evidence
             for ec in ecs:
                 for tid in tindex["by_ec"].get(ec, ()):
@@ -1264,9 +1401,13 @@ class ModelStandardizationUtils(MSBiochemUtils):
             for db_id in exact:
                 for tid in tindex["by_ms_id"].get(db_id, ()):
                     sources.setdefault(tid, {})
+                if offtemplate_ok(db_id):
+                    db_sources.setdefault(db_id, {})
 
-            # Chris's database-wide search, mapped into the template
+            # Chris's database-wide search, mapped into the template; its
+            # off-template hits are off-template candidates (in search order)
             db_top = []
+            searched_off = []
             if run_db_search:
                 try:
                     stoich = self._parse_rxn_stoichiometry(rxn) if hasattr(self, "_parse_rxn_stoichiometry") else None
@@ -1286,6 +1427,23 @@ class ModelStandardizationUtils(MSBiochemUtils):
                         for t in tindex["by_ms_id"].get(linked, ())]
                     for tid in targets:
                         sources.setdefault(tid, {})
+                    if not in_tmpl and db_id not in db_sources and offtemplate_ok(db_id):
+                        searched_off.append(db_id)
+            room = max(0, scoring["max_offtemplate_db_candidates"] - len(db_sources))
+            for db_id in searched_off[:room]:
+                db_sources.setdefault(db_id, {})
+            # EC and name evidence for the off-template candidates, read off each one
+            for db_id in db_sources:
+                info = self._db_reaction_info(db_id, scoring)
+                info_ec3 = {".".join(e.split(".")[:3]) for e in info["ecs"] if len(e.split(".")) >= 3}
+                for ec in ecs:
+                    if ec in info["ecs"]:
+                        add(db_id, "ec", scoring["ec_credit"]["full"], f"EC {ec}", db_sources)
+                    elif len(ec.split(".")) >= 3 and ".".join(ec.split(".")[:3]) in info_ec3:
+                        add(db_id, "ec", scoring["ec_credit"]["third_level"],
+                            f"EC third level {'.'.join(ec.split('.')[:3])}", db_sources)
+                if std_name and std_name in info["std_names"]:
+                    add(db_id, "name", 1.0, f"name '{name}'", db_sources)
 
             # compound-overlap candidates: template reactions sharing compounds
             model_keys = set(profile["core"]) | set(profile["transport_core"])
@@ -1305,8 +1463,10 @@ class ModelStandardizationUtils(MSBiochemUtils):
                     sources.setdefault(tid, {})
 
             candidates = []
-            for tid, src in sources.items():
-                tinfo = tindex["reactions"][tid]
+            pools = [(tid, src, True) for tid, src in sources.items()]
+            pools += [(db_id, src, False) for db_id, src in db_sources.items()]
+            for cid, src, in_template in pools:
+                tinfo = tindex["reactions"][cid] if in_template else self._db_reaction_info(cid, scoring)
                 chem = self._score_template_candidate(profile, tinfo, scoring)
                 comp = {
                     "equation": chem["equation"],
@@ -1320,23 +1480,27 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 }
                 if not any((comp[k] or 0) > 0 for k in scoring["evidence_components"]):
                     continue
-                score = sum(weights[k] * v for k, v in comp.items() if v is not None)
+                raw_score = sum(weights[k] * v for k, v in comp.items() if v is not None)
+                penalty = 0.0 if in_template else rxn_penalty
+                other = "template" if in_template else "database"
                 reasons = [v[1] for v in src.values() if v[1]]
                 ev = chem["equation_evidence"]
                 if comp["exact_db_match"]:
                     reasons.append(f"exact database match ({tinfo['ms_id']})")
+                if not in_template:
+                    reasons.append(f"not in the template (penalty {penalty:g})")
                 if ev["model_unmatched"] or ev["template_extra"] or ev["coefficient_differs"] or ev["cofactor_variants"]:
                     reasons.append(f"equation overlap {chem['equation']:.2f}")
                 else:
                     reasons.append("equation identical (H+/H2O aside)")
                 for base, c, d, cls in ev["cofactor_variants"]:
-                    reasons.append(f"cofactor variant {cls}: model {base}={c} vs template {d}")
+                    reasons.append(f"cofactor variant {cls}: model {base}={c} vs {other} {d}")
                 for base, c, a, b in ev["coefficient_differs"]:
-                    reasons.append(f"coefficient differs for {c}: model {a:g} vs template {b:g}")
+                    reasons.append(f"coefficient differs for {c}: model {a:g} vs {other} {b:g}")
                 if ev["model_unmatched"]:
-                    reasons.append("model compounds absent from template reaction: " + ",".join(ev["model_unmatched"]))
+                    reasons.append(f"model compounds absent from {other} reaction: " + ",".join(ev["model_unmatched"]))
                 if ev["template_extra"]:
-                    reasons.append("template reaction has extra compounds: " + ",".join(ev["template_extra"]))
+                    reasons.append(f"{other} reaction has extra compounds: " + ",".join(ev["template_extra"]))
                 if abs(chem["proton_delta"]) > 1e-6:
                     reasons.append(f"H+ differs by {chem['proton_delta']:g}")
                 if abs(chem["proton_transport_delta"]) > 1e-6:
@@ -1346,32 +1510,42 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 if chem["transport"] is not None:
                     tev = chem["transport_evidence"]
                     if "transport_mismatch" in tev:
-                        reasons.append(f"only the {tev['transport_mismatch']} reaction is a transport")
+                        who = tev["transport_mismatch"] if in_template or tev["transport_mismatch"] == "model" else "database"
+                        reasons.append(f"only the {who} reaction is a transport")
                     else:
                         reasons.append("both are transports")
-                if tinfo["db_obsolete"]:
+                if in_template and tinfo["db_obsolete"]:
                     reasons.append(f"{tinfo['ms_id']} is obsolete in the database")
                 if profile["outer_membrane"]:
-                    reasons.append("outer-membrane step (outside<->periplasm) compared as the "
-                                   "template's cytosol<->extracellular transport")
+                    reasons.append("outer-membrane step (outside<->periplasm) compared as a "
+                                   "cytosol<->extracellular transport")
+                is_exact = bool(comp["exact_db_match"])
                 candidates.append({
-                    "template_reaction_id": tid,
+                    "reaction_id": cid,
+                    "template_reaction_id": cid if in_template else None,
                     "ms_id": tinfo["ms_id"],
-                    "score": round(score, 4),
+                    "in_template": in_template,
+                    "score": round(raw_score - penalty, 4),
+                    "raw_score": round(raw_score, 4),
+                    "penalty": penalty,
                     "components": comp,
                     "evidence": {"equation": ev, "transport": chem["transport_evidence"],
                                  "direction": chem["sign"], "proton_delta": chem["proton_delta"],
                                  "water_delta": chem["water_delta"]},
                     "reasons": reasons,
-                    "is_exact_db_match": bool(comp["exact_db_match"]),
-                    "match_class": "exact_db_match" if comp["exact_db_match"] else "template_alternative",
-                    "template_equation": tinfo["equation"],
-                    "template_name": tinfo["name"],
+                    "is_exact_db_match": is_exact,
+                    "match_class": (("exact_db_match" if is_exact else "template_alternative") if in_template
+                                    else ("offtemplate_exact_db_match" if is_exact else "offtemplate_reaction")),
+                    "equation": tinfo["equation"],
+                    "reaction_name": tinfo["name"],
+                    "template_equation": tinfo["equation"] if in_template else None,
+                    "template_name": tinfo["name"] if in_template else None,
                     "template_type": tinfo["type"],
                 })
-            candidates.sort(key=lambda c: (-c["score"], not c["is_exact_db_match"],
+            # ties: template before off-template, then exact first, fewer extras, id
+            candidates.sort(key=lambda c: (-c["score"], not c["in_template"], not c["is_exact_db_match"],
                                            len(c["evidence"]["equation"]["template_extra"]),
-                                           c["template_reaction_id"]))
+                                           c["reaction_id"]))
             candidates = candidates[:top_k]
             for i, cand in enumerate(candidates, 1):
                 cand["rank"] = i
@@ -1389,7 +1563,8 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 "exact_db_matches": sorted(exact),
                 "exact_db_in_template": sorted(e for e in exact if e in tindex["by_ms_id"]),
                 "db_search_top": db_top,
-                "n_candidates_scored": len(sources),
+                "n_candidates_scored": len(sources) + len(db_sources),
+                "n_offtemplate_scored": len(db_sources),
                 "candidates": candidates,
             }
 
@@ -1409,13 +1584,17 @@ class ModelStandardizationUtils(MSBiochemUtils):
                         "model_id": rid,
                         "model_equation": rec["equation"],
                         "rank": cand["rank"],
+                        "reaction_id": cand["reaction_id"],
                         "template_reaction_id": cand["template_reaction_id"],
                         "ms_id": cand["ms_id"],
+                        "in_template": cand["in_template"],
                         "score": cand["score"],
+                        "raw_score": cand["raw_score"],
+                        "penalty": cand["penalty"],
                         "match_class": cand["match_class"],
                         "is_exact_db_match": cand["is_exact_db_match"],
                         **{f"{k}_score": v for k, v in cand["components"].items()},
-                        "template_equation": cand["template_equation"],
+                        "equation": cand["equation"],
                         "reasons": "; ".join(cand["reasons"]),
                     })
             output["df"] = pd.DataFrame(rows)

@@ -7,9 +7,11 @@
   "top_k": 25,
   "seed": 37,
   "timing_s": {
-    "full": 62.7,
-    "hidden": 59.4,
-    "hidden_equation_only": 12.4
+    "full": 72.5,
+    "hidden": 72.3,
+    "hidden_equation_only": 13.0,
+    "full_penalty0_top100": 74.3,
+    "hidden_penalty0_top100": 69.2
   },
   "scoring": {
     "weights": {
@@ -57,27 +59,40 @@
       "cpd00067"
     ],
     "exact_db_max_combinations": 64,
+    "offtemplate_reaction_penalty": 2.0,
+    "max_offtemplate_db_candidates": 100,
+    "offtemplate_compound_penalty": 5.0,
     "top_k": 25
   },
   "full": {
     "n_reactions": 2373,
-    "with_any_candidate": 2172,
-    "with_chemistry_or_id_candidate": 2171,
+    "with_any_candidate": 2361,
+    "with_chemistry_or_id_candidate": 2361,
     "top1_class": {
-      "top-1 is the exact DB match": 1656,
-      "top-1 is a template alternative; the exact DB match is NOT in the template": 401,
-      "no candidate": 201,
-      "top-1 is a template alternative; no exact DB match exists": 113,
-      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 2
+      "top-1 is the exact DB match (in template)": 1633,
+      "top-1 is OFF the template: its exact DB match": 591,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 20,
+      "top-1 is OFF the template: a non-exact DB reaction": 21,
+      "top-1 is a template alternative; no exact DB match exists": 95,
+      "no candidate": 12,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 1
     },
     "exact_db_rank": {
-      "exact in template: listed at rank 1": 1656,
-      "exact in template: listed below rank 1": 2
+      "exact in template: listed at rank 1": 1658,
+      "exact in template: listed below rank 1": 1
     },
+    "exact_db_match_not_in_template": {
+      "n": 588,
+      "top-1 = off-template exact DB match": 566,
+      "off-template exact DB match listed somewhere in top-k": 588,
+      "top-1 = template alternative": 20,
+      "top-1 = other off-template reaction": 2
+    },
+    "offtemplate_candidates_listed": 4151,
     "top1_alternative_equation_strength": {
-      "0.5 <= equation < 0.75": 62,
-      "equation < 0.5": 149,
-      "equation >= 0.75": 305
+      "equation >= 0.75": 42,
+      "equation < 0.5": 60,
+      "0.5 <= equation < 0.75": 14
     },
     "old_db_search_top_hit": {
       "db search top hit in template": 1661,
@@ -87,23 +102,32 @@
   },
   "hidden": {
     "n_reactions": 2373,
-    "with_any_candidate": 2171,
-    "with_chemistry_or_id_candidate": 2170,
+    "with_any_candidate": 2360,
+    "with_chemistry_or_id_candidate": 2359,
     "top1_class": {
-      "top-1 is the exact DB match": 1656,
-      "top-1 is a template alternative; the exact DB match is NOT in the template": 400,
-      "no candidate": 202,
-      "top-1 is a template alternative; no exact DB match exists": 113,
-      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 2
+      "top-1 is the exact DB match (in template)": 1647,
+      "top-1 is OFF the template: its exact DB match": 560,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 39,
+      "top-1 is OFF the template: a non-exact DB reaction": 17,
+      "top-1 is a template alternative; no exact DB match exists": 96,
+      "no candidate": 13,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 1
     },
     "exact_db_rank": {
-      "exact in template: listed at rank 1": 1656,
-      "exact in template: listed below rank 1": 2
+      "exact in template: listed at rank 1": 1658,
+      "exact in template: listed below rank 1": 1
     },
+    "exact_db_match_not_in_template": {
+      "n": 588,
+      "top-1 = off-template exact DB match": 549,
+      "off-template exact DB match listed somewhere in top-k": 588,
+      "top-1 = template alternative": 39
+    },
+    "offtemplate_candidates_listed": 3859,
     "top1_alternative_equation_strength": {
-      "0.5 <= equation < 0.75": 62,
-      "equation < 0.5": 147,
-      "equation >= 0.75": 306
+      "equation >= 0.75": 61,
+      "0.5 <= equation < 0.75": 15,
+      "equation < 0.5": 60
     },
     "old_db_search_top_hit": {
       "db search top hit in template": 1504,
@@ -113,23 +137,31 @@
   },
   "hidden_equation_only": {
     "n_reactions": 2373,
-    "with_any_candidate": 2170,
-    "with_chemistry_or_id_candidate": 2170,
+    "with_any_candidate": 2358,
+    "with_chemistry_or_id_candidate": 2358,
     "top1_class": {
-      "top-1 is the exact DB match": 1655,
-      "top-1 is a template alternative; the exact DB match is NOT in the template": 399,
-      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 3,
-      "no candidate": 203,
-      "top-1 is a template alternative; no exact DB match exists": 113
+      "top-1 is the exact DB match (in template)": 1652,
+      "top-1 is OFF the template: its exact DB match": 388,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 2,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 205,
+      "top-1 is a template alternative; no exact DB match exists": 111,
+      "no candidate": 15
     },
     "exact_db_rank": {
-      "exact in template: listed at rank 1": 1655,
-      "exact in template: listed below rank 1": 3
+      "exact in template: listed at rank 1": 1657,
+      "exact in template: listed below rank 1": 2
     },
+    "exact_db_match_not_in_template": {
+      "n": 588,
+      "top-1 = off-template exact DB match": 383,
+      "off-template exact DB match listed somewhere in top-k": 588,
+      "top-1 = template alternative": 205
+    },
+    "offtemplate_candidates_listed": 1515,
     "top1_alternative_equation_strength": {
-      "0.5 <= equation < 0.75": 60,
-      "equation < 0.5": 145,
-      "equation >= 0.75": 310
+      "equation >= 0.75": 238,
+      "equation < 0.5": 65,
+      "0.5 <= equation < 0.75": 15
     },
     "old_db_search_top_hit": {
       "db search returned nothing": 2373
@@ -138,77 +170,78 @@
   "gold": {
     "with_gold": 2019,
     "gold_in_template": 1499,
-    "gold_or_equiv_in_template": 1695
+    "gold_or_equiv_in_template": 1695,
+    "gold_reachable": 2019
   },
   "recall_hidden_all_metabolic": {
-    "gold@1": 0.732,
-    "gold@5": 0.742,
-    "gold@10": 0.742,
-    "gold@25": 0.742,
-    "gold_or_equiv@1": 0.826,
-    "gold_or_equiv@5": 0.838,
-    "gold_or_equiv@10": 0.839,
-    "gold_or_equiv@25": 0.839,
+    "gold@1": 0.95,
+    "gold@5": 0.996,
+    "gold@10": 0.996,
+    "gold@25": 0.997,
+    "gold_or_equiv@1": 0.957,
+    "gold_or_equiv@5": 0.999,
+    "gold_or_equiv@10": 0.999,
+    "gold_or_equiv@25": 1.0,
     "n": 2019,
-    "zero_candidate": 148
+    "zero_candidate": 1
   },
   "recall_full_all_metabolic": {
-    "gold@1": 0.737,
-    "gold@5": 0.742,
-    "gold@10": 0.742,
-    "gold@25": 0.742,
-    "gold_or_equiv@1": 0.83,
-    "gold_or_equiv@5": 0.839,
-    "gold_or_equiv@10": 0.839,
-    "gold_or_equiv@25": 0.839,
+    "gold@1": 0.973,
+    "gold@5": 1.0,
+    "gold@10": 1.0,
+    "gold@25": 1.0,
+    "gold_or_equiv@1": 0.973,
+    "gold_or_equiv@5": 1.0,
+    "gold_or_equiv@10": 1.0,
+    "gold_or_equiv@25": 1.0,
     "n": 2019,
-    "zero_candidate": 147
+    "zero_candidate": 0
   },
   "recall_hidden_equation_only_all_metabolic": {
-    "gold@1": 0.723,
-    "gold@5": 0.741,
-    "gold@10": 0.741,
-    "gold@25": 0.741,
-    "gold_or_equiv@1": 0.817,
-    "gold_or_equiv@5": 0.838,
-    "gold_or_equiv@10": 0.838,
-    "gold_or_equiv@25": 0.838,
+    "gold@1": 0.847,
+    "gold@5": 0.982,
+    "gold@10": 0.985,
+    "gold@25": 0.989,
+    "gold_or_equiv@1": 0.941,
+    "gold_or_equiv@5": 0.99,
+    "gold_or_equiv@10": 0.992,
+    "gold_or_equiv@25": 0.996,
     "n": 2019,
-    "zero_candidate": 149
+    "zero_candidate": 2
   },
   "recall_hidden_sample300": {
-    "gold@1": 0.683,
-    "gold@5": 0.7,
-    "gold@10": 0.7,
-    "gold@25": 0.7,
-    "gold_or_equiv@1": 0.793,
-    "gold_or_equiv@5": 0.813,
-    "gold_or_equiv@10": 0.813,
-    "gold_or_equiv@25": 0.813,
+    "gold@1": 0.933,
+    "gold@5": 0.993,
+    "gold@10": 0.993,
+    "gold@25": 0.993,
+    "gold_or_equiv@1": 0.95,
+    "gold_or_equiv@5": 1.0,
+    "gold_or_equiv@10": 1.0,
+    "gold_or_equiv@25": 1.0,
     "n": 300,
-    "zero_candidate": 27
+    "zero_candidate": 0
   },
   "recall_hidden_e1_universe": {
-    "gold@1": 0.926,
-    "gold@5": 0.938,
-    "gold@10": 0.939,
-    "gold@25": 0.939,
-    "gold_or_equiv@1": 0.926,
-    "gold_or_equiv@5": 0.938,
-    "gold_or_equiv@10": 0.939,
-    "gold_or_equiv@25": 0.939,
+    "gold@1": 0.951,
+    "gold@5": 0.999,
+    "gold@10": 1.0,
+    "gold@25": 1.0,
+    "gold_or_equiv@1": 0.951,
+    "gold_or_equiv@5": 0.999,
+    "gold_or_equiv@10": 1.0,
+    "gold_or_equiv@25": 1.0,
     "n": 1316,
     "zero_candidate": 0
   },
   "recall_hidden_equation_only_e1_universe": {
-    "gold@1": 0.914,
-    "gold@5": 0.938,
-    "gold@10": 0.938,
-    "gold@25": 0.938,
-    "gold_or_equiv@1": 0.915,
-    "gold_or_equiv@5": 0.938,
-    "gold_or_equiv@10": 0.938,
-    "gold_or_equiv@25": 0.938,
+    "gold@1": 0.938,
+    "gold@5": 0.997,
+    "gold@10": 0.997,
+    "gold@25": 0.997,
+    "gold_or_equiv@1": 0.938,
+    "gold_or_equiv@5": 0.997,
+    "gold_or_equiv@10": 0.997,
+    "gold_or_equiv@25": 0.997,
     "n": 1316,
     "zero_candidate": 0
   },
@@ -228,31 +261,31 @@
     "single eq-balanced candidate (auto-accept, Design B)": {
       "n": 1248,
       "has template candidate": 1248,
-      "our top-1 is among E1's equation candidates": 1164,
-      "our top-1 has identical core equation": 1195,
-      "E1 candidates in template": 4
+      "our top-1 is among E1's equation candidates": 1219,
+      "our top-1 has identical core equation": 1246,
+      "E1 candidates in template": 5
     },
     "ID candidates but none balance (council / unmapped)": {
       "n": 149,
       "has template candidate": 149,
-      "our top-1 has identical core equation": 140,
-      "our top-1 is among E1's equation candidates": 10,
-      "E1 candidates in template": 5
+      "our top-1 has identical core equation": 145,
+      "E1 candidates in template": 11,
+      "our top-1 is among E1's equation candidates": 5
     },
     "transport, single ID candidate (ID-deterministic, not equation-confirmed)": {
       "n": 714,
-      "has template candidate": 563,
-      "our top-1 has identical core equation": 463
+      "has template candidate": 714,
+      "our top-1 has identical core equation": 712
     },
     "transport, several ID candidates (council vote)": {
       "n": 14,
       "has template candidate": 14,
-      "our top-1 has identical core equation": 12
+      "our top-1 has identical core equation": 14
     },
     "transport, no candidate (council / transport-rules / acquire)": {
       "n": 103,
-      "has template candidate": 60,
-      "our top-1 has identical core equation": 49
+      "has template candidate": 95,
+      "our top-1 has identical core equation": 92
     },
     "several eq-balanced candidates (council vote)": {
       "n": 1,
@@ -262,14 +295,179 @@
     },
     "unmapped-metabolite + no ID candidate (council/acquire)": {
       "n": 132,
-      "has template candidate": 125,
-      "our top-1 has identical core equation": 23
+      "has template candidate": 128,
+      "our top-1 has identical core equation": 61
     },
     "no candidate at all (council / template-absent / acquire)": {
       "n": 12,
       "has template candidate": 12,
-      "our top-1 has identical core equation": 1
+      "our top-1 has identical core equation": 2
     }
   },
-  "n_top1_template_alternative_examples": 516
+  "n_top1_template_alternative_examples": 116,
+  "offtemplate_top1_full": {
+    "n": 612,
+    "no template candidate at all": 189,
+    "score gap to best template reaction": {
+      "< 1": 5,
+      "1-3": 13,
+      "3-6": 50,
+      ">= 6": 355
+    }
+  },
+  "offtemplate_top1_hidden": {
+    "n": 577,
+    "no template candidate at all": 189,
+    "score gap to best template reaction": {
+      "< 1": 7,
+      "1-3": 189,
+      "3-6": 100,
+      ">= 6": 92
+    }
+  },
+  "penalty_sweep": {
+    "0": {
+      "full: top-1 off-template": 642,
+      "hidden: top-1 off-template": 632,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.959,
+        "gold@5": 0.996,
+        "gold@10": 0.997,
+        "gold@25": 0.997,
+        "gold_or_equiv@1": 0.96,
+        "gold_or_equiv@5": 0.999,
+        "gold_or_equiv@10": 1.0,
+        "gold_or_equiv@25": 1.0,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 419,
+        "same template reaction": 97
+      }
+    },
+    "1": {
+      "full: top-1 off-template": 636,
+      "hidden: top-1 off-template": 624,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.958,
+        "gold@5": 0.996,
+        "gold@10": 0.996,
+        "gold@25": 0.997,
+        "gold_or_equiv@1": 0.959,
+        "gold_or_equiv@5": 0.999,
+        "gold_or_equiv@10": 0.999,
+        "gold_or_equiv@25": 1.0,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 416,
+        "same template reaction": 100
+      }
+    },
+    "2": {
+      "full: top-1 off-template": 612,
+      "hidden: top-1 off-template": 577,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.95,
+        "gold@5": 0.996,
+        "gold@10": 0.996,
+        "gold@25": 0.997,
+        "gold_or_equiv@1": 0.957,
+        "gold_or_equiv@5": 0.999,
+        "gold_or_equiv@10": 0.999,
+        "gold_or_equiv@25": 1.0,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 399,
+        "same template reaction": 117
+      }
+    },
+    "3": {
+      "full: top-1 off-template": 606,
+      "hidden: top-1 off-template": 567,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.948,
+        "gold@5": 0.995,
+        "gold@10": 0.996,
+        "gold@25": 0.996,
+        "gold_or_equiv@1": 0.957,
+        "gold_or_equiv@5": 0.998,
+        "gold_or_equiv@10": 0.999,
+        "gold_or_equiv@25": 0.999,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 395,
+        "same template reaction": 121
+      }
+    },
+    "5": {
+      "full: top-1 off-template": 590,
+      "hidden: top-1 off-template": 379,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.867,
+        "gold@5": 0.993,
+        "gold@10": 0.994,
+        "gold@25": 0.994,
+        "gold_or_equiv@1": 0.956,
+        "gold_or_equiv@5": 0.996,
+        "gold_or_equiv@10": 0.997,
+        "gold_or_equiv@25": 0.997,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 384,
+        "same template reaction": 132
+      }
+    },
+    "10": {
+      "full: top-1 off-template": 337,
+      "hidden: top-1 off-template": 215,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.816,
+        "gold@5": 0.938,
+        "gold@10": 0.947,
+        "gold@25": 0.957,
+        "gold_or_equiv@1": 0.909,
+        "gold_or_equiv@5": 0.949,
+        "gold_or_equiv@10": 0.954,
+        "gold_or_equiv@25": 0.961,
+        "n": 2019,
+        "zero_candidate": 1
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "replaced by an off-template reaction": 147,
+        "same template reaction": 369
+      }
+    },
+    "inf (template only)": {
+      "full: top-1 off-template": 0,
+      "hidden: top-1 off-template": 0,
+      "hidden recall, all metabolic": {
+        "gold@1": 0.732,
+        "gold@5": 0.742,
+        "gold@10": 0.742,
+        "gold@25": 0.742,
+        "gold_or_equiv@1": 0.826,
+        "gold_or_equiv@5": 0.838,
+        "gold_or_equiv@10": 0.839,
+        "gold_or_equiv@25": 0.839,
+        "n": 2019,
+        "zero_candidate": 148
+      },
+      "previous template-alternative top-1 picks (full)": {
+        "same template reaction": 516
+      }
+    }
+  },
+  "previous_template_alternative_picks": {
+    "n": 516,
+    "reproduced by template-only rerank": 516
+  }
 }

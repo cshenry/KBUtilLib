@@ -68,16 +68,74 @@ def _candidates(result, rid="MDH"):
 
 
 def test_template_alternative_when_exact_match_is_not_in_template(matcher):
+    # template-only list (include_offtemplate=False): the NADP enzyme is the best template reaction
     template = make_template(["rxn00249", "rxn00148"])
-    result = matcher.match_model_reactions_to_template(_mdh_model(), template)
+    result = matcher.match_model_reactions_to_template(_mdh_model(), template, include_offtemplate=False)
     rec = result["reactions"]["MDH"]
     assert "rxn00248" in rec["exact_db_matches"]
     assert rec["exact_db_in_template"] == []
+    assert all(c["in_template"] for c in rec["candidates"])
     top = rec["candidates"][0]
     assert top["template_reaction_id"] == "rxn00249_c"
     assert top["match_class"] == "template_alternative" and not top["is_exact_db_match"]
     assert any("cofactor variant NAD(P)H" in r for r in top["reasons"])
     assert top["components"]["equation"] == pytest.approx(0.875)  # 2 exact + 2 cofactor swaps of 4
+
+
+def test_offtemplate_exact_match_is_listed_and_wins_when_clearly_better(matcher):
+    # Default: the exact database match rxn00248 is NOT in the template but is still ranked,
+    # flagged off-template and penalised -- and it is clearly better than the NADP enzyme,
+    # so the list says "no template equivalent" instead of mapping MDH onto rxn00249.
+    template = make_template(["rxn00249", "rxn00148"])
+    penalty = TEMPLATE_MATCH_SCORING["offtemplate_reaction_penalty"]
+    for hide in (False, True):
+        cands = _candidates(matcher.match_model_reactions_to_template(
+            _mdh_model(), template, hide_reaction_xrefs=hide))
+        top = cands[0]
+        assert top["reaction_id"] == "rxn00248" and top["template_reaction_id"] is None
+        assert top["in_template"] is False
+        assert top["match_class"] == "offtemplate_exact_db_match"
+        assert top["penalty"] == penalty and top["score"] == pytest.approx(top["raw_score"] - penalty)
+        assert any(r.startswith("not in the template") for r in top["reasons"])
+        # rxn90248 (same chemistry without the proton) is also an off-template exact match;
+        # the best template reaction follows them, still in the list
+        assert [c["reaction_id"] for c in cands] == ["rxn00248", "rxn90248", "rxn00249_c"]
+        assert cands[2]["in_template"] is True and cands[2]["match_class"] == "template_alternative"
+
+
+def test_offtemplate_penalty_keeps_a_template_equivalent_first(matcher):
+    # rxn90248 (in the template) is the same chemistry as the off-template exact match rxn00248
+    # apart from the proton.  Off-template advantage = 0.5 (H+ balance) < penalty 2.0, so the
+    # template equivalent ranks first; with the penalty set to 0 the off-template reaction wins.
+    template = make_template(["rxn90248", "rxn00249"])
+    scoring = copy.deepcopy(TEMPLATE_MATCH_SCORING)
+    scoring["weights"]["name"] = 0.0  # the model name matches only rxn00248's synonym
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        _mdh_model(), template, hide_reaction_xrefs=True, scoring=scoring))
+    assert cands[0]["reaction_id"] == "rxn90248_c" and cands[0]["in_template"]
+    off = next(c for c in cands if c["reaction_id"] == "rxn00248")
+    assert off["raw_score"] - cands[0]["raw_score"] == pytest.approx(0.5)
+    scoring["offtemplate_reaction_penalty"] = 0.0
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        _mdh_model(), template, hide_reaction_xrefs=True, scoring=scoring))
+    assert cands[0]["reaction_id"] == "rxn00248" and not cands[0]["in_template"]
+
+
+def test_obsolete_reactions_are_not_offtemplate_candidates(matcher):
+    # PYK's database matches are rxn00148 and its obsolete twin rxn20509; with neither in the
+    # template only the live one may appear as an off-template candidate.
+    model = cobra.Model("toy")
+    m = {k: _met(*v) for k, v in {
+        "atp": ("atp_c", "ATP", "cpd00002"), "pyr": ("pyr_c", "Pyruvate", "cpd00020"),
+        "adp": ("adp_c", "ADP", "cpd00008"), "pep": ("pep_c", "Phosphoenolpyruvate", "cpd00061"),
+        "h": ("h_c", "H+", "cpd00067")}.items()}
+    rxn = cobra.Reaction("PYK", name="Pyruvate kinase", lower_bound=0, upper_bound=1000)
+    rxn.add_metabolites({m["adp"]: -1, m["pep"]: -1, m["h"]: -1, m["atp"]: 1, m["pyr"]: 1})
+    rxn.annotation = {"bigg.reaction": ["PYK"], "ec-code": ["2.7.1.40"]}
+    model.add_reactions([rxn])
+    rec = matcher.match_model_reactions_to_template(model, make_template(["rxn00249"]))["reactions"]["PYK"]
+    ids = [c["reaction_id"] for c in rec["candidates"]]
+    assert "rxn00148" in ids and "rxn20509" not in ids
 
 
 def test_exact_match_and_alternatives_are_ranked_together(matcher):
@@ -137,7 +195,8 @@ def test_top_k_and_dataframe(matcher):
     assert len(_candidates(result)) == 2
     df = result["df"]
     assert list(df["rank"]) == [1, 2]
-    assert {"match_class", "is_exact_db_match", "equation_score", "reasons"} <= set(df.columns)
+    assert {"match_class", "is_exact_db_match", "equation_score", "reasons",
+            "in_template", "raw_score", "penalty"} <= set(df.columns)
 
 
 def test_compound_matching_reads_list_annotations(matcher):
@@ -158,3 +217,22 @@ def test_compound_offtemplate_fallback_is_optional(matcher):
                                                   keep_offtemplate_hits=False)
     assert "cpd00130" in kept["matches"]["mal__L_c"]  # historical keep-everything fallback
     assert dropped["matches"]["mal__L_c"] == {}
+
+
+def test_offtemplate_compound_hits_are_kept_with_a_penalty(matcher):
+    template = make_template(["rxn00148"])  # no malate in this template
+    hits = matcher.match_model_compounds_to_db(_mdh_model(), template, offtemplate_penalty=5.0)
+    mal = hits["matches"]["mal__L_c"]["cpd00130"]  # kept although filter_based_on_template=True
+    assert mal["in_template"] is False
+    assert mal["adjusted_score"] == mal["score"] - 5.0
+    assert {"hit in template", "adjusted score"} <= set(hits["df"].columns)
+
+
+def test_compound_candidates_rank_offtemplate_hits_with_the_penalty():
+    rank = ModelStandardizationUtils._compound_candidates
+    hits = {"cpdA": {"score": 20, "identifier_hits": {"x": 1}},   # off-template
+            "cpdB": {"score": 18, "identifier_hits": {"y": 1}}}   # in the template
+    assert rank(hits, True, {"cpdB"}, 5.0) == ["cpdB", "cpdA"]   # 15 vs 18: template first
+    hits["cpdA"]["score"] = 30                                     # one more identifier hit
+    assert rank(hits, True, {"cpdB"}, 5.0) == ["cpdA", "cpdB"]   # 25 vs 18: kept and first
+    assert rank(hits, True) == ["cpdA", "cpdB"]                    # no template: plain score

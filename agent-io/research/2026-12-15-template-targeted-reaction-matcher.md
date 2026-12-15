@@ -2,14 +2,19 @@
 
 2026-12-15. KBUtilLib, branch `wip`. Deterministic code only: no LLM calls. Nothing was written to any workspace or to the E1 arc.
 
+> **Update (15 Dec, later the same day): off-template candidates.** Following Chris's 09:34 follow-up, the ranked list now also carries off-template database reactions, with a penalty. See the section "Off-template candidates with a penalty" at the end. The evaluation files in the folder are from that run. The template-only numbers in Part 2 and in the Results section are from commit `75fd1fb`, and are reproduced by `include_offtemplate=False`.
+
 The evaluation outputs are in `agent-io/research/2026-12-15-template-targeted-reaction-matcher/`:
 
 | File | Contents |
 |---|---|
-| `iML1515-template-matcher-summary.json` | Every number in this report, plus the scoring table used |
-| `iML1515-template-alternatives-top1.json` | All 516 reactions whose top-1 is a template alternative, with reasons |
-| `iML1515-e1-disagreements.json` | The 105 reactions where our top-1 is not E1's equation candidate |
-| `iML1515-template-candidates-full-top5.tsv` | Top 5 candidates per reaction, full mode |
+| `iML1515-template-matcher-summary.json` | Every number in the off-template section, the penalty sweep and the scoring table used |
+| `iML1515-offtemplate-top1-{full,hidden}.json` | Every reaction whose top-1 is off the template, with the best template reaction it beat and the score gap |
+| `iML1515-template-alternatives-top1.json` | Reactions whose top-1 is still a template alternative (116 in full mode) |
+| `iML1515-e1-disagreements.json` | Reactions where our top-1 is not E1's equation candidate |
+| `iML1515-template-candidates-full-top5.tsv` | Top 5 candidates per reaction, full mode, off-template candidates included |
+
+The 516-reaction alternatives file and the template-only summary behind Part 2 are in commit `75fd1fb`.
 
 The three complete top-25 TSVs (about 20 MB each, one per mode) were not committed. To regenerate them (about 2.5 min):
 
@@ -224,3 +229,160 @@ Regression set: `tests/biochem`, `tests/domains/test_{biochem,modeling}_smoke.py
   - `kbase_token_file` passed as a `str` fails on `.exists()`;
   - `token_file=None` together with `kbase_token_file` raises `TypeError`.
   - `scripts/template_matcher_eval.py` works around this by reading `~/.kbase/token` into `token=`.
+
+## Off-template candidates with a penalty (follow-up, 15 Dec)
+
+Chris, 15 Dec 09:34: "we don't want to artificially map a reaction that HAS NO template equivalent to the template just because we filtered out potential better matches." The ranked list is now going to an AI council, so cutting the candidate pool down is no longer the goal.
+
+### What changed
+
+**New default for `match_model_reactions_to_template`:** `include_offtemplate=True`. The list now also carries the non-obsolete database reactions that are not in the template but that the existing searches turn up:
+
+- alias hits from the reaction identifier index;
+- exact database matches (the same stoichiometry index as before);
+- `search_reactions` hits (identifier, EC or stoichiometry).
+
+Each off-template reaction is described from its database stoichiometry, with compartment index 0 as inside, and scored on the same components as a template reaction. Its EC and name evidence are read directly from that database reaction.
+
+**What each candidate now carries:**
+
+- `reaction_id`: the template reaction ID, or the database ID if the reaction is off the template;
+- `in_template`;
+- `raw_score`, `penalty`, and `score = raw_score − penalty`;
+- `equation`: for off-template reactions, written with database compartment indices, e.g. `Acetate [0] <=> Acetate [1]`;
+- `match_class`, one of four values: `exact_db_match`, `template_alternative`, `offtemplate_exact_db_match`, `offtemplate_reaction`;
+- a reason, `not in the template (penalty 2)`.
+
+`template_reaction_id` is `None` for off-template candidates. When scores tie, template reactions are ranked first.
+
+**Getting the old behaviour:** `include_offtemplate=False` gives the template-only list. A re-rank of today's candidates without off-template reactions reproduces all 516 template-alternative top-1 picks from `75fd1fb`.
+
+**Compound side:**
+
+- **New parameter** `match_model_compounds_to_db(…, offtemplate_penalty=None)`. When a number is given, every hit is kept, even with `filter_based_on_template=True`. Each hit is marked `in_template` and given `adjusted_score = score − penalty` when it is off the template, and the DataFrame gains `hit in template` and `adjusted score` columns.
+- **Compound ranking in the template matcher:** candidate compounds are ranked by that adjusted score, and nothing is dropped or kept only as a fallback.
+- **Existing callers** (no `offtemplate_penalty`) behave as before. The same holds for `translate_model_to_ms_namespace`, `match_model_reactions_to_db` and `model_standardization`, which were not touched.
+
+**New scoring keys (`TEMPLATE_MATCH_SCORING`):**
+
+| Key | Default | Why |
+|---|---|---|
+| `offtemplate_reaction_penalty` | **2.0** | 2.0 is exactly the most an exact database match can gain over a template reaction whose chemistry is identical apart from H+ and H2O: exact_db_match 1.0 + proton_balance 0.5 + water_balance 0.5. So a template reaction that differs only in protonation, H+ coupling or water keeps the top slot (ties go to the template), while any heavier difference lets the better off-template reaction rank first: a cofactor swap, a missing or extra compound, or a different transported species. The sweep below backs this up. Held-out recall is within 0.01 of penalty 0 at every k, and 55 fewer reactions are pulled off the template in hidden mode (632 → 577), because a template reaction equivalent up to H+/H2O exists for them. |
+| `max_offtemplate_db_candidates` | 100 | Upper bound on off-template reactions scored per model reaction, from the alias hits and exact matches first, then `search_reactions` order. EC-only searches can return hundreds of reactions. |
+| `offtemplate_compound_penalty` | **5.0** | `search_compounds` adds 10 per matching identifier, 8 per structure and 2–4 for a formula. 5 is half an identifier: with equal evidence the template compound ranks first, while an off-template compound that matched at least one more identifier ranks first. |
+
+### 1. Top-1 picks off the template, and the 401
+
+Over all 2,373 metabolic reactions:
+
+| Top-1 is… | Full mode | Hidden mode |
+|---|---|---|
+| The exact database match, in the template | 1,633 | 1,647 |
+| **Off the template: its exact database match** | **591** | **560** |
+| Off the template: a non-exact database reaction | 21 | 17 |
+| A template alternative | 116 | 136 |
+| No candidate | 12 (was 201) | 13 |
+| **Total top-1 off the template** | **612** | **577** |
+
+In 189 of the off-template top-1 picks there is no template candidate at all. 87 of those (88 in hidden mode) are `*tex` diffusion steps across the outer membrane for species the template never transports (for example `26DAHtex`, `GTPtex`, `ACMUMtex`). These are true "no template equivalent" answers that the template-only list reported as "no candidate".
+
+**The 401 reactions from `75fd1fb`** (top-1 was a template alternative while the exact database match was not in the template):
+
+| Top-1 is now… | Full mode | Hidden mode |
+|---|---|---|
+| The off-template exact database match | **379** | **362** |
+| A template alternative, as before | 19 | 38 |
+| Another off-template reaction | 3 | 1 |
+
+In every one of the 401, the off-template exact match is in the list. More widely, all 588 reactions whose exact match is off the template list it in the top 25.
+
+**Where the template alternative still comes first:**
+
+- **Full mode:** 17 of the 19 differ from the exact match only in H+ or H2O. The exact match is listed at rank 2–4, 0.5 points behind. Most are transporters where the template has the H+-symport form and the database exact match is a uniport, or the reverse: ALAtpp, SERtpp, PItpp, URAtpp, Ftpp and others. The other 2:
+  - GLCS1: the template reaction rxn08615 is the BiGG gold; its glycogen(n−1) form scores 2.0 lower and wins the tie.
+  - 13PPDH2: an NAD/NADP variant with stronger EC and name evidence.
+- **Hidden mode:** the same pattern for 35 of the 38. It adds XANtpp, GUAtpp, HYXNtpp, FE2t2pp and FE2t3pp, which in full mode win off the template through their alias.
+
+This is the threshold working as designed: transported-H+ differences count only 0.5 (proton_balance). Whether uniport vs H+ symport should count as "no template equivalent" is a scoring decision for Chris; see the end of this section.
+
+### 2. Held-out recall (hidden mode, all 2,019 reactions with BiGG gold)
+
+Gold is now reachable for all 2,019, because every gold reaction is either in the template or a live database reaction. The template-only limit was 0.742.
+
+| | gold @1 | @5 | @10 | @25 | gold or equiv @1 | @5 | @10 | @25 |
+|---|---|---|---|---|---|---|---|---|
+| **Penalty 2 (default)** | **.950** | .996 | .996 | .997 | **.957** | .999 | .999 | 1.000 |
+| Template only (`75fd1fb`) | .732 | .742 | .742 | .742 | .826 | .838 | .839 | .839 |
+| Penalty 2, equation evidence only | .847 | .982 | .985 | .989 | .941 | .990 | .992 | .996 |
+| Penalty 2, full mode (IDs visible) | .973 | 1.0 | 1.0 | 1.0 | .973 | 1.0 | 1.0 | 1.0 |
+| Penalty 2, E1's 1,316-reaction set | .951 | .999 | 1.0 | 1.0 | .951 | .999 | 1.0 | 1.0 |
+| Penalty 2, random 300 (seed 37) | .933 | .993 | .993 | .993 | .950 | 1.0 | 1.0 | 1.0 |
+
+"Equiv" still means a template reaction equivalent to the gold up to H+/H2O. The gold ID itself counts whether or not it is in the template.
+
+A caution on reading gold @1: the BiGG alias gold is by construction the database reaction BiGG maps to, so it rewards off-template exact matches. Gold-or-equiv @1 (.957) is the fairer number for the council's purpose, since it also credits a template equivalent ranked first.
+
+### 3. Examples: off-template reaction ranked first (full mode)
+
+| Model reaction | Top-1 (off template) | Best template reaction (rank) | Gap, full | Gap, hidden |
+|---|---|---|---|---|
+| NADH16pp (NADH dehydrogenase, 4 H+ pumped) | rxn08972 (exact) | rxn10122_c, 3.5 H+ (2) | 7.5 | 1.5 |
+| CYTBO3_4pp (cytochrome bo3, 4 H+) | rxn30002 (exact) | rxn10113_c, 2.5 H+ (2) | 7.5 | 1.5 |
+| CYTBDpp (cytochrome bd, 2 H+) | rxn08288 (exact) | rxn10113_c (2) | 7.5 | 1.5 |
+| DMSOR2pp (DMSO reductase, demethylmenaquinol) | rxn08357 (exact, = gold) | rxn08355_c, menaquinol (2) | 8.25 | 2.25 |
+| GLCP (glycogen phosphorylase) | rxn13299 (exact, = gold) | rxn05740_c, glycogen(n−1) (2) | 9.5 | 3.5 |
+| LCARS (lactaldehyde reductase, S-propanediol) | rxn15317 (exact, = gold) | rxn01615_c, racemic propanediol (2) | 11.0 | 5.0 |
+| FUMt2_3pp (fumarate–3 H+ symport) | rxn08543 (exact) | rxn05561_c, 1 H+ (2) | 7.5 | 1.5 |
+| CD2t3pp (Cd2+–H+ antiport) | rxn08196 (exact) | rxn05517_c, Cd2+/K+–H+ (2) | 10.0 | 4.0 |
+| ACtex (acetate across the outer membrane) | rxn08063 (exact) | rxn08062_c, acetate–Na+ symport (2) | 6.0 | 1.5 |
+| FACOAL160t2pp (fatty-acid–CoA ligase with vectorial transport) | rxn08452 (non-exact: H+ coupling differs) | rxn00947_c, cytosolic ligase (2) | 10.5 | — |
+| 26DAHtex, GTPtex, GLYALDtex and 186 others | the database's e↔p diffusion reaction | none in the template | — | — |
+
+In hidden mode most gaps shrink to 1.5–5. Without the alias, the off-template exact match wins on exact match, H+ balance and EC/name only.
+
+Across all 612 full-mode off-template top-1 picks that have a template candidate (423), the score gap is:
+
+| Score gap | Full mode | Hidden mode |
+|---|---|---|
+| ≥ 6 | 355 | 92 |
+| 3–6 | 50 | 100 |
+| 1–3 | 13 | 189 |
+| < 1 | 5 | 7 |
+
+### 4. Does the penalty change the 516 template-alternative top-1 picks?
+
+The sweep re-ranks penalty-0 top-100 lists, so all penalties are compared on the same candidates. The full summary is under `penalty_sweep` in the summary JSON.
+
+| Penalty | Full: top-1 off template | Hidden: top-1 off template | Of the 516 (full): same template pick | Of the 516: replaced by off-template | Hidden gold @1 | Hidden gold or equiv @1 |
+|---|---|---|---|---|---|---|
+| 0 | 642 | 632 | 97 | 419 | .959 | .960 |
+| 1 | 636 | 624 | 100 | 416 | .958 | .959 |
+| **2** | **612** | **577** | **117** | **399** | **.950** | **.957** |
+| 3 | 606 | 567 | 121 | 395 | .948 | .957 |
+| 5 | 590 | 379 | 132 | 384 | .867 | .956 |
+| 10 | 337 | 215 | 369 | 147 | .816 | .909 |
+| ∞ (template only) | 0 | 0 | 516 | 0 | .732 | .826 |
+
+- **The penalty never swaps one template reaction for another.** At every value, each of the 516 picks either stays the same template reaction or is replaced by an off-template one; the "a different template reaction" count is 0.
+- **Between 0 and 3 the results hardly move.** Recall changes by ≤ 0.011, and only 24 of the 516 move back to the template.
+- **At 5 in hidden mode, ~200 reactions are pulled back onto the template**, and gold @1 drops to .867. This is the "artificially mapped" effect Chris described.
+- **At 10 it is broadly template-first again.**
+
+### Still open
+
+- **Transporter H+ coupling.** A template H+-symporter vs an off-template uniport (or the reverse) differs by only the 0.5 proton_balance tie-breaker, so the template reaction stays first: 17 cases in full mode, 35 in hidden. The off-template exact match sits right below it. To treat a coupling difference as "no template equivalent", raise proton_balance for transports above 1.5; that is a policy choice for Chris.
+- **One-letter amino acid codes as compound aliases.** Ftex/Ftpp (fluoride) map to the same reactions as PHEtipp (phenylalanine) through the alias `F`; the "k" alias of K+ and lysine behaves the same way. This was already there before this change, and fixing it belongs in compound matching.
+- **Cost.** Off-template scoring adds about 10 s to each of the full and hidden modes: full 72 s (was 63), hidden 72 s (was 59), equation-only 13 s (was 12).
+
+### Tests added or changed
+
+These are in `tests/modeling/test_template_targeted_matching.py`; all 13 pass:
+
+- **The template-only test** now passes `include_offtemplate=False`.
+- **`test_offtemplate_exact_match_is_listed_and_wins_when_clearly_better`:** MDH's exact match rxn00248 is off the template and ranks above the NADP enzyme, with the IDs visible and hidden.
+- **`test_offtemplate_penalty_keeps_a_template_equivalent_first`:** a template reaction identical up to H+ beats the off-template exact match at penalty 2 but not at 0.
+- **`test_obsolete_reactions_are_not_offtemplate_candidates`.**
+- **`test_offtemplate_compound_hits_are_kept_with_a_penalty`** and **`test_compound_candidates_rank_offtemplate_hits_with_the_penalty`.**
+- **The DataFrame test** checks the new columns.
+
+The regression set gives 310 passed and the same 28 failures as before.

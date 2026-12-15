@@ -193,13 +193,22 @@ class AppRunner:
             service_ver,
         )
 
+        record_meta = meta or {}
+        if record_narrative_provenance:
+            # What a native app cell needs and the service params lose: the
+            # app-cell (UI) params as the caller gave them, and the NMS tag.
+            record_meta = dict(record_meta)
+            if isinstance(params, dict) and set(params) <= ui_names:
+                record_meta.setdefault("ui_params", dict(params))
+            record_meta.setdefault("tag", tag or "release")
+
         record = self._jobs.run_job(
             spec.method,
             params_list,
             app_id=app_id,
             workspace_id=wsid,
             service_ver=service_ver,
-            meta=meta or {},
+            meta=record_meta,
             narrative_id=resolved_narrative_id,
         )
 
@@ -305,7 +314,7 @@ class AppRunner:
         return handles
 
     def audit_callback(
-        self, narrative_ref: str | None = None
+        self, narrative_ref: str | None = None, *, cells: str | tuple = ("audit",)
     ) -> Callable[[JobReport], None]:
         """Return an ``on_progress`` callback that renders the app-run
         audit trail into a Narrative on every TERMINAL :class:`JobReport`.
@@ -334,9 +343,16 @@ class AppRunner:
                 ``record_narrative_provenance=False``, the default) is a
                 no-op: nothing is resolved, created, or rendered.
 
+            cells: What to render for each run: ``"audit"`` (markdown audit
+                cells, the default), ``"app"`` (native Narrative app cells,
+                with the app's output cell), or ``("audit", "app")``.
+
         Returns:
             A function suitable for ``JobMonitor.wait_all(on_progress=...)``.
         """
+        cells = (cells,) if isinstance(cells, str) else tuple(cells)
+        if not cells or set(cells) - {"audit", "app"}:
+            raise ValueError(f"cells must name 'audit' and/or 'app', got {cells!r}")
 
         def _on_progress(report: JobReport) -> None:
             if report.state not in ("completed", "error"):
@@ -345,7 +361,13 @@ class AppRunner:
             ref = narrative_ref or (handle.meta or {}).get("narrative_ref")
             if not ref:
                 return  # record_narrative_provenance=False invariant
-            self._ws.append_app_run_audit(ref, handle.wsid)
+            store = self._jobs.store if self._jobs is not None else None
+            if cells == ("audit",):
+                self._ws.append_app_run_audit(ref, handle.wsid, job_store=store)
+            else:
+                self._ws.append_app_run_audit(
+                    ref, handle.wsid, job_store=store, cells=cells, get_spec=self._nms.app_cell_spec
+                )
 
         return _on_progress
 

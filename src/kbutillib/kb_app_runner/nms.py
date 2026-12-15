@@ -72,6 +72,7 @@ class NMSSpecCache:
     def __init__(self, nms_rpc: str | None = None) -> None:
         self._url = nms_rpc or self.NMS_RPC
         self._cache: dict[tuple[str, str | None], AppSpec] = {}
+        self._full: dict[tuple, dict] = {}
 
     # ── public API ────────────────────────────────────────────────────────
 
@@ -137,9 +138,33 @@ class NMSSpecCache:
         raw_spec = specs[0]
         return _parse_spec(app_id, raw_spec)
 
+    def app_cell_spec(self, app_id: str, tag: str | None = None) -> dict:
+        """The method spec as the Narrative stores it in an app cell: the raw
+        ``get_method_spec`` dict plus ``full_info`` (``get_method_full_info``).
+        Cached like :meth:`get`; ``full_info`` is omitted if NMS refuses it."""
+        key = ("__app_cell__", app_id, tag)
+        if key not in self._full:
+            spec = dict(self.get(app_id, tag).raw)
+            params: dict[str, Any] = {"ids": [app_id]}
+            if tag is not None:
+                params["tag"] = tag
+            try:
+                resp = requests.post(
+                    self._url,
+                    json={"version": "1.1", "method": "NarrativeMethodStore.get_method_full_info", "params": [params]},
+                    timeout=30,
+                )
+                resp.raise_for_status()
+                spec["full_info"] = resp.json()["result"][0][0]
+            except Exception as exc:  # noqa: BLE001 -- full_info is optional
+                logger.warning("NMS get_method_full_info failed for %s: %s", app_id, exc)
+            self._full[key] = spec
+        return self._full[key]
+
     def clear(self) -> None:
         """Evict all cached entries."""
         self._cache.clear()
+        self._full.clear()
 
 
 # ── internal helpers ──────────────────────────────────────────────────────────

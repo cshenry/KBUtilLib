@@ -133,7 +133,12 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
     (``JobRecord.ee2_raw`` / the terminal ``JobReport.result``). Walks the
     raw structure for UPA-shaped strings; de-duplicates, preserves first-
     seen order. Never fabricates -- returns ``[]`` when nothing UPA-shaped
-    is found."""
+    is found.
+
+    Only the job's OUTPUT is walked: ``job_output`` when the payload is a full
+    ``check_job`` record (whose ``job_input`` holds every input ref), else the
+    payload itself minus any ``job_input``. Walking the whole record reported
+    the job's inputs (genome, media, templates) as its outputs."""
     if not ee2_raw:
         return []
     found: List[str] = []
@@ -143,13 +148,14 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
             if _looks_like_upa(node):
                 found.append(node)
         elif isinstance(node, dict):
-            for v in node.values():
-                _walk(v)
+            for k, v in node.items():
+                if k != "job_input":
+                    _walk(v)
         elif isinstance(node, (list, tuple)):
             for v in node:
                 _walk(v)
 
-    _walk(ee2_raw)
+    _walk(ee2_raw["job_output"] if isinstance(ee2_raw, dict) and "job_output" in ee2_raw else ee2_raw)
     seen: set = set()
     ordered: List[str] = []
     for upa in found:
@@ -157,6 +163,22 @@ def extract_output_upas(ee2_raw: Optional[dict]) -> List[str]:
             seen.add(upa)
             ordered.append(upa)
     return ordered
+
+
+def _ee2_times(record: JobRecord) -> tuple:
+    """(submitted, finished) as ISO strings. EE2's own ``created``/``finished`` (epoch ms,
+    kept in ``ee2_raw``) when present; the ledger's created_at/updated_at are bookkeeping
+    times (updated_at is reset on every store write), used only as a fallback."""
+    from datetime import datetime, timezone
+
+    raw = record.ee2_raw or {}
+
+    def _ms(key):
+        v = raw.get(key)
+        return datetime.fromtimestamp(v / 1000, tz=timezone.utc).isoformat() if isinstance(v, (int, float)) else None
+
+    return (_ms("created") or record.created_at.isoformat(),
+            _ms("finished") or record.updated_at.isoformat())
 
 
 def render_app_run_cell_markdown(record: JobRecord) -> str:
@@ -182,8 +204,9 @@ def render_app_run_cell_markdown(record: JobRecord) -> str:
         lines.append(f"- **Service version:** `{service_ver}`")
     lines.append(f"- **Job ID:** `{record.job_id}`")
     lines.append(f"- **State:** {outcome}")
-    lines.append(f"- **Submitted:** {record.created_at.isoformat()}")
-    lines.append(f"- **Finished:** {record.updated_at.isoformat()}")
+    submitted, finished = _ee2_times(record)
+    lines.append(f"- **Submitted:** {submitted}")
+    lines.append(f"- **Finished:** {finished}")
 
     params_summary = _params_summary(run_params.get("params"))
     if params_summary:
@@ -208,9 +231,16 @@ def render_audit_cells(records: Iterable[JobRecord]) -> List[dict]:
     """The COMPLETE, freshly-rendered set of audit cells for *records*
     (already scoped to one workspace by the caller). Only TERMINAL jobs
     are rendered (a still-running job has nothing to report yet); sorted
-    oldest-first by ``updated_at`` so re-renders are deterministic."""
+    oldest-first by EE2 submit time (ledger ``created_at`` as fallback) so the
+    cells follow the order the apps ran. ``updated_at`` is NOT used: every
+    ``JobStore.upsert`` resets it, so refreshing a job reordered the cells."""
     terminal = [r for r in records if r.state.is_terminal]
-    terminal.sort(key=lambda r: (r.updated_at, r.job_id))
+
+    def _submitted_ms(r: JobRecord) -> float:
+        v = (r.ee2_raw or {}).get("created")
+        return float(v) if isinstance(v, (int, float)) else r.created_at.timestamp() * 1000
+
+    terminal.sort(key=lambda r: (_submitted_ms(r), r.job_id))
     return [
         {
             "cell_type": "markdown",
@@ -267,10 +297,10 @@ def compute_narrative_meta(cells: list, data_dependencies: List[str]) -> dict:
     """The Narrative-object ``meta`` the KBase Navigator reads, recomputed
     on every render so a Narrative filled with real audit work never shows
     stale "0 cells / temporary" counts. All values are strings (the
-    Workspace metadata contract is string->string). We write ONLY what can
-    be legitimately computed from the cells + referenced objects -- no
-    native ``method.<id>`` app-cell keys are fabricated (KBUtilLib records
-    runs as audit markdown cells, not native KBase app cells).
+    Workspace metadata contract is string->string). Only what can be
+    computed from the cells + referenced objects is written; native app
+    cells (real cells in the Narrative) are counted as the Narrative counts
+    them. The caller merges this over the object's existing metadata.
 
     Keys:
       - ``cell_count`` -- total cells.
@@ -278,17 +308,26 @@ def compute_narrative_meta(cells: list, data_dependencies: List[str]) -> dict:
       - ``data_object_count`` -- honest count of referenced objects.
       - ``data_dependencies`` -- a BOUNDED JSON sample (900-byte cap).
       - ``is_temporary`` -- ``"false"`` once real content exists.
+      - ``method.<app_id>/<commit>`` -- app cells per app, as the Narrative writes them.
     """
     cell_count = len(cells)
     markdown_count = sum(1 for c in cells if c.get("cell_type") == "markdown")
     deps = sorted(set(data_dependencies))
-    return {
+    meta = {
         "cell_count": str(cell_count),
         "jupyter.markdown": str(markdown_count),
         "data_object_count": str(len(deps)),
         "data_dependencies": _bounded_data_dependencies(deps),
         "is_temporary": "false",
     }
+    # Native app cells are counted the way the Narrative counts them:
+    # ``method.<app_id>/<git commit>`` -> number of cells.
+    for c in cells:
+        app = ((((c.get("metadata") or {}).get("kbase") or {}).get("appCell") or {}).get("app")) or {}
+        if app.get("id"):
+            key = f"method.{app['id']}/{app.get('gitCommitHash') or ''}"
+            meta[key] = str(int(meta.get(key, "0")) + 1)
+    return meta
 
 
 def to_latest_ref(upa: str) -> str:

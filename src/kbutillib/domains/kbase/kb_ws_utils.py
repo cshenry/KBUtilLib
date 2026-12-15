@@ -93,6 +93,32 @@ class KBWSUtils(SharedEnvUtils):
         """
         return self._ws_client
 
+    # ── Narrative provenance (delegates to KBWSUtilsImpl) ───────────────
+    # AppRunner(record_narrative_provenance=True) calls resolve_narrative and
+    # audit_callback calls append_app_run_audit on whatever ``ws`` it was given.
+    # Those live on KBWSUtilsImpl; without these delegates a legacy KBWSUtils
+    # raised AttributeError at submit time. This class IS a SharedEnvUtils,
+    # so it serves as the Impl's env (same token, same kb_version).
+
+    def _narrative_impl(self) -> "KBWSUtilsImpl":
+        impl = getattr(self, "_narrative_impl_obj", None)
+        if impl is None:
+            impl = KBWSUtilsImpl(self, kb_version=self.kb_version)
+            self._narrative_impl_obj = impl
+        return impl
+
+    def find_narrative_in_workspace(self, workspace_id: int) -> Optional[str]:
+        return self._narrative_impl().find_narrative_in_workspace(workspace_id)
+
+    def create_narrative(self, title: str = "KBUtilLib run") -> str:
+        return self._narrative_impl().create_narrative(title)
+
+    def resolve_narrative(self, workspace_id: int, narrative_ref: Optional[str] = None) -> str:
+        return self._narrative_impl().resolve_narrative(workspace_id, narrative_ref)
+
+    def append_app_run_audit(self, narrative_ref: str, workspace_id: int, *, job_store: Any = None, **kw: Any) -> str:
+        return self._narrative_impl().append_app_run_audit(narrative_ref, workspace_id, job_store=job_store, **kw)
+
     def set_ws(self, workspace):
         if self.ws_id == workspace or self.ws_name == workspace:
             return
@@ -988,7 +1014,7 @@ class KBWSUtilsImpl:
         added to ``kbase_endpoints.py``.
         """
         if self._narrative_service is None:
-            from .installed_clients.NarrativeServiceClient import NarrativeService
+            from ...installed_clients.NarrativeServiceClient import NarrativeService
 
             wizard_url = service_url("service_wizard", self.kb_version)
             self._narrative_service = NarrativeService(
@@ -1040,23 +1066,26 @@ class KBWSUtilsImpl:
         """
         params = {"markdown": "", "title": title, "includeIntroCell": 1}
         result = self._narrative_service_client().create_new_narrative(params)
-        narrative_info = result.get("narrativeInfo") or []
-        if len(narrative_info) < 5:
-            raise RuntimeError(
-                f"create_new_narrative returned an unexpected narrativeInfo "
-                f"shape: {narrative_info!r}"
-            )
-        ws_info = result.get("workspaceInfo") or []
-        if ws_info:
-            wsid = ws_info[0]
-        elif len(narrative_info) > 6:
-            wsid = narrative_info[6]
+        # The live service returns both infos as structs (dicts keyed id/wsid/...),
+        # per NarrativeService.spec; older clients documented tuples. Accept both.
+        narrative_info = result.get("narrativeInfo") or {}
+        ws_info = result.get("workspaceInfo") or {}
+        if isinstance(narrative_info, dict):
+            objid, wsid = narrative_info.get("id"), narrative_info.get("wsid")
+        elif len(narrative_info) >= 5:
+            objid, wsid = narrative_info[0], (narrative_info[6] if len(narrative_info) > 6 else None)
         else:
+            objid, wsid = None, None
+        if isinstance(ws_info, dict):
+            wsid = ws_info.get("id", wsid)
+        elif ws_info:
+            wsid = ws_info[0]
+        if objid is None or wsid is None:
             raise RuntimeError(
-                "create_new_narrative response carries neither workspaceInfo "
-                "nor a wsid-bearing narrativeInfo"
+                f"create_new_narrative returned an unexpected shape: "
+                f"workspaceInfo={ws_info!r} narrativeInfo={narrative_info!r}"
             )
-        return f"{wsid}/{narrative_info[0]}"
+        return f"{wsid}/{objid}"
 
     def resolve_narrative(
         self, workspace_id: int, narrative_ref: Optional[str] = None
@@ -1073,7 +1102,13 @@ class KBWSUtilsImpl:
         return self.create_narrative()
 
     def append_app_run_audit(
-        self, narrative_ref: str, workspace_id: int, *, job_store: Any = None
+        self,
+        narrative_ref: str,
+        workspace_id: int,
+        *,
+        job_store: Any = None,
+        cells: Any = ("audit",),
+        get_spec: Any = None,
     ) -> str:
         """Render the COMPLETE app-run audit block for *workspace_id* into
         the Narrative at *narrative_ref*, idempotently.
@@ -1096,11 +1131,19 @@ class KBWSUtilsImpl:
             job_store: Optional :class:`~kbutillib.kb_job_utils.store.JobStore`
                 override (tests inject an in-memory/temp-file store here).
                 Defaults to the standard ``~/.kbjobs/kbjobs.db`` store.
+            cells: Which cells to render: ``"audit"`` (markdown, the default),
+                ``"app"`` (native app cells, see :mod:`.kb_narrative_app_cells`),
+                or both. Only the kinds named are re-rendered; the other kind
+                already in the Narrative is kept as it is. App cells the
+                Narrative interface made are never touched, and a job that
+                already has one is not given a second.
+            get_spec: ``(app_id, tag) -> spec`` for app cells. Defaults to
+                :meth:`NMSSpecCache.app_cell_spec`.
 
         Returns:
             The new Narrative UPA (``wsid/objid/version``) after the save.
         """
-        from .kb_job_utils.store import JobStore
+        from ...kb_job_utils.store import JobStore
         from .kb_narrative_audit import (
             compute_narrative_meta,
             data_dependencies_from_records,
@@ -1109,6 +1152,11 @@ class KBWSUtilsImpl:
             to_latest_ref,
         )
 
+        from .kb_narrative_app_cells import cell_job_id, is_kbutillib_cell, render_app_cells
+
+        cells = (cells,) if isinstance(cells, str) else tuple(cells)
+        if not cells or set(cells) - {"audit", "app"}:
+            raise ValueError(f"cells must name 'audit' and/or 'app', got {cells!r}")
         store = job_store if job_store is not None else JobStore()
         records = store.list_by_workspace(workspace_id)
 
@@ -1122,16 +1170,36 @@ class KBWSUtilsImpl:
 
         existing_cells = list(narrative_data.get("cells", []))
         intro = existing_cells[0:1]
-        others = [c for c in existing_cells[1:] if not is_audit_cell(c)]
+        rest = existing_cells[1:]
+        audit_cells = render_audit_cells(records) if "audit" in cells else [c for c in rest if is_audit_cell(c)]
+        rest = [c for c in rest if not is_audit_cell(c)]
+        if "app" in cells:
+            rest = [c for c in rest if not is_kbutillib_cell(c)]
+            ui_jobs = {j for j in (cell_job_id(c) for c in rest) if j}
+            if get_spec is None:
+                from ...kb_app_runner.nms import NMSSpecCache
 
-        rendered_cells = render_audit_cells(records)
-        new_cells = intro + rendered_cells + others
+                get_spec = NMSSpecCache().app_cell_spec
+            app_cells = render_app_cells(
+                records,
+                get_spec,
+                skip_job_ids=ui_jobs,
+                workspace_name=narrative_info[7] if len(narrative_info) > 7 else None,
+                resolve_output_upa=self._output_widget_upa,
+            )
+        else:
+            app_cells = [c for c in rest if is_kbutillib_cell(c)]
+            rest = [c for c in rest if not is_kbutillib_cell(c)]
+        new_cells = intro + audit_cells + app_cells + rest
 
         new_data = dict(narrative_data)
         new_data["cells"] = new_cells
 
         data_deps = data_dependencies_from_records(records)
-        obj_meta = compute_narrative_meta(new_cells, data_deps)
+        # Keep the Narrative's own metadata (name, creator, ws_name, ...); only
+        # the computed keys are replaced. Stale app counts are dropped first.
+        obj_meta = {k: v for k, v in ((narrative_info[10] if len(narrative_info) > 10 else None) or {}).items() if not k.startswith("method.")}
+        obj_meta.update(compute_narrative_meta(new_cells, data_deps))
 
         save_result = self.ws_client().save_objects(
             {
@@ -1149,6 +1217,20 @@ class KBWSUtilsImpl:
         info = save_result[0]
         # object_info tuple: [0]=objid, [4]=version
         return f"{latest_ref.split('/')[0]}/{info[0]}/{info[4]}"
+
+    def _output_widget_upa(self, widget_params: dict) -> Optional[str]:
+        """The object an output widget shows, as the Narrative records it in an
+        output cell (``[wsid]/objid/ver``): the widget's ``id`` (object name)
+        in its ``ws``/``workspace_name`` workspace. ``None`` if not resolvable."""
+        name = widget_params.get("id")
+        ws = widget_params.get("ws") or widget_params.get("workspace_name")
+        if not isinstance(name, str) or not ws:
+            return None
+        try:
+            info = self.ws_client().get_object_info3({"objects": [{"ref": f"{ws}/{name}"}]})["infos"][0]
+        except Exception:  # noqa: BLE001 -- the output cell is still valid without it
+            return None
+        return f"[{info[6]}]/{info[0]}/{info[4]}"
 
     def list_ws_objects(self, wsid_or_ref, type=None, include_metadata=True):
         ws_client = self.ws_client()

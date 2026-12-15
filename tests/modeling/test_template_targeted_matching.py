@@ -236,3 +236,88 @@ def test_compound_candidates_rank_offtemplate_hits_with_the_penalty():
     hits["cpdA"]["score"] = 30                                     # one more identifier hit
     assert rank(hits, True, {"cpdB"}, 5.0) == ["cpdA", "cpdB"]   # 25 vs 18: kept and first
     assert rank(hits, True) == ["cpdA", "cpdB"]                    # no template: plain score
+
+
+def _pi_diffusion_model():
+    model = cobra.Model("toy")
+    pi_e, pi_c = _met("pi_e", "Phosphate", "cpd00009", "e"), _met("pi_c", "Phosphate", "cpd00009")
+    rxn = cobra.Reaction("PIt", name="Phosphate transport", lower_bound=-1000, upper_bound=1000)
+    rxn.add_metabolites({pi_e: -1, pi_c: 1})
+    model.add_reactions([rxn])
+    return model
+
+
+def test_charge_balanced_transporters_are_preferred_over_diffusion(matcher):
+    # The model writes phosphate (-2) as diffusion.  All three template transporters have the
+    # same core; charge balance ranks them 2 H+ (moves 0) > 1 H+ (moves -1) > diffusion (moves -2),
+    # although diffusion is the exact database match (17 vs 15.5 + 4 * 0.5 = 17.5).
+    template = make_template(["rxn90009", "rxn05312", "rxn90010"])
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        _pi_diffusion_model(), template, hide_reaction_xrefs=True), "PIt")
+    by_id = {c["reaction_id"]: c for c in cands}
+    assert by_id["rxn90010_c"]["components"]["charge_balance"] == pytest.approx(1.0)
+    assert by_id["rxn05312_c"]["components"]["charge_balance"] == pytest.approx(0.5)
+    assert by_id["rxn90009_c"]["components"]["charge_balance"] == pytest.approx(0.0)
+    assert [c["reaction_id"] for c in cands[:3]] == ["rxn90010_c", "rxn05312_c", "rxn90009_c"]
+    assert any(r.startswith("charge-balanced transport") for r in cands[0]["reasons"])
+    assert any(r.startswith("charged species moved without charge balance")
+               for r in by_id["rxn90009_c"]["reasons"])
+
+
+def test_charge_balanced_template_transporter_beats_offtemplate_diffusion(matcher):
+    # Diffusion is the exact database match but is off the template; the 1-H+ symporter in the
+    # template wins by 2.5 (penalty 2 + charge credit 4 * 0.5 against exact 1 + H+ balance 0.5) ...
+    template = make_template(["rxn05312"])
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        _pi_diffusion_model(), template, hide_reaction_xrefs=True), "PIt")
+    assert cands[0]["reaction_id"] == "rxn05312_c"
+    off = next(c for c in cands if c["reaction_id"] == "rxn90009")
+    assert off["match_class"] == "offtemplate_exact_db_match"
+    assert cands[0]["score"] - off["score"] == pytest.approx(2.5)
+    # ... and with the charge weight at 0 the gap is just penalty - (exact + H+ balance) = 0.5
+    scoring = copy.deepcopy(TEMPLATE_MATCH_SCORING)
+    scoring["weights"]["charge_balance"] = 0.0
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        _pi_diffusion_model(), template, hide_reaction_xrefs=True, scoring=scoring), "PIt")
+    off = next(c for c in cands if c["reaction_id"] == "rxn90009")
+    assert cands[0]["score"] - off["score"] == pytest.approx(0.5)
+
+
+def test_charge_balance_does_not_apply_to_neutral_or_coupled_reactions():
+    from kbutillib.domains.modeling.model_standardization_utils import transport_charge_balance
+    charge = {"cpd00067": 1, "cpd00009": -2, "cpd00035": 0, "cpd00002": -3, "cpd00008": -2}.get
+    # neutral species (alanine) moved: rule does not apply
+    assert transport_charge_balance({}, {"cpd00035": 1, "cpd00067": 1}, charge)[0] is None
+    # coupled to chemistry (ATP -> ADP, an ABC transporter): rule does not apply
+    assert transport_charge_balance({"cpd00002": -1, "cpd00008": 1}, {"cpd00009": 1}, charge)[0] is None
+    # not a transport
+    assert transport_charge_balance({"cpd00009": 1}, {}, charge)[0] is None
+    # Na+/H+-style antiport of two charged species with net 0
+    assert transport_charge_balance({}, {"cpd00067": 1, "cpd00009": 0.5}, charge)[0] == 1.0
+
+
+def test_charge_balance_is_not_scored_when_the_model_states_its_coupling(matcher):
+    # The model co-transports phosphate with 1 H+.  It is not diffusion, so charge balance is not
+    # scored: the exact 1-H+ symporter stays first rather than losing to the 2-H+ one.
+    model = cobra.Model("toy")
+    pi_e, pi_c = _met("pi_e", "Phosphate", "cpd00009", "e"), _met("pi_c", "Phosphate", "cpd00009")
+    h_e, h_c = _met("h_e", "H+", "cpd00067", "e"), _met("h_c", "H+", "cpd00067")
+    rxn = cobra.Reaction("PIt2", name="Phosphate transport", lower_bound=-1000, upper_bound=1000)
+    rxn.add_metabolites({pi_e: -1, h_e: -1, pi_c: 1, h_c: 1})
+    model.add_reactions([rxn])
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        model, make_template(["rxn05312", "rxn90010", "rxn90009"]), hide_reaction_xrefs=True), "PIt2")
+    assert all(c["components"]["charge_balance"] is None for c in cands)
+    assert cands[0]["reaction_id"] == "rxn05312_c" and cands[0]["is_exact_db_match"]
+
+
+def test_charge_balance_is_not_scored_for_outer_membrane_steps(matcher):
+    model = cobra.Model("toy")
+    pi_e, pi_p = _met("pi_e", "Phosphate", "cpd00009", "e"), _met("pi_p", "Phosphate", "cpd00009", "p")
+    rxn = cobra.Reaction("PItex", name="Phosphate transport (outer membrane)", lower_bound=-1000, upper_bound=1000)
+    rxn.add_metabolites({pi_e: -1, pi_p: 1})
+    model.add_reactions([rxn])
+    cands = _candidates(matcher.match_model_reactions_to_template(
+        model, make_template(["rxn90009", "rxn90010"]), hide_reaction_xrefs=True), "PItex")
+    assert all(c["components"]["charge_balance"] is None for c in cands)
+    assert cands[0]["reaction_id"] == "rxn90009_c"  # diffusion stays first across the outer membrane

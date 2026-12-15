@@ -8,7 +8,8 @@ The evaluation outputs are in `agent-io/research/2026-12-15-template-targeted-re
 
 | File | Contents |
 |---|---|
-| `iML1515-template-matcher-summary.json` | Every number in the off-template section, the penalty sweep and the scoring table used |
+| `iML1515-template-matcher-summary.json` | The final run (off-template candidates and charge balance), the penalty and charge-weight sweeps, and the scoring table used |
+| `iML1515-charge-balance-top1-changes.json` | The top-1 picks that the charge-balance rule changes, against charge weight 0 |
 | `iML1515-offtemplate-top1-{full,hidden}.json` | Every reaction whose top-1 is off the template, with the best template reaction it beat and the score gap |
 | `iML1515-template-alternatives-top1.json` | Reactions whose top-1 is still a template alternative (116 in full mode) |
 | `iML1515-e1-disagreements.json` | Reactions where our top-1 is not E1's equation candidate |
@@ -232,6 +233,8 @@ Regression set: `tests/biochem`, `tests/domains/test_{biochem,modeling}_smoke.py
 
 ## Off-template candidates with a penalty (follow-up, 15 Dec)
 
+This section's numbers come from the run before the charge-balance rule (see the next section), which moved them by at most 0.002 to 0.004. The files in the folder are from the final run.
+
 Chris, 15 Dec 09:34: "we don't want to artificially map a reaction that HAS NO template equivalent to the template just because we filtered out potential better matches." The ranked list is now going to an AI council, so cutting the candidate pool down is no longer the goal.
 
 ### What changed
@@ -386,3 +389,88 @@ These are in `tests/modeling/test_template_targeted_matching.py`; all 13 pass:
 - **The DataFrame test** checks the new columns.
 
 The regression set gives 310 passed and the same 28 failures as before.
+
+## Charge balance: prefer balanced transporters over diffusion of a charged species (follow-up 2, 15 Dec)
+
+Chris: "we want to favor charge balanced transporters over diffusion transporters when the compound being transported is charged."
+
+### The rule
+
+There is a new component, `charge_balance`, with weight **4.0**. It is computed from database compound charges by `transport_charge_balance()`:
+
+```
+charge_balance = max(0, 1 − |net charge moved| / |charge of the moved species other than H+|)
+```
+
+| Candidate | Charge moved | `charge_balance` |
+|---|---|---|
+| Phosphate (−2) diffusion | −2 | 0 |
+| Phosphate + 1 H+ symport (how the template usually writes anion transport) | −1 | 0.5 |
+| Phosphate + 2 H+, or a Na+/H+ antiport | 0 | 1 |
+| K+ + H+ symport | +2, for a +1 species | 0 |
+
+**When it is scored.** All of the following must hold; otherwise the component is `None` and adds nothing:
+
+- **The candidate** is a pure transport. It moves a charged species other than H+, with no chemistry: ABC and PTS transporters are left alone.
+- **The model reaction is itself diffusion:** an uncoupled transport across the inner membrane.
+- **The model reaction is not an outer-membrane step.** Porins have no proton gradient to balance against.
+
+**Two narrower versions I tried and rejected.** Both were tested on iML1515:
+
+1. **Scoring every transport candidate, whatever the model said**, changed 125 hidden-mode top-1 picks. It overrode the coupling the model states explicitly:
+   - ASPt2_2pp, an exact 2-H+ template match, became the 1-H+ form.
+   - Symporters became antiporters (ZN2t3pp, FE2t3pp). The equation compares transported species, and H+ direction counts only through the 0.5 proton term.
+   - Kt2pp became a lysine/H+ antiport, through the known `k` alias problem.
+   - Outer-membrane porin steps became H+ symporters.
+2. **Requiring the same H+ direction (symport vs antiport)** still overrode explicit 2- and 3-H+ stoichiometries.
+
+Limiting the rule to diffusion models matches what Chris described.
+
+**Why 4.0.** It makes full balance worth one full EC match, and half balance worth the off-template penalty. So the template's usual anion + 1 H+ symporter still outranks a diffusion reaction that is the exact database match: exact 1.0 + H+ balance 0.5 = 1.5, which is less than 2.0. At weight 2.0 it would not, and the fixture test shows the difference.
+
+### Effect on iML1515
+
+The changes are small, because the rule only acts on diffusion models with a charged species and a balanced alternative.
+
+| Charge weight | Full: top-1 changed vs weight 0 | Hidden: top-1 changed | Hidden: top-1 is diffusion of a charged species | Hidden gold @1 | Hidden gold or equiv @1 |
+|---|---|---|---|---|---|
+| 0 | — | — | 55 | .950 | .957 |
+| 2 | 2 | 3 | 54 | .949 | .957 |
+| **4 (default)** | **3** | **7** | **50** | **.948** | **.956** |
+| 6 | 5 | 10 | 47 | .947 | .955 |
+
+**The 7 hidden-mode changes at weight 4:**
+
+| Model reaction | Moves to | Was | In template? | Gap |
+|---|---|---|---|---|
+| FUMt1pp | fumarate + 2 H+, rxn08542 | the 1-H+ form | yes | 2.0 |
+| SUCCt1pp | succinate + 2 H+, rxn09269 | the 1-H+ form | yes | 2.0 |
+| CYStpp | cysteine + H+, rxn09690 | off-template diffusion rxn08284 | yes | 2.5 |
+| NMNPtpp | NMN + H+, rxn09670 | diffusion rxn08995 | yes | 0.5 |
+| NACtpp | nicotinate + H+, rxn12806 | rxn05310 | **no** | 0.5 |
+| NH4tpp | NH4+/H+ antiport, rxn29256 | rxn05466 | **no** | 0.5 |
+| CUt2pp | Cu2+/H+ antiport, rxn08275 | Cu2+ uniport | yes | 0.5 |
+
+CUt2pp's model species is Cu+, so it already rests on a Cu+/Cu2+ compound-mapping ambiguity.
+
+In full mode only FUMt1pp, SUCCt1pp and CUt2pp change. The model's alias gives the diffusion exact match 6 identifier points. For 15 diffusion picks, a charge-balanced reaction with the same equation is listed at rank 2–3, 1.5–9.5 points behind; examples are ZN2tpp, NI2tpp, FE2tpp, MG2tpp and CD2tpp. Overriding the alias in every one of those cases would take a weight above about 14, which would also swamp the equation evidence. I left it at 4, so in full mode the council sees the balanced alternative right below the top pick.
+
+**Everything else** moves by ≤ 0.004:
+
+- **Final hidden recall, all 2,019 reactions with gold:**
+  - against gold: .948 at top-1, .996 at top-5 and top-10, .997 at top-25;
+  - with template equivalents counted: .956 at top-1, .999 at top-5 and top-10, 1.000 at top-25.
+- **Full mode:** .973 at top-1.
+- **Top-1 off the template:** 612 in full mode, 578 in hidden mode.
+- **Template-only re-rank:** 510 of the 516 picks from `75fd1fb` are unchanged. The other 6 are the charge rule acting inside the template.
+
+### Tests
+
+These are in `tests/modeling/test_template_targeted_matching.py`. All 18 matcher tests pass, and the regression set gives 315 passed with the same 28 failures as before.
+
+- **Fixture:** phosphate (−2) and three phosphate transporters (diffusion, + 1 H+, + 2 H+); the template stub now keeps compartment `e`.
+- **Ranking:** a diffusion model ranks 2 H+ > 1 H+ > diffusion, although diffusion is the exact database match.
+- **Template vs off-template:** a half-balanced template symporter beats off-template diffusion by 2.5. With the charge weight at 0 the gap is 0.5.
+- **Model states its coupling:** not scored; the exact 1-H+ match stays first.
+- **Outer-membrane step:** not scored; diffusion stays first.
+- **Unit cases:** neutral species, ABC coupling, non-transports, and an antiport.

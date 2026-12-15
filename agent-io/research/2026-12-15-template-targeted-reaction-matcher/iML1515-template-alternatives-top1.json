@@ -1629,12 +1629,13 @@
   "exact_db_in_template": [],
   "gold": [],
   "top1": "rxn05312_c",
-  "top1_score": 15.5,
+  "top1_score": 17.5,
   "top1_equation": "Phosphate [e] + H+ [e] <-- Phosphate [c] + H+ [c]",
   "reasons": [
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "partly charge-balanced transport (net charge -1 of -2)"
   ]
  },
  {
@@ -1689,6 +1690,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ]
  },
@@ -1759,6 +1761,31 @@
    "template reaction has extra compounds: cpd00069,cpd00084,cpd00035,cpd15378",
    "H+ differs by 3",
    "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "CUt2pp",
+  "kind": "exact DB match in template but outranked",
+  "model_equation": "Cu+ --> Cu+",
+  "exact_db_matches": [
+   "rxn05212",
+   "rxn08273",
+   "rxn08274",
+   "rxn29147",
+   "rxn29531"
+  ],
+  "exact_db_in_template": [
+   "rxn05212"
+  ],
+  "gold": [],
+  "top1": "rxn08275_c",
+  "top1_score": 17.5,
+  "top1_equation": "Cu2+ [c] + H+ [e] --> Cu2+ [e] + H+ [c]",
+  "reasons": [
+   "equation identical (H+/H2O aside)",
+   "H+ coupling differs by 1",
+   "both are transports",
+   "partly charge-balanced transport (net charge -1 of -2)"
   ]
  },
  {
@@ -1872,12 +1899,13 @@
   "exact_db_in_template": [],
   "gold": [],
   "top1": "rxn05217_c",
-  "top1_score": 15.5,
+  "top1_score": 19.5,
   "top1_equation": "L-Aspartate [e] + H+ [e] <=> L-Aspartate [c] + H+ [c]",
   "reasons": [
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ]
  },
  {
@@ -1893,13 +1921,14 @@
   ],
   "exact_db_in_template": [],
   "gold": [],
-  "top1": "rxn05561_c",
-  "top1_score": 15.5,
-  "top1_equation": "H+ [e] + Fumarate [e] <=> H+ [c] + Fumarate [c]",
+  "top1": "rxn08542_c",
+  "top1_score": 19.5,
+  "top1_equation": "2 H+ [e] + Fumarate [e] <=> 2 H+ [c] + Fumarate [c]",
   "reasons": [
    "equation identical (H+/H2O aside)",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ]
  },
  {
@@ -1915,13 +1944,14 @@
   ],
   "exact_db_in_template": [],
   "gold": [],
-  "top1": "rxn05654_c",
-  "top1_score": 15.5,
-  "top1_equation": "Succinate [e] + H+ [e] <=> Succinate [c] + H+ [c]",
+  "top1": "rxn09269_c",
+  "top1_score": 19.5,
+  "top1_equation": "Succinate [e] + 2 H+ [e] --> Succinate [c] + 2 H+ [c]",
   "reasons": [
    "equation identical (H+/H2O aside)",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ]
  },
  {

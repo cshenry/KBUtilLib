@@ -195,6 +195,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -221,6 +222,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -252,6 +254,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05488_c",
@@ -262,6 +265,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -315,6 +319,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -335,24 +340,26 @@
   ],
   "top1": "rxn09273",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Succinate [0] + Fumarate [1] <=> Succinate [1] + Fumarate [0]",
   "top1_reasons": [
    "exact database match (rxn09273)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "best_template": "rxn05561_c",
+  "best_template": "rxn08542_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
-  "best_template_equation": "H+ [e] + Fumarate [e] <=> H+ [c] + Fumarate [c]",
+  "best_template_score": 14.5,
+  "best_template_equation": "2 H+ [e] + Fumarate [e] <=> 2 H+ [c] + Fumarate [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:succ",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 4.5
  },
@@ -365,24 +372,26 @@
   ],
   "top1": "rxn09283",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Succinate [0] + Tartrate [1] <=> Succinate [1] + Tartrate [0]",
   "top1_reasons": [
    "exact database match (rxn09283)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "best_template": "rxn05654_c",
+  "best_template": "rxn09269_c",
   "best_template_rank": 3,
-  "best_template_score": 10.5,
-  "best_template_equation": "Succinate [e] + H+ [e] <=> Succinate [c] + H+ [c]",
+  "best_template_score": 14.5,
+  "best_template_equation": "Succinate [e] + 2 H+ [e] --> Succinate [c] + 2 H+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:tartr__L",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 4.5
  },
@@ -439,6 +448,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05297_c",
@@ -449,6 +459,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -534,6 +545,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05578_c",
@@ -544,6 +556,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -570,6 +583,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05470_c",
@@ -580,6 +594,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -602,6 +617,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -792,6 +808,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08187_c",
@@ -803,6 +820,7 @@
    "template reaction has extra compounds: transported:cpd00039",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 6.5
@@ -853,6 +871,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05681_c",
@@ -863,6 +882,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -912,19 +932,21 @@
    "exact database match (rxn09306)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:thr__L",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.5
+  "score_gap": 2.5
  },
  {
   "model_reaction": "GALURtex",
@@ -943,6 +965,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05673_c",
@@ -953,6 +976,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1039,6 +1063,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05565_c",
@@ -1049,6 +1074,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1070,6 +1096,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08578_c",
@@ -1080,6 +1107,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1133,6 +1161,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12526_c",
@@ -1143,6 +1172,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by -1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1250,6 +1280,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05602_c",
@@ -1260,6 +1291,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1324,6 +1356,38 @@
    "both are transports"
   ],
   "score_gap": 2.0
+ },
+ {
+  "model_reaction": "NACtpp",
+  "model_equation": "Nicotinate --> Nicotinate",
+  "gold": [
+   "rxn05310",
+   "rxn08969",
+   "rxn08970"
+  ],
+  "top1": "rxn12806",
+  "top1_match_class": "offtemplate_reaction",
+  "top1_score": 17.5,
+  "top1_raw_score": 19.5,
+  "top1_equation": "H+ [1] + Niacin [1] <=> H+ [0] + Niacin [0]",
+  "top1_reasons": [
+   "not in the template (penalty 2)",
+   "equation identical (H+/H2O aside)",
+   "H+ coupling differs by 1",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
+  ],
+  "best_template": "rxn05310_c",
+  "best_template_rank": 2,
+  "best_template_score": 17.0,
+  "best_template_equation": "Niacin [e] <=> Niacin [c]",
+  "best_template_reasons": [
+   "exact database match (rxn05310)",
+   "equation identical (H+/H2O aside)",
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
+  ],
+  "score_gap": 0.5
  },
  {
   "model_reaction": "HIStex",
@@ -1405,6 +1469,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -1464,6 +1529,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08742_c",
@@ -1474,6 +1540,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1619,6 +1686,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05572_c",
@@ -1629,6 +1697,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1651,6 +1720,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05571_c",
@@ -1661,6 +1731,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1682,6 +1753,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05574_c",
@@ -1692,6 +1764,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1751,6 +1824,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -1775,6 +1849,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08350_c",
@@ -1785,6 +1860,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1807,6 +1883,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08533_c",
@@ -1817,6 +1894,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -1935,6 +2013,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05217_c",
@@ -1945,6 +2024,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2067,6 +2147,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05312_c",
@@ -2077,6 +2158,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2349,6 +2431,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05305_c",
@@ -2359,6 +2442,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2445,6 +2529,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05676_c",
@@ -2455,6 +2540,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2635,6 +2721,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05561_c",
@@ -2645,6 +2732,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2741,6 +2829,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn11400_c",
@@ -2751,6 +2840,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2772,6 +2862,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn11401_c",
@@ -2782,6 +2873,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2803,6 +2895,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn11402_c",
@@ -2813,6 +2906,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2834,6 +2928,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12547_c",
@@ -2844,6 +2939,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2865,6 +2961,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05476_c",
@@ -2875,6 +2972,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2896,6 +2994,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05477_c",
@@ -2906,6 +3005,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -2929,6 +3029,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -3146,6 +3247,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05308_c",
@@ -3156,6 +3258,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -3276,6 +3379,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05552_c",
@@ -3309,6 +3413,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12559_c",
@@ -3319,6 +3424,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -3337,6 +3443,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05601_c",
@@ -3438,6 +3545,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09182_c",
@@ -3448,6 +3556,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -3534,6 +3643,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn13892_c",
@@ -3654,6 +3764,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05687_c",
@@ -3664,6 +3775,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -3746,6 +3858,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05469_c",
@@ -3756,6 +3869,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -3805,6 +3919,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05656_c",
@@ -4021,6 +4136,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12533_c",
@@ -4031,6 +4147,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by -1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -4080,6 +4197,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4138,6 +4256,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4168,6 +4287,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4194,6 +4314,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12535_c",
@@ -4204,6 +4325,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -4227,6 +4349,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4258,6 +4381,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4284,6 +4408,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4312,6 +4437,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4338,6 +4464,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4425,19 +4552,21 @@
    "exact database match (rxn08752)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:inost",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.5
+  "score_gap": 2.5
  },
  {
   "model_reaction": "PHEMEtiex",
@@ -4459,6 +4588,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05148_c",
@@ -4519,6 +4649,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -4631,6 +4762,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05480_c",
@@ -4641,6 +4773,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -4662,6 +4795,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12592_c",
@@ -4672,6 +4806,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -4813,6 +4948,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05478_c",
@@ -4823,6 +4959,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5035,6 +5172,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -5175,6 +5313,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05652_c",
@@ -5185,6 +5324,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5208,6 +5348,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05551_c",
@@ -5218,6 +5359,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5239,6 +5381,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -5392,6 +5535,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05654_c",
@@ -5402,6 +5546,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5572,6 +5717,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12610_c",
@@ -5582,6 +5728,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5603,6 +5750,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05640_c",
@@ -5613,6 +5761,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5634,6 +5783,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12591_c",
@@ -5644,6 +5794,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 2",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5667,6 +5818,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -5693,6 +5845,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn11407_c",
@@ -5703,6 +5856,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -5724,6 +5878,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12580_c",
@@ -5734,6 +5889,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6264,6 +6420,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05211_c",
@@ -6274,6 +6431,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6328,6 +6486,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -6356,6 +6515,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn10163_c",
@@ -6366,6 +6526,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6390,6 +6551,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn10162_c",
@@ -6400,6 +6562,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6422,19 +6585,21 @@
    "exact database match (rxn09247)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:ser__L",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 4.5
+  "score_gap": 0.5
  },
  {
   "model_reaction": "METDtex",
@@ -6496,6 +6661,45 @@
    "both are transports"
   ],
   "score_gap": 4.5
+ },
+ {
+  "model_reaction": "NH4tpp",
+  "model_equation": "Ammonium <=> Ammonium",
+  "gold": [
+   "rxn05466",
+   "rxn08986",
+   "rxn08987",
+   "rxn09736",
+   "rxn09835",
+   "rxn13364",
+   "rxn29187",
+   "rxn29241",
+   "rxn29242",
+   "rxn39085"
+  ],
+  "top1": "rxn29256",
+  "top1_match_class": "offtemplate_reaction",
+  "top1_score": 17.5,
+  "top1_raw_score": 19.5,
+  "top1_equation": "NH3 [1] + H+ [0] <=> NH3 [0] + H+ [1]",
+  "top1_reasons": [
+   "not in the template (penalty 2)",
+   "equation identical (H+/H2O aside)",
+   "H+ coupling differs by -1",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
+  ],
+  "best_template": "rxn05466_c",
+  "best_template_rank": 2,
+  "best_template_score": 17.0,
+  "best_template_equation": "NH3 [e] <=> NH3 [c]",
+  "best_template_reasons": [
+   "exact database match (rxn05466)",
+   "equation identical (H+/H2O aside)",
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
+  ],
+  "score_gap": 0.5
  },
  {
   "model_reaction": "METtex",
@@ -6638,6 +6842,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn10161_c",
@@ -6648,6 +6853,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6671,6 +6877,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -6699,6 +6906,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12575_c",
@@ -6709,6 +6917,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6733,6 +6942,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05209_c",
@@ -6743,6 +6953,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by -1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -6765,6 +6976,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05619_c",
@@ -6851,6 +7063,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05521_c",
@@ -6862,6 +7075,7 @@
    "template reaction has extra compounds: transported:cpd00137",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 6.5
@@ -7010,6 +7224,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12597_c",
@@ -7020,6 +7235,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by -2",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -7142,6 +7358,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -7173,6 +7390,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05497_c",
@@ -7183,6 +7401,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -7229,6 +7448,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -7289,6 +7509,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05303_c",
@@ -7299,6 +7520,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -7381,7 +7603,8 @@
    "exact database match (rxn08411)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 3)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -7406,7 +7629,8 @@
    "exact database match (rxn09026)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 2)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -7493,6 +7717,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -7666,6 +7891,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08213_c",
@@ -7676,6 +7902,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -7689,26 +7916,28 @@
   ],
   "top1": "rxn08642",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Phosphate [0] + Glycerol-3-phosphate [1] <=> Phosphate [1] + Glycerol-3-phosphate [0]",
   "top1_reasons": [
    "exact database match (rxn08642)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "best_template": "rxn05312_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 12.5,
   "best_template_equation": "Phosphate [e] + H+ [e] <-- Phosphate [c] + H+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:glyc3p",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "partly charge-balanced transport (net charge -1 of -2)"
   ],
-  "score_gap": 4.5
+  "score_gap": 6.5
  },
  {
   "model_reaction": "MMETtex",
@@ -7728,6 +7957,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -7756,6 +7986,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn43657_c",
@@ -7766,6 +7997,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -7815,6 +8047,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05517_c",
@@ -7826,6 +8059,7 @@
    "template reaction has extra compounds: transported:cpd00205",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 6.5
@@ -7838,25 +8072,27 @@
   ],
   "top1": "rxn08652",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 17.0,
-  "top1_raw_score": 19.0,
+  "top1_score": 21.0,
+  "top1_raw_score": 23.0,
   "top1_equation": "Glycolate [1] + Na+ [1] <=> Glycolate [0] + Na+ [0]",
   "top1_reasons": [
    "name 'Glycolate transport via sodium symport (periplasm)'",
    "exact database match (rxn08652)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:glyclt",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 6.5
  },
@@ -8113,6 +8349,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8172,6 +8409,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn08278_c",
@@ -8182,6 +8420,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8240,6 +8479,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09690_c",
@@ -8250,6 +8490,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8336,6 +8577,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8419,6 +8661,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12556_c",
@@ -8429,6 +8672,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8487,6 +8731,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05484_c",
@@ -8497,6 +8742,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8519,6 +8765,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05487_c",
@@ -8529,6 +8776,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8677,6 +8925,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05686_c",
@@ -8687,6 +8936,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8712,6 +8962,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05525_c",
@@ -8722,6 +8973,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8745,6 +8997,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8771,6 +9024,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8797,6 +9051,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8823,6 +9078,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -8928,6 +9184,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12613_c",
@@ -8938,6 +9195,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -8991,6 +9249,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05471_c",
@@ -9001,6 +9260,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9024,6 +9284,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9051,6 +9312,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9077,6 +9339,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9140,6 +9403,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9164,6 +9428,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05665_c",
@@ -9174,6 +9439,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9195,6 +9461,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12582_c",
@@ -9205,6 +9472,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9227,6 +9495,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09256_c",
@@ -9237,6 +9506,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9288,6 +9558,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9412,39 +9683,6 @@
   "score_gap": null
  },
  {
-  "model_reaction": "CYStpp",
-  "model_equation": "L-Cysteine --> L-Cysteine",
-  "gold": [
-   "rxn08284",
-   "rxn08286",
-   "rxn10998",
-   "rxn32728",
-   "rxn34361"
-  ],
-  "top1": "rxn08284",
-  "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 17.0,
-  "top1_raw_score": 19.0,
-  "top1_equation": "L-Cysteine [0] <=> L-Cysteine [1]",
-  "top1_reasons": [
-   "name 'L-cysteine export via facilitated transport'",
-   "exact database match (rxn08284)",
-   "not in the template (penalty 2)",
-   "equation identical (H+/H2O aside)",
-   "both are transports"
-  ],
-  "best_template": "rxn09690_c",
-  "best_template_rank": 2,
-  "best_template_score": 15.5,
-  "best_template_equation": "H+ [e] + L-Cysteine [e] <=> H+ [c] + L-Cysteine [c]",
-  "best_template_reasons": [
-   "equation identical (H+/H2O aside)",
-   "H+ coupling differs by 1",
-   "both are transports"
-  ],
-  "score_gap": 1.5
- },
- {
   "model_reaction": "DAMPtex",
   "model_equation": "DAMP C10H12N5O6P <=> DAMP C10H12N5O6P",
   "gold": [
@@ -9461,6 +9699,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9489,6 +9728,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9516,6 +9756,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -9543,6 +9784,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05679_c",
@@ -9553,6 +9795,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -9746,7 +9989,8 @@
    "exact database match (rxn07932)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -9771,7 +10015,8 @@
    "exact database match (rxn07958)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -9862,7 +10107,8 @@
    "exact database match (rxn07955)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -9887,7 +10133,8 @@
    "exact database match (rxn07957)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -9912,7 +10159,8 @@
    "exact database match (rxn07959)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -10001,6 +10249,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05605_c",
@@ -10011,6 +10260,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -10035,6 +10285,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05627_c",
@@ -10045,6 +10296,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -10154,6 +10406,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -10183,6 +10436,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -10406,7 +10660,8 @@
    "exact database match (rxn07954)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -10431,7 +10686,8 @@
    "exact database match (rxn07956)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -10492,6 +10748,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09657_c",
@@ -10502,6 +10759,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -10870,6 +11128,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05559_c",
@@ -10880,6 +11139,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -10959,7 +11219,8 @@
    "exact database match (rxn09346)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -2)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -11116,6 +11377,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -11234,6 +11496,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05493_c",
@@ -11244,6 +11507,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -11383,18 +11647,21 @@
    "exact database match (rxn08590)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 3)"
   ],
-  "best_template": "rxn05568_c",
+  "best_template": "rxn12617_c",
   "best_template_rank": 2,
-  "best_template_score": 11.0,
-  "best_template_equation": "D-Glucosamine phosphate [e] <=> D-Glucosamine phosphate [c]",
+  "best_template_score": 14.5,
+  "best_template_equation": "H+ [e] + D-Glucosamine phosphate [e] <=> H+ [c] + D-Glucosamine phosphate [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:pi",
-   "both are transports"
+   "H+ coupling differs by 1",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.0
+  "score_gap": 2.5
  },
  {
   "model_reaction": "FE3HOXabcpp",
@@ -11471,6 +11738,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05514_c",
@@ -11481,6 +11749,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -11558,6 +11827,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12537_c",
@@ -11568,6 +11838,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -12190,7 +12461,8 @@
    "exact database match (rxn07936)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12215,7 +12487,8 @@
    "exact database match (rxn07938)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12240,7 +12513,8 @@
    "exact database match (rxn07953)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12413,6 +12687,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05529_c",
@@ -12423,6 +12698,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -12447,6 +12723,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -12616,7 +12893,8 @@
    "exact database match (rxn07933)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12641,7 +12919,8 @@
    "exact database match (rxn07935)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12666,7 +12945,8 @@
    "exact database match (rxn07937)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12691,7 +12971,8 @@
    "exact database match (rxn07934)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -12824,6 +13105,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn12539_c",
@@ -12834,6 +13116,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -12885,7 +13168,8 @@
    "exact database match (rxn09390)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -2)"
   ],
   "best_template": "rxn43657_c",
   "best_template_rank": 2,
@@ -12894,7 +13178,8 @@
   "best_template_reasons": [
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 3)"
   ],
   "score_gap": 1.5
  },
@@ -12917,19 +13202,21 @@
    "exact database match (rxn08991)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -2)"
   ],
   "best_template": "rxn05521_c",
   "best_template_rank": 3,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [e] + Citrate [e] + Ni2+ [e] <=> H+ [c] + Citrate [c] + Ni2+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "template reaction has extra compounds: transported:cpd00137",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.5
+  "score_gap": 2.5
  },
  {
   "model_reaction": "COBALT2t3pp",
@@ -13003,19 +13290,21 @@
    "exact database match (rxn08188)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:ca2",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.5
+  "score_gap": 2.5
  },
  {
   "model_reaction": "NADH16pp",
@@ -13122,6 +13411,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -13239,6 +13529,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn05603_c",
@@ -13249,6 +13540,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -13273,6 +13565,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn10978_c",
@@ -13283,6 +13576,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -13304,6 +13598,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -13359,6 +13654,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09333_c",
@@ -13393,7 +13689,8 @@
    "exact database match (rxn08947)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 2)"
   ],
   "best_template": "rxn05618_c",
   "best_template_rank": 2,
@@ -13402,7 +13699,8 @@
   "best_template_reasons": [
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 3)"
   ],
   "score_gap": 1.5
  },
@@ -13615,6 +13913,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": "rxn09195_c",
@@ -13625,6 +13924,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "score_gap": 1.5
@@ -13738,19 +14038,21 @@
    "exact database match (rxn08197)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -2)"
   ],
   "best_template": "rxn05517_c",
   "best_template_rank": 3,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [e] + K+ [e] + Cd2+ [c] <=> H+ [c] + K+ [c] + Cd2+ [e]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "template reaction has extra compounds: transported:cpd00205",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 6.5
+  "score_gap": 2.5
  },
  {
   "model_reaction": "LALADGLUtex",
@@ -13766,6 +14068,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -13869,6 +14172,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -13936,6 +14240,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14004,6 +14309,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14049,6 +14355,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14296,6 +14603,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14367,6 +14675,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14644,7 +14953,8 @@
    "exact database match (rxn42336)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -14772,19 +15082,21 @@
    "exact database match (rxn29025)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": "rxn05217_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "L-Aspartate [e] + H+ [e] <=> L-Aspartate [c] + H+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:succ",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "score_gap": 4.5
+  "score_gap": 0.5
  },
  {
   "model_reaction": "23DOGULNt4pp",
@@ -14792,24 +15104,26 @@
   "gold": [],
   "top1": "rxn27377",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Na+ [1] + 2,3-Dioxo-L-gulonate [1] <=> Na+ [0] + 2,3-Dioxo-L-gulonate [0]",
   "top1_reasons": [
    "exact database match (rxn27377)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "best_template": "rxn05209_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
+  "best_template_score": 14.5,
   "best_template_equation": "H+ [c] + Na+ [e] <=> H+ [e] + Na+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:23doguln",
    "H+ coupling differs by -1",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 4.5
  },
@@ -14819,24 +15133,26 @@
   "gold": [],
   "top1": "rxn09767",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Succinate [1] + L-Malate [0] <=> Succinate [0] + L-Malate [1]",
   "top1_reasons": [
    "exact database match (rxn09767)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "best_template": "rxn05605_c",
+  "best_template": "rxn08865_c",
   "best_template_rank": 2,
-  "best_template_score": 10.5,
-  "best_template_equation": "H+ [e] + L-Malate [e] <=> H+ [c] + L-Malate [c]",
+  "best_template_score": 14.5,
+  "best_template_equation": "2 H+ [e] + L-Malate [e] <=> 2 H+ [c] + L-Malate [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:succ",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 4.5
  },
@@ -14879,6 +15195,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14902,6 +15219,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -14924,7 +15242,8 @@
    "exact database match (rxn29116)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -14964,24 +15283,26 @@
   "gold": [],
   "top1": "rxn09283",
   "top1_match_class": "offtemplate_exact_db_match",
-  "top1_score": 15.0,
-  "top1_raw_score": 17.0,
+  "top1_score": 19.0,
+  "top1_raw_score": 21.0,
   "top1_equation": "Succinate [0] + Tartrate [1] <=> Succinate [1] + Tartrate [0]",
   "top1_reasons": [
    "exact database match (rxn09283)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
-  "best_template": "rxn05654_c",
+  "best_template": "rxn09269_c",
   "best_template_rank": 3,
-  "best_template_score": 10.5,
-  "best_template_equation": "Succinate [e] + H+ [e] <=> Succinate [c] + H+ [c]",
+  "best_template_score": 14.5,
+  "best_template_equation": "Succinate [e] + 2 H+ [e] --> Succinate [c] + 2 H+ [c]",
   "best_template_reasons": [
    "equation overlap 0.50",
    "model compounds absent from template reaction: transported:tartr__D",
-   "H+ coupling differs by 1",
-   "both are transports"
+   "H+ coupling differs by 2",
+   "both are transports",
+   "charge-balanced transport (net charge moved 0)"
   ],
   "score_gap": 4.5
  },
@@ -15125,7 +15446,8 @@
    "exact database match (rxn58367)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -1)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -15148,6 +15470,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -15604,7 +15927,8 @@
    "exact database match (rxn29783)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge -2)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -15677,6 +16001,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -15906,6 +16231,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -16106,7 +16432,8 @@
    "exact database match (rxn31949)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 2)"
   ],
   "best_template": null,
   "best_template_rank": null,
@@ -16412,6 +16739,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -16461,6 +16789,7 @@
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -16510,6 +16839,7 @@
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
    "both are transports",
+   "charge balance not scored: outer-membrane step (porin diffusion)",
    "outer-membrane step (outside<->periplasm) compared as a cytosol<->extracellular transport"
   ],
   "best_template": null,
@@ -16611,7 +16941,8 @@
    "exact database match (rxn08947)",
    "not in the template (penalty 2)",
    "equation identical (H+/H2O aside)",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 2)"
   ],
   "best_template": "rxn05618_c",
   "best_template_rank": 2,
@@ -16620,7 +16951,8 @@
   "best_template_reasons": [
    "equation identical (H+/H2O aside)",
    "H+ coupling differs by 1",
-   "both are transports"
+   "both are transports",
+   "charged species moved without charge balance (net charge 3)"
   ],
   "score_gap": 1.5
  }

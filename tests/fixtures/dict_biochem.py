@@ -27,6 +27,7 @@ COMPOUNDS = {
     "cpd00032": ("Oxaloacetate", "C4H2O5", -2, "BiGG: oaa|KEGG: C00036"),
     "cpd00020": ("Pyruvate", "C3H3O3", -1, "BiGG: pyr|KEGG: C00022"),
     "cpd00061": ("Phosphoenolpyruvate", "C3H2O6P", -3, "BiGG: pep|KEGG: C00074"),
+    "cpd00009": ("Phosphate", "HO4P", -2, "BiGG: pi|KEGG: C00009"),
     "cpd99999": ("Obsolete thing", "C1", 0, "", ),
 }
 OBSOLETE_COMPOUNDS = {"cpd99999"}
@@ -60,6 +61,16 @@ REACTIONS = {
                  _stoich((-1, "cpd00002", 0), (-1, "cpd00020", 0), (1, "cpd00008", 0),
                          (1, "cpd00061", 0), (1, "cpd00067", 0)),
                  "<", "BiGG: PYK2", "2.7.1.40", 1, "rxn00148"),
+    # phosphate (-2) transporters, compartment 1 = extracellular:
+    # diffusion (moves -2), 1 H+ symport (moves -1), 2 H+ symport (moves 0)
+    "rxn90009": ("phosphate diffusion",
+                 _stoich((-1, "cpd00009", 1), (1, "cpd00009", 0)), "=", "", "", 0, None),
+    "rxn05312": ("phosphate transport via proton symport",
+                 _stoich((-1, "cpd00009", 1), (-1, "cpd00067", 1), (1, "cpd00009", 0), (1, "cpd00067", 0)),
+                 "=", "", "", 0, None),
+    "rxn90010": ("phosphate transport via 2 proton symport",
+                 _stoich((-1, "cpd00009", 1), (-2, "cpd00067", 1), (1, "cpd00009", 0), (2, "cpd00067", 0)),
+                 "=", "", "", 0, None),
 }
 
 
@@ -127,8 +138,8 @@ def make_template(reaction_ids):
     for rxn_id in reaction_ids:
         stoich = {}
         for token in REACTIONS[rxn_id][1].split(";"):
-            coef, cpd, _comp, _name = token.split(":", 3)
-            stoich[f"{cpd}_c"] = float(coef)
+            coef, cpd, comp, _name = token.split(":", 3)
+            stoich[f"{cpd}_{'c' if comp == '0' else 'e'}"] = float(coef)
         reactions.append(_TemplateReaction(f"{rxn_id}_c", stoich, REACTIONS[rxn_id][0]))
     from cobra.core.dictlist import DictList
 

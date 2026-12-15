@@ -33,6 +33,7 @@ __all__ = [
     "compartment_types",
     "direction_conversion",
     "TEMPLATE_MATCH_SCORING",
+    "transport_charge_balance",
     "COFACTOR_EQUIVALENCE_CLASSES",
     "stoichiometry_signature",
 ]
@@ -73,6 +74,25 @@ TEMPLATE_MATCH_SCORING: dict = {
         # Tie-breakers favouring the identically balanced variant.
         "proton_balance": 0.5,
         "water_balance": 0.5,
+        # Charge balance of the CANDIDATE, scored only when the MODEL reaction
+        # is diffusion (uncoupled transport) of a charged species and the
+        # candidate is a pure transport (no chemistry such as ATP hydrolysis or
+        # PEP) moving a charged species other than H+.  Charge-balanced
+        # transporters are preferred over diffusion of a charged compound
+        # (Chris, 15 Dec).  A model that states its own H+ coupling keeps it:
+        # there the proton terms decide, as before.
+        #   component = 1 - |net charge moved| / |charge of the moved species|
+        # (floored at 0), from the database compound charges.  Diffusion
+        # (uniport) of a charged species = 0; phosphate(-2) + 1 H+ = 0.5;
+        # phosphate + 2 H+ or a Na+/H+ antiport = 1; K+ + H+ symport (+2 for
+        # a +1 species) = 0.  4.0 makes full balance worth a full EC match and
+        # half balance (the template's usual anion + 1 H+ form) worth the
+        # off-template penalty, so a half-balanced template symporter still
+        # outranks a diffusion reaction that is the exact database match
+        # (exact 1.0 + H+ balance 0.5 < 2.0) -- at 2.0 it would not.
+        # Not applied (None) for an outer-membrane step either (porins: no
+        # proton gradient to balance).
+        "charge_balance": 4.0,
         # The template reaction IS the exact database match (see
         # ``exact_db_match`` below).  Deliberately small: an exact database
         # match must not crowd out a better template alternative.
@@ -213,6 +233,28 @@ def stoichiometry_signature(net: dict, transport: dict, drop: tuple = (),
         return None
     flipped = (tuple((c, -v) for c, v in n), tuple((c, -v) for c, v in t))
     return min((n, t), flipped)
+
+
+def transport_charge_balance(net: dict, transport: dict, charge_of, generic=("cpd00067", "cpd00001")):
+    """Charge-balance component of a reaction (see ``TEMPLATE_MATCH_SCORING["weights"]["charge_balance"]``).
+
+    Returns ``(value, detail)``; ``value`` is None when the rule does not
+    apply: not a transport, coupled to chemistry (net equation beyond H+/H2O),
+    or no charged species other than H+ crosses the membrane.
+    """
+    if not transport or any(c not in generic for c in net):
+        return None, None
+    proton = "cpd00067"
+    charges = {c: (charge_of(c) or 0) for c in transport}
+    q_species = sum(v * charges[c] for c, v in transport.items() if c != proton)
+    if not any(charges[c] for c in transport if c != proton):
+        return None, None
+    q_net = sum(v * charges[c] for c, v in transport.items())
+    if abs(q_species) < 1e-9:
+        value = 1.0 if abs(q_net) < 1e-9 else 0.0
+    else:
+        value = max(0.0, 1.0 - abs(q_net) / abs(q_species))
+    return value, {"net_charge_moved": q_net, "species_charge_moved": q_species}
 
 
 def _collapse(entries, inside) -> tuple[dict, dict, bool]:
@@ -962,6 +1004,8 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 "db_obsolete": bool(getattr(db_rxn, "is_obsolete", False)) if db_rxn is not None else None,
                 "in_database": db_rxn is not None,
             }
+            info["charge_balance"], info["charge_detail"] = transport_charge_balance(
+                net, transport, self._db_charge, tuple(generic))
             index["reactions"][trxn.id] = info
             index["by_ms_id"].setdefault(ms_id, set()).add(trxn.id)
             for cpd in set(info["core"]) | set(info["transport_core"]):
@@ -996,6 +1040,11 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 index.setdefault(sig, set()).add(rxn.id)
         cache[ignore] = index
         return index
+
+    def _db_charge(self, cpd_id):
+        """Database charge of a compound (None when unknown)."""
+        cpd = self.get_compound_by_id(cpd_id)
+        return getattr(cpd, "charge", None) if cpd is not None else None
 
     def _db_reaction_info(self, db_id, scoring):
         """A database reaction described like a template-index entry (for off-template candidates).
@@ -1047,6 +1096,8 @@ class ModelStandardizationUtils(MSBiochemUtils):
             "db_obsolete": bool(getattr(db_rxn, "is_obsolete", False)),
             "in_database": True,
         }
+        info["charge_balance"], info["charge_detail"] = transport_charge_balance(
+            net, transport, self._db_charge, tuple(generic))
         cache[key] = info
         return info
 
@@ -1196,6 +1247,30 @@ class ModelStandardizationUtils(MSBiochemUtils):
                         "proton_delta": h_tmpl - h_model, "proton_transport_delta": ht_tmpl - ht_model,
                         "water_delta": w_tmpl - w_model}
         return best
+
+    @staticmethod
+    def _proton_coupling(h, species):
+        """"symport" / "antiport" / None from transported H+ and summed other-species coefficients."""
+        if abs(h) < 1e-9 or abs(species) < 1e-9:
+            return None
+        return "symport" if h * species > 0 else "antiport"
+
+    def _charge_component(self, profile, tinfo, scoring):
+        """Charge-balance component for one candidate, given the model reaction (value, note).
+
+        Scored only when the model reaction is uncoupled diffusion (no H+
+        co-transport, no chemistry) across the inner membrane.
+        """
+        value = tinfo.get("charge_balance")
+        if value is None:
+            return None, None
+        if profile["outer_membrane"]:
+            return None, "charge balance not scored: outer-membrane step (porin diffusion)"
+        model = self._proton_coupling(profile["generic_transport"].get("cpd00067", 0),
+                                      sum(profile["transport_core"].values()))
+        if model is not None or profile["core"]:
+            return None, None  # the model states its own coupling (or chemistry): proton terms decide
+        return value, None
 
     def _reaction_query(self, rxn, hide_reaction_xrefs):
         """(identifiers, ec_numbers, name) for one model reaction."""
@@ -1468,6 +1543,7 @@ class ModelStandardizationUtils(MSBiochemUtils):
             for cid, src, in_template in pools:
                 tinfo = tindex["reactions"][cid] if in_template else self._db_reaction_info(cid, scoring)
                 chem = self._score_template_candidate(profile, tinfo, scoring)
+                charge_value, charge_note = self._charge_component(profile, tinfo, scoring)
                 comp = {
                     "equation": chem["equation"],
                     "transport": chem["transport"],
@@ -1476,6 +1552,7 @@ class ModelStandardizationUtils(MSBiochemUtils):
                     "name": src.get("name", (0.0, None))[0],
                     "proton_balance": chem["proton_balance"],
                     "water_balance": chem["water_balance"],
+                    "charge_balance": charge_value,
                     "exact_db_match": 1.0 if tinfo["ms_id"] in exact else 0.0,
                 }
                 if not any((comp[k] or 0) > 0 for k in scoring["evidence_components"]):
@@ -1514,6 +1591,18 @@ class ModelStandardizationUtils(MSBiochemUtils):
                         reasons.append(f"only the {who} reaction is a transport")
                     else:
                         reasons.append("both are transports")
+                if charge_note:
+                    reasons.append(charge_note)
+                elif comp["charge_balance"] is not None:
+                    det = tinfo["charge_detail"]
+                    if comp["charge_balance"] >= 1.0 - 1e-9:
+                        reasons.append("charge-balanced transport (net charge moved 0)")
+                    elif comp["charge_balance"] <= 1e-9:
+                        reasons.append(f"charged species moved without charge balance "
+                                       f"(net charge {det['net_charge_moved']:g})")
+                    else:
+                        reasons.append(f"partly charge-balanced transport (net charge {det['net_charge_moved']:g} "
+                                       f"of {det['species_charge_moved']:g})")
                 if in_template and tinfo["db_obsolete"]:
                     reasons.append(f"{tinfo['ms_id']} is obsolete in the database")
                 if profile["outer_membrane"]:

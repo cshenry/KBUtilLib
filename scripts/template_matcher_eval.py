@@ -394,11 +394,15 @@ def main() -> None:
         }
 
     # penalty sweep: re-rank the penalty-0 top-100 lists
-    def rerank(run, penalty):
+    default_charge_w = TEMPLATE_MATCH_SCORING["weights"]["charge_balance"]
+
+    def rerank(run, penalty, charge_w=default_charge_w):
         out_run = {"reactions": {}}
         for rid, r in run["reactions"].items():
             cands = [c for c in r["candidates"] if c["in_template"] or penalty != float("inf")]
-            cands = [dict(c, score=c["raw_score"] - (0 if c["in_template"] else penalty)) for c in cands]
+            cands = [dict(c, score=c["raw_score"] - (0 if c["in_template"] else penalty)
+                          + (charge_w - default_charge_w) * (c["components"].get("charge_balance") or 0))
+                     for c in cands]
             cands.sort(key=lambda c: (-c["score"], not c["in_template"], not c["is_exact_db_match"],
                                       len(c["evidence"]["equation"]["template_extra"]), c["reaction_id"]))
             out_run["reactions"][rid] = dict(r, candidates=cands[:a.top_k])
@@ -433,6 +437,46 @@ def main() -> None:
             entry["previous template-alternative top-1 picks (full)"] = dict(fate)
         sweep[key] = entry
     summary["penalty_sweep"] = sweep
+
+    # charge-balance weight sweep at the default penalty
+    pen = TEMPLATE_MATCH_SCORING["offtemplate_reaction_penalty"]
+
+    def charge_class(c):
+        v = c["components"].get("charge_balance")
+        return ("neutral, coupled or not a transport" if v is None else "charge-balanced" if v >= 0.999
+                else "diffusion of a charged species" if v <= 0.001 else "partly balanced")
+
+    csweep, changes = {}, {}
+    base = {m: rerank(runs[f"{m}_penalty0_top100"], pen, 0.0) for m in ("full", "hidden")}
+    for w in (0.0, 2.0, 4.0, 6.0):
+        entry = {}
+        for m in ("full", "hidden"):
+            rr = rerank(runs[f"{m}_penalty0_top100"], pen, w)
+            top = {rid: r["candidates"][0] for rid, r in rr["reactions"].items() if r["candidates"]}
+            entry[f"{m}: top-1 charge class"] = dict(Counter(charge_class(c) for c in top.values()))
+            entry[f"{m}: top-1 off-template"] = sum(1 for c in top.values() if not c["in_template"])
+            diff = [rid for rid, c in top.items()
+                    if c["reaction_id"] != base[m]["reactions"][rid]["candidates"][0]["reaction_id"]]
+            entry[f"{m}: top-1 differs from weight 0"] = len(diff)
+            if m == "hidden":
+                entry["hidden recall, all metabolic"] = recall(u1, rr, equivalents)
+            if w == default_charge_w:
+                changes[m] = []
+                for rid in diff:
+                    old, new = base[m]["reactions"][rid]["candidates"][0], top[rid]
+                    changes[m].append({
+                        "model_reaction": rid, "model_equation": rr["reactions"][rid]["equation"],
+                        "gold": sorted(gold.get(rid, ())),
+                        "weight0_top1": old["reaction_id"], "weight0_in_template": old["in_template"],
+                        "weight0_equation": old["equation"], "weight0_charge_class": charge_class(old),
+                        "top1": new["reaction_id"], "in_template": new["in_template"],
+                        "equation": new["equation"], "charge_class": charge_class(new),
+                        "score_gap": next((round(new["score"] - c["score"], 4)
+                                           for c in rr["reactions"][rid]["candidates"]
+                                           if c["reaction_id"] == old["reaction_id"]), None)})
+        csweep[f"{w:g}"] = entry
+    summary["charge_weight_sweep"] = csweep
+    (out / f"{name}-charge-balance-top1-changes.json").write_text(json.dumps(changes, indent=1))
     if prev:
         # does today's template-only ranking reproduce the committed picks?  (the compound
         # penalty can reorder compound candidates)

@@ -1,0 +1,171 @@
+{
+ "full": [
+  {
+   "model_reaction": "CUt2pp",
+   "model_equation": "Cu+ --> Cu+",
+   "gold": [],
+   "weight0_top1": "rxn05212_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Cu2+ [e] <=> Cu2+ [c]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn08275_c",
+   "in_template": true,
+   "equation": "Cu2+ [c] + H+ [e] --> Cu2+ [e] + H+ [c]",
+   "charge_class": "partly balanced",
+   "score_gap": 0.5
+  },
+  {
+   "model_reaction": "FUMt1pp",
+   "model_equation": "Fumarate <=> Fumarate",
+   "gold": [],
+   "weight0_top1": "rxn05561_c",
+   "weight0_in_template": true,
+   "weight0_equation": "H+ [e] + Fumarate [e] <=> H+ [c] + Fumarate [c]",
+   "weight0_charge_class": "partly balanced",
+   "top1": "rxn08542_c",
+   "in_template": true,
+   "equation": "2 H+ [e] + Fumarate [e] <=> 2 H+ [c] + Fumarate [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 2.0
+  },
+  {
+   "model_reaction": "SUCCt1pp",
+   "model_equation": "Succinate <=> Succinate",
+   "gold": [],
+   "weight0_top1": "rxn05654_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Succinate [e] + H+ [e] <=> Succinate [c] + H+ [c]",
+   "weight0_charge_class": "partly balanced",
+   "top1": "rxn09269_c",
+   "in_template": true,
+   "equation": "Succinate [e] + 2 H+ [e] --> Succinate [c] + 2 H+ [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 2.0
+  }
+ ],
+ "hidden": [
+  {
+   "model_reaction": "NACtpp",
+   "model_equation": "Nicotinate --> Nicotinate",
+   "gold": [
+    "rxn05310",
+    "rxn08969",
+    "rxn08970"
+   ],
+   "weight0_top1": "rxn05310_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Niacin [e] <=> Niacin [c]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn12806",
+   "in_template": false,
+   "equation": "H+ [1] + Niacin [1] <=> H+ [0] + Niacin [0]",
+   "charge_class": "charge-balanced",
+   "score_gap": 0.5
+  },
+  {
+   "model_reaction": "NH4tpp",
+   "model_equation": "Ammonium <=> Ammonium",
+   "gold": [
+    "rxn05466",
+    "rxn08986",
+    "rxn08987",
+    "rxn09736",
+    "rxn09835",
+    "rxn13364",
+    "rxn29187",
+    "rxn29241",
+    "rxn29242",
+    "rxn39085"
+   ],
+   "weight0_top1": "rxn05466_c",
+   "weight0_in_template": true,
+   "weight0_equation": "NH3 [e] <=> NH3 [c]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn29256",
+   "in_template": false,
+   "equation": "NH3 [1] + H+ [0] <=> NH3 [0] + H+ [1]",
+   "charge_class": "charge-balanced",
+   "score_gap": 0.5
+  },
+  {
+   "model_reaction": "NMNPtpp",
+   "model_equation": "NMN C11H14N2O8P --> NMN C11H14N2O8P",
+   "gold": [
+    "rxn08995",
+    "rxn08997",
+    "rxn10181"
+   ],
+   "weight0_top1": "rxn08995_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Nicotinamide ribonucleotide [e] <=> Nicotinamide ribonucleotide [c]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn09670_c",
+   "in_template": true,
+   "equation": "H+ [e] + Nicotinamide ribonucleotide [e] <=> H+ [c] + Nicotinamide ribonucleotide [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 0.5
+  },
+  {
+   "model_reaction": "CYStpp",
+   "model_equation": "L-Cysteine --> L-Cysteine",
+   "gold": [
+    "rxn08284",
+    "rxn08286",
+    "rxn10998",
+    "rxn32728",
+    "rxn34361"
+   ],
+   "weight0_top1": "rxn08284",
+   "weight0_in_template": false,
+   "weight0_equation": "L-Cysteine [0] <=> L-Cysteine [1]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn09690_c",
+   "in_template": true,
+   "equation": "H+ [e] + L-Cysteine [e] <=> H+ [c] + L-Cysteine [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 2.5
+  },
+  {
+   "model_reaction": "CUt2pp",
+   "model_equation": "Cu+ --> Cu+",
+   "gold": [],
+   "weight0_top1": "rxn05212_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Cu2+ [e] <=> Cu2+ [c]",
+   "weight0_charge_class": "diffusion of a charged species",
+   "top1": "rxn08275_c",
+   "in_template": true,
+   "equation": "Cu2+ [c] + H+ [e] --> Cu2+ [e] + H+ [c]",
+   "charge_class": "partly balanced",
+   "score_gap": 0.5
+  },
+  {
+   "model_reaction": "FUMt1pp",
+   "model_equation": "Fumarate <=> Fumarate",
+   "gold": [],
+   "weight0_top1": "rxn05561_c",
+   "weight0_in_template": true,
+   "weight0_equation": "H+ [e] + Fumarate [e] <=> H+ [c] + Fumarate [c]",
+   "weight0_charge_class": "partly balanced",
+   "top1": "rxn08542_c",
+   "in_template": true,
+   "equation": "2 H+ [e] + Fumarate [e] <=> 2 H+ [c] + Fumarate [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 2.0
+  },
+  {
+   "model_reaction": "SUCCt1pp",
+   "model_equation": "Succinate <=> Succinate",
+   "gold": [],
+   "weight0_top1": "rxn05654_c",
+   "weight0_in_template": true,
+   "weight0_equation": "Succinate [e] + H+ [e] <=> Succinate [c] + H+ [c]",
+   "weight0_charge_class": "partly balanced",
+   "top1": "rxn09269_c",
+   "in_template": true,
+   "equation": "Succinate [e] + 2 H+ [e] --> Succinate [c] + 2 H+ [c]",
+   "charge_class": "charge-balanced",
+   "score_gap": 2.0
+  }
+ ]
+}

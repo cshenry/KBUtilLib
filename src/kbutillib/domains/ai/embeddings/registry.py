@@ -2,7 +2,8 @@
 
 The packaged evidence is drawn from agent-io/research/embedding-v2-staging-record.json
 and embedding-v2-smoke.json. Staging supplies the pins and the smoke supplies
-the named inventory for those same revisions.
+the named inventory for those same revisions. Live acceptance r2 supplies
+default-batch GPU peaks for calibrating public reserves.
 """
 
 from __future__ import annotations
@@ -89,6 +90,7 @@ _GIB = 2**30
 def _build_registry(evidence: Mapping) -> tuple[dict[str, EmbeddingModelSpec], dict[str, str]]:
     registry = {}
     blocked = {}
+    peaks_gib = evidence.get("live_acceptance_gpu_peaks", {}).get("peaks_gib", {})
 
     def add(
         key, *, family, runtime, width, layers, default, loader, license,
@@ -164,6 +166,20 @@ def _build_registry(evidence: Mapping) -> tuple[dict[str, EmbeddingModelSpec], d
             blocked[key] = "smoke gate: special-token layout"
             return
 
+        if private:
+            reserve_basis = "fp32 smoke peak, conservative for bf16"
+        else:
+            reserve = math.ceil(weights_gib + 3 + 1)
+            reserve_basis = "GPU dtype weights + 3 GiB activations + 1 GiB context"
+            if key in peaks_gib:
+                measured_reserve = math.ceil(peaks_gib[key]) + 1
+                if measured_reserve > reserve:
+                    reserve = measured_reserve
+                    reserve_basis = (
+                        "measured GPU peak + 1 GiB (live acceptance r2, default batch); "
+                        "exceeds weights + 3 GiB activations + 1 GiB context"
+                    )
+
         registry[key] = EmbeddingModelSpec(
             key=key, family=family, runtime=runtime, checkpoint=checkpoint, revision=revision,
             distribution="serve_only" if private else "open", license=license,
@@ -175,9 +191,7 @@ def _build_registry(evidence: Mapping) -> tuple[dict[str, EmbeddingModelSpec], d
             depends_on=("prott5",) if artifact else (), requires=MappingProxyType(requires),
             accepted_layer_selectors=selectors, required_files=MappingProxyType(inventory),
             hidden_state_offset=-1 if private and hidden_count == layers else 0,
-            reserve_gib=reserve if private else math.ceil(weights_gib + 3 + 1),
-            reserve_basis=("fp32 smoke peak, conservative for bf16" if private else
-                           "GPU dtype weights + 3 GiB activations + 1 GiB context"),
+            reserve_gib=reserve, reserve_basis=reserve_basis,
             artifact_md5=staged.get("md5") if artifact else None,
             max_batch_units=evidence["genslm_6b_max_batch_units"] if private else None,
         )

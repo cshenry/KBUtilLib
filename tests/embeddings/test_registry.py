@@ -36,7 +36,7 @@ def test_pins_inventory_reserves_and_accessors():
     private = {"genslm_esmc_300m", "genslm_esmc_600m", "genslm_esmc_6b"}
     expected_reserves = {
         "esm2_8m": 5, "esm2_35m": 5, "esm2_150m": 6, "esm2_650m": 12, "esm2_3b": 26,
-        "esm2_15b": 33, "esmc_300m": 6, "esmc_600m": 7, "esmc_6b": 28, "prott5": 7,
+        "esm2_15b": 34, "esmc_300m": 6, "esmc_600m": 7, "esmc_6b": 29, "prott5": 10,
         "horizyn1": 5,
     }
     peak = smoke["genslm_esmc_6b_gpu"]["peak_bytes"]["peak_bytes_at_recommended"] / 2**30
@@ -68,6 +68,57 @@ def test_pins_inventory_reserves_and_accessors():
     assert MODEL_REGISTRY["prott5"].revision == staging["prott5_identity_attestation"]["revision"]
     with pytest.raises(FrozenInstanceError):
         MODEL_REGISTRY["prott5"].revision = "changed"
+
+
+_FORMULA_BASIS = "GPU dtype weights + 3 GiB activations + 1 GiB context"
+
+
+def test_live_acceptance_gpu_peaks():
+    evidence = json.loads(Path(registry.__file__).with_name("registry_evidence.json").read_text())
+    assert evidence["live_acceptance_gpu_peaks"]["peaks_gib"] == {
+        "esm2_8m": 0.750, "esm2_35m": 0.925, "esm2_150m": 1.580,
+        "esm2_650m": 3.948, "esm2_3b": 13.706, "esm2_15b": 32.057,
+        "esmc_300m": 1.880, "esmc_600m": 3.031, "esmc_6b": 27.659,
+        "prott5": 8.571, "genslm_esmc_300m": 1.131, "genslm_esmc_600m": 1.793,
+        "genslm_esmc_6b": 15.177,
+    }
+
+
+def test_public_reserve_basis():
+    measured_basis = (
+        "measured GPU peak + 1 GiB (live acceptance r2, default batch); "
+        "exceeds weights + 3 GiB activations + 1 GiB context"
+    )
+    for key, spec in MODEL_REGISTRY.items():
+        if spec.distribution == "open":
+            expected = measured_basis if key in {"esm2_15b", "esmc_6b", "prott5"} else _FORMULA_BASIS
+            assert spec.reserve_basis == expected, key
+
+
+def test_reserves_without_live_acceptance():
+    evidence = json.loads(Path(registry.__file__).with_name("registry_evidence.json").read_text())
+    del evidence["live_acceptance_gpu_peaks"]
+    rows, blocked = registry._build_registry(evidence)
+    assert not blocked
+    assert {key: spec.reserve_gib for key, spec in rows.items()} == {
+        "esm2_8m": 5, "esm2_35m": 5, "esm2_150m": 6, "esm2_650m": 12, "esm2_3b": 26,
+        "esm2_15b": 33, "esmc_300m": 6, "esmc_600m": 7, "esmc_6b": 28, "prott5": 7,
+        "horizyn1": 5, "genslm_esmc_300m": 4, "genslm_esmc_600m": 5, "genslm_esmc_6b": 32,
+    }
+    for key, spec in rows.items():
+        if spec.distribution == "open":
+            assert spec.reserve_basis == _FORMULA_BASIS, key
+
+
+def test_tied_peak_keeps_formula_and_private_peak_is_ignored():
+    evidence = json.loads(Path(registry.__file__).with_name("registry_evidence.json").read_text())
+    peaks = evidence["live_acceptance_gpu_peaks"]["peaks_gib"]
+    peaks["prott5"] = 6.0
+    peaks["genslm_esmc_6b"] = 40.0
+    rows, _ = registry._build_registry(evidence)
+    assert rows["prott5"].reserve_gib == 7
+    assert rows["prott5"].reserve_basis == _FORMULA_BASIS
+    assert rows["genslm_esmc_6b"] == MODEL_REGISTRY["genslm_esmc_6b"]
 
 
 @pytest.mark.parametrize(("key", "mode", "start", "limit"), [

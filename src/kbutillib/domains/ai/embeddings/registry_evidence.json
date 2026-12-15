@@ -373,6 +373,24 @@
     "status": "pass",
     "width": 512
   },
+  "live_acceptance_gpu_peaks": {
+    "source": "kbu-live-acceptance r2, KBUtilLib report commit 8cffc9c, measured at b63f35d; torch.cuda.max_memory_allocated after one default 4,096-unit batch (ProtT5: one 4,095-residue sequence)",
+    "peaks_gib": {
+      "esm2_8m": 0.750,
+      "esm2_35m": 0.925,
+      "esm2_150m": 1.580,
+      "esm2_650m": 3.948,
+      "esm2_3b": 13.706,
+      "esm2_15b": 32.057,
+      "esmc_300m": 1.880,
+      "esmc_600m": 3.031,
+      "esmc_6b": 27.659,
+      "prott5": 8.571,
+      "genslm_esmc_300m": 1.131,
+      "genslm_esmc_600m": 1.793,
+      "genslm_esmc_6b": 15.177
+    }
+  },
   "genslm_6b_peak_bytes": 32613073920,
   "genslm_6b_max_batch_units": 4096
 }

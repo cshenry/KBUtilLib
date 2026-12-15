@@ -1,0 +1,1639 @@
+[
+ {
+  "model_reaction": "MAN6PI",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15270"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00559_c",
+  "our_top1_reasons": [
+   "alias MAN6PI (synonym) -> rxn00559",
+   "EC 5.3.1.8",
+   "name 'Mannose-6-phosphate isomerase'",
+   "exact database match (rxn00559)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "RBK",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn30058"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00772_c",
+  "our_top1_reasons": [
+   "alias RBK (BiGG) -> rxn00772",
+   "EC 2.7.1.15",
+   "name 'Ribokinase'",
+   "exact database match (rxn00772)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "PPM",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15115"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00778_c",
+  "our_top1_reasons": [
+   "alias PPM (BiGG) -> rxn00778",
+   "EC 5.4.2.7",
+   "name 'Phosphopentomutase'",
+   "exact database match (rxn00778)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "ACLS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15021"
+  ],
+  "e1_in_template": [
+   "rxn15021"
+  ],
+  "our_top1": "rxn00003_c",
+  "our_top1_reasons": [
+   "alias ACLS (BiGG) -> rxn00003",
+   "EC 2.2.1.6",
+   "name 'Acetolactate synthase'",
+   "exact database match (rxn00003)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "UDCPDPS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn25383"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09345_c",
+  "our_top1_reasons": [
+   "EC 2.5.1.31",
+   "name 'Undecaprenyl diphosphate synthase'",
+   "exact database match (rxn09345)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by 8"
+  ]
+ },
+ {
+  "model_reaction": "GLUTRS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn06937"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01553_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: glutrna,trnaglu",
+   "template reaction has extra compounds: cpd00312,cpd02554",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "PGI",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn33838"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00558_c",
+  "our_top1_reasons": [
+   "alias PGI (synonym) -> rxn00558",
+   "EC 5.3.1.9",
+   "name 'Glucose-6-phosphate isomerase'",
+   "exact database match (rxn00558)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "TALA",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn29919"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01333_c",
+  "our_top1_reasons": [
+   "alias TALA (synonym) -> rxn01333",
+   "EC 2.2.1.2",
+   "name 'Transaldolase'",
+   "exact database match (rxn01333)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "TKT1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15228"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01200_c",
+  "our_top1_reasons": [
+   "alias TKT1 (BiGG) -> rxn01200",
+   "EC 2.2.1.1",
+   "name 'Transketolase'",
+   "exact database match (rxn01200)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "G6PDA",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15061"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00552_c",
+  "our_top1_reasons": [
+   "alias G6PDA (BiGG) -> rxn00552",
+   "EC 3.5.99.6",
+   "name 'Glucosamine-6-phosphate deaminase'",
+   "exact database match (rxn00552)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "GLUTRR",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn06591"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn02990_c",
+  "our_top1_reasons": [
+   "EC third level 1.2.1",
+   "equation overlap 0.43",
+   "model compounds absent from template reaction: glutrna,trnaglu",
+   "template reaction has extra compounds: cpd00009,cpd03413",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "GLCS1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn13643"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08615_c",
+  "our_top1_reasons": [
+   "alias GLCS1 (BiGG) -> rxn08615",
+   "EC 2.4.1.21",
+   "name 'Glycogen synthase (ADPGlc)'",
+   "equation overlap 0.75",
+   "template reaction has extra compounds: cpd15302",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "GLCP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn13299"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn05740_c",
+  "our_top1_reasons": [
+   "equation overlap 0.75",
+   "template reaction has extra compounds: cpd15302"
+  ]
+ },
+ {
+  "model_reaction": "CMPN",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15049"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00362_c",
+  "our_top1_reasons": [
+   "EC 3.2.2.10",
+   "exact database match (rxn00362)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "HEX7",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15081"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00547_c",
+  "our_top1_reasons": [
+   "alias HEX7 (BiGG) -> rxn00547",
+   "EC 2.7.1.1",
+   "name 'Hexokinase (D-fructose:ATP)'",
+   "exact database match (rxn00547)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "LCARS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15317"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01615_c",
+  "our_top1_reasons": [
+   "EC 1.1.1.77",
+   "equation overlap 0.60",
+   "model compounds absent from template reaction: 12ppd__S",
+   "template reaction has extra compounds: cpd00453"
+  ]
+ },
+ {
+  "model_reaction": "F6PA",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26038"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08429_c",
+  "our_top1_reasons": [
+   "alias F6PA (BiGG) -> rxn08429",
+   "name 'Fructose 6-phosphate aldolase'",
+   "exact database match (rxn08429)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "CRNCBCT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn40390"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08257_c",
+  "our_top1_reasons": [
+   "alias CRNCBCT (BiGG) -> rxn08257",
+   "name 'Crotonobetainyl-CoA: carnitine CoA transferase'",
+   "exact database match (rxn08257)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "M1PD",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn20181"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00546_c",
+  "our_top1_reasons": [
+   "alias M1PD (BiGG) -> rxn00546",
+   "EC 1.1.1.17",
+   "name 'Mannitol-1-phosphate 5-dehydrogenase'",
+   "exact database match (rxn00546)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "AMPN",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15018"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00131_c",
+  "our_top1_reasons": [
+   "alias AMPN (BiGG) -> rxn00131",
+   "EC 3.2.2.4",
+   "name 'AMP nucleosidase'",
+   "exact database match (rxn00131)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "AACPS3",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn55502"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08016_c",
+  "our_top1_reasons": [
+   "alias AACPS3 (BiGG) -> rxn08016",
+   "EC 6.2.1.20",
+   "name 'Acyl-[acyl-carrier-protein] synthetase  (n-C16:0)'",
+   "exact database match (rxn08016)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "OP4ENH",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn17400"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01893_c",
+  "our_top1_reasons": [
+   "alias OP4ENH (BiGG) -> rxn01893",
+   "EC 4.2.1.80",
+   "name '2-oxopent-4-enoate hydratase'",
+   "exact database match (rxn01893)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "UGMDDS",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn39472"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03164_c",
+  "our_top1_reasons": [
+   "alias UGMDDS (synonym) -> rxn03164",
+   "EC 6.3.2.10",
+   "name 'UDP-N-acetylmuramoyl-L-alanyl-D-glutamyl-meso-2,6-diaminopimeloyl-D-alanyl-D-alanine synthetase'",
+   "exact database match (rxn03164)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "GF6PTA",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15064"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00555_c",
+  "our_top1_reasons": [
+   "alias GF6PTA (synonym) -> rxn00555",
+   "EC 2.6.1.16",
+   "name 'Glutamine-fructose-6-phosphate transaminase'",
+   "exact database match (rxn00555)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "PRPPS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15108"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00770_c",
+  "our_top1_reasons": [
+   "alias PRPPS (BiGG) -> rxn00770",
+   "EC 2.7.6.1",
+   "name 'Phosphoribosylpyrophosphate synthetase'",
+   "exact database match (rxn00770)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "SERASr",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn00418"
+  ],
+  "e1_in_template": [
+   "rxn00418"
+  ],
+  "our_top1": "rxn09245_c",
+  "our_top1_reasons": [
+   "alias MNXR104332 (metanetx.reaction) -> rxn09245",
+   "name '(L-seryl)adenylate synthase'",
+   "exact database match (rxn09245)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "GLCRD",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn32232"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01989_c",
+  "our_top1_reasons": [
+   "alias GLCRD (BiGG) -> rxn01989",
+   "EC 4.2.1.40",
+   "name 'Glucarate dehydratase'",
+   "exact database match (rxn01989)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "CYSTL",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15166"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00950_c",
+  "our_top1_reasons": [
+   "EC 4.4.1.8",
+   "exact database match (rxn00950)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "TKT2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15271"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00785_c",
+  "our_top1_reasons": [
+   "alias TKT2 (synonym) -> rxn00785",
+   "EC 2.2.1.1",
+   "name 'Transketolase'",
+   "exact database match (rxn00785)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "ENTERES",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn40974"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08421_c",
+  "our_top1_reasons": [
+   "alias ENTERES (BiGG) -> rxn08421",
+   "name 'Enterochelin Esterase'",
+   "exact database match (rxn08421)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "FE3HOXR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08486"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: fe3hox,fe3hox_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FE3HOXR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08487"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: fe2,fe3hox,fe3hox_un",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "FEENTERR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08503"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: enter,feenter",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FEENTERR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08505"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: enter,fe2,feenter",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "UGLCURPpp",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn49892"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09355_c",
+  "our_top1_reasons": [
+   "alias UGLCURPpp (BiGG) -> rxn09355",
+   "name 'UDP-D-glucuronate pyrophosphohydrolase (periplasm)'",
+   "exact database match (rxn09355)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "FECRMR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08495"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: fecrm,fecrm_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FECRMR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08496"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: fecrm,fecrm_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FECRMexs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08494"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08480_c",
+  "our_top1_reasons": [
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: fecrm,fecrm_un",
+   "template reaction has extra compounds: cpd15460,cpd15332"
+  ]
+ },
+ {
+  "model_reaction": "ARBTNR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08145"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: arbtn,arbtn_fe3",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "ARBTNR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08146"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: arbtn,arbtn_fe3",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "DAPAL",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15019"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00144_c",
+  "our_top1_reasons": [
+   "alias DAPAL (BiGG) -> rxn00144",
+   "EC 4.3.1.15",
+   "name '2,3-diaminopropionate amonnia lyase'",
+   "exact database match (rxn00144)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "ARBTNR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08147"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: arbtn,arbtn_fe3,fe2",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "ARBTNexs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08144"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08480_c",
+  "our_top1_reasons": [
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: arbtn,arbtn_fe3",
+   "template reaction has extra compounds: cpd15460,cpd15332"
+  ]
+ },
+ {
+  "model_reaction": "FEOXAMexs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08510"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08480_c",
+  "our_top1_reasons": [
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: feoxam,feoxam_un",
+   "template reaction has extra compounds: cpd15460,cpd15332"
+  ]
+ },
+ {
+  "model_reaction": "FEOXAMR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08511"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: feoxam,feoxam_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FEOXAMR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08512"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: feoxam,feoxam_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FEOXAMR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08513"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: fe2,feoxam,feoxam_un",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "FEENTERR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08504"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: enter,feenter",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FE3HOXR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08485"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: fe3hox,fe3hox_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "FE3HOXexs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08484"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08480_c",
+  "our_top1_reasons": [
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: fe3hox,fe3hox_un",
+   "template reaction has extra compounds: cpd15460,cpd15332"
+  ]
+ },
+ {
+  "model_reaction": "FECRMR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08497"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: fe2,fecrm,fecrm_un",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "R5PPpp",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn39058"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09222_c",
+  "our_top1_reasons": [
+   "alias R5PPpp (BiGG) -> rxn09222",
+   "name 'Ribose 5-phosphate phosphatase'",
+   "exact database match (rxn09222)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "CPGNR1",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08247"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: cpgn,cpgn_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "CPGNR2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08248"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08491_c",
+  "our_top1_reasons": [
+   "equation overlap 0.42",
+   "cofactor variant oxidised flavin (FAD/FMN): model fmn=cpd00050 vs template cpd00015",
+   "cofactor variant reduced flavin (FADH2/FMNH2): model fmnh2=cpd01270 vs template cpd00982",
+   "model compounds absent from template reaction: cpgn,cpgn_un",
+   "template reaction has extra compounds: cpd10516",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "CPGNR3",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08249"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03976_c",
+  "our_top1_reasons": [
+   "equation overlap 0.29",
+   "model compounds absent from template reaction: cpgn,cpgn_un,fe2",
+   "template reaction has extra compounds: cpd00006,cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "AAMYL",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn28669"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09952_c",
+  "our_top1_reasons": [
+   "alias AAMYL (BiGG) -> rxn09952",
+   "name 'Alpha-amylase'",
+   "equation overlap 0.00",
+   "model compounds absent from template reaction: 14glucan,malthx",
+   "template reaction has extra compounds: cpd11657,cpd11594"
+  ]
+ },
+ {
+  "model_reaction": "AAMYLpp",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn28669"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09399_c",
+  "our_top1_reasons": [
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: malthx",
+   "template reaction has extra compounds: cpd00155"
+  ]
+ },
+ {
+  "model_reaction": "CPGNexs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08246"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08480_c",
+  "our_top1_reasons": [
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: cpgn,cpgn_un",
+   "template reaction has extra compounds: cpd15460,cpd15332"
+  ]
+ },
+ {
+  "model_reaction": "GGPTRCS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08604"
+  ],
+  "e1_in_template": [
+   "rxn08604"
+  ],
+  "our_top1": "rxn05123_c",
+  "our_top1_reasons": [
+   "alias GGPTRCS (BiGG) -> rxn05123",
+   "EC 6.3.1.11",
+   "name 'Gamma glutamyl putrescine synthase'",
+   "exact database match (rxn05123)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "ALLULPE",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15899"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08118_c",
+  "our_top1_reasons": [
+   "alias ALLULPE (BiGG) -> rxn08118",
+   "EC 5.1.3.-",
+   "name 'Allulose 6-phosphate epimerase'",
+   "exact database match (rxn08118)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "METOX1s",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn09942"
+  ],
+  "e1_in_template": [
+   "rxn09942"
+  ],
+  "our_top1": "rxn08912_c",
+  "our_top1_reasons": [
+   "alias METOX1s (BiGG) -> rxn08912",
+   "name 'Methionine oxidation (spontaneous)'",
+   "exact database match (rxn08912)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "METOX2s",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn45491"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08913_c",
+  "our_top1_reasons": [
+   "alias METOX2s (BiGG) -> rxn08913",
+   "name 'Methionine oxidation 2 (spontaneous)'",
+   "exact database match (rxn08913)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "PPDOy",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15346"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn02209_c",
+  "our_top1_reasons": [
+   "EC third level 1.1.1",
+   "equation overlap 0.88",
+   "cofactor variant NAD(P)+: model nadp=cpd00006 vs template cpd00003",
+   "cofactor variant NAD(P)H: model nadph=cpd00005 vs template cpd00004"
+  ]
+ },
+ {
+  "model_reaction": "MTRPOX",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn43012"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08965_c",
+  "our_top1_reasons": [
+   "alias MTRPOX (BiGG) -> rxn08965",
+   "EC 1.5.3.2",
+   "name 'N-methyltryptophan oxidase'",
+   "exact database match (rxn08965)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "NMNN",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15164"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00940_c",
+  "our_top1_reasons": [
+   "EC 3.2.2.14",
+   "name 'NMN nucleosidase'",
+   "exact database match (rxn00940)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "R5PP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn39058"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09222_c",
+  "our_top1_reasons": [
+   "name 'Ribose 5-phosphate phosphatase'",
+   "exact database match (rxn09222)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "AACPS6",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn34745"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08019_c",
+  "our_top1_reasons": [
+   "alias AACPS6 (BiGG) -> rxn08019",
+   "EC 6.2.1.20",
+   "name 'Acyl-[acyl-carrier-protein] synthetase  (n-C18:0)'",
+   "exact database match (rxn08019)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "YUMPS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15113"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00776_c",
+  "our_top1_reasons": [
+   "alias YUMPS (BiGG) -> rxn00776",
+   "exact database match (rxn00776)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "RPI",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15114"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00777_c",
+  "our_top1_reasons": [
+   "alias RPI (BiGG) -> rxn00777",
+   "EC 5.3.1.6",
+   "name 'Ribose-5-phosphate isomerase'",
+   "exact database match (rxn00777)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "DSBCGT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08368"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00205_c",
+  "our_top1_reasons": [
+   "equation overlap 0.40",
+   "model compounds absent from template reaction: dsbcox,dsbcrd",
+   "template reaction has extra compounds: cpd00025",
+   "H2O differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "DSBGGT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08370"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00205_c",
+  "our_top1_reasons": [
+   "equation overlap 0.40",
+   "model compounds absent from template reaction: dsbgox,dsbgrd",
+   "template reaction has extra compounds: cpd00025",
+   "H2O differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "EAR180x",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn07579",
+   "rxn25720"
+  ],
+  "e1_in_template": [
+   "rxn07579"
+  ],
+  "our_top1": "rxn08396_c",
+  "our_top1_reasons": [
+   "alias EAR180x (BiGG) -> rxn08396",
+   "EC 1.3.1.9",
+   "name 'Enoyl-[acyl-carrier-protein] reductase (NADH) (n-C18:0)'",
+   "exact database match (rxn08396)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "EAR180y",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn39060"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08397_c",
+  "our_top1_reasons": [
+   "alias EAR180y (BiGG) -> rxn08397",
+   "EC 1.3.1.10",
+   "name 'Enoyl-[acyl-carrier-protein] reductase (NADPH) (n-C18:0)'",
+   "exact database match (rxn08397)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "GLCP2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08611"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn10363_c",
+  "our_top1_reasons": [
+   "EC 2.4.1.1",
+   "name 'Glycogen phosphorylase'",
+   "equation overlap 0.75",
+   "template reaction has extra compounds: cpd15301"
+  ]
+ },
+ {
+  "model_reaction": "CU1Opp",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn26035"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00056_c",
+  "our_top1_reasons": [
+   "EC third level 1.16.3",
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: cu2,cu",
+   "template reaction has extra compounds: cpd10515,cpd10516"
+  ]
+ },
+ {
+  "model_reaction": "LPLIPAL1E160pp",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn51272"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08806_c",
+  "our_top1_reasons": [
+   "alias LPLIPAL1E160pp (BiGG) -> rxn08806",
+   "name 'Lysophospholipase L1 (2-acylglycerophosphoethanolamine, n-C16:0) (periplasm)'",
+   "exact database match (rxn08806)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "EAR160y",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn05354",
+   "rxn30117",
+   "rxn31887"
+  ],
+  "e1_in_template": [
+   "rxn05354"
+  ],
+  "our_top1": "rxn08393_c",
+  "our_top1_reasons": [
+   "alias EAR160y (BiGG) -> rxn08393",
+   "EC 1.3.1.10",
+   "name 'Enoyl-[acyl-carrier-protein] reductase (NADPH) (n-C16:0)'",
+   "exact database match (rxn08393)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "G3PAT180",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn34959"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08551_c",
+  "our_top1_reasons": [
+   "alias G3PAT180 (BiGG) -> rxn08551",
+   "EC 2.3.1.15",
+   "name 'Glycerol-3-phosphate acyltransferase (C18:0)'",
+   "exact database match (rxn08551)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "DSBDR",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn08369"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn09296_c",
+  "our_top1_reasons": [
+   "equation overlap 0.40",
+   "model compounds absent from template reaction: dsbdox,dsbdrd",
+   "template reaction has extra compounds: cpd00025",
+   "H2O differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "EAR160x",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn05328",
+   "rxn31277"
+  ],
+  "e1_in_template": [
+   "rxn05328"
+  ],
+  "our_top1": "rxn08392_c",
+  "our_top1_reasons": [
+   "alias EAR160x (BiGG) -> rxn08392",
+   "EC 1.3.1.9",
+   "name 'Enoyl-[acyl-carrier-protein] reductase (NADH) (n-C16:0)'",
+   "exact database match (rxn08392)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "3HAD180",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn07578"
+  ],
+  "e1_in_template": [
+   "rxn07578"
+  ],
+  "our_top1": "rxn07979_c",
+  "our_top1_reasons": [
+   "alias 3HAD180 (BiGG) -> rxn07979",
+   "EC 4.2.1.61",
+   "name '3-hydroxyacyl-[acyl-carrier-protein] dehydratase (n-C18:0)'",
+   "exact database match (rxn07979)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "FA160ACPHi",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn06033",
+   "rxn31328"
+  ],
+  "e1_in_template": [
+   "rxn06033"
+  ],
+  "our_top1": "rxn08436_c",
+  "our_top1_reasons": [
+   "alias FA160ACPHi (BiGG) -> rxn08436",
+   "EC 3.1.2.14",
+   "name 'Fatty-acyl-ACP hydrolase'",
+   "exact database match (rxn08436)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "DTARTD",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15040"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00245_c",
+  "our_top1_reasons": [
+   "EC third level 4.2.1",
+   "exact database match (rxn00245)",
+   "equation identical (H+/H2O aside)"
+  ]
+ },
+ {
+  "model_reaction": "MTHTHFSs",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn20808"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn20806_c",
+  "our_top1_reasons": [
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: mththf",
+   "template reaction has extra compounds: cpd08636",
+   "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "SELGTHR",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn16208"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00205_c",
+  "our_top1_reasons": [
+   "equation overlap 0.30",
+   "coefficient differs for cpd00042: model -4 vs template -2",
+   "model compounds absent from template reaction: dgslnt,slnt",
+   "template reaction has extra compounds: cpd00025",
+   "H+ differs by 2",
+   "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "MALCOAMT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn16385"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00451_c",
+  "our_top1_reasons": [
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: malcoa,malcoame",
+   "template reaction has extra compounds: cpd00060,cpd02027"
+  ]
+ },
+ {
+  "model_reaction": "SELR",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn50333"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn08354_c",
+  "our_top1_reasons": [
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: sel,slnt",
+   "template reaction has extra compounds: cpd08021,cpd00450"
+  ]
+ },
+ {
+  "model_reaction": "CDGR",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn39829"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn07436_c",
+  "our_top1_reasons": [
+   "alias R07605 (KEGG) -> rxn07436",
+   "EC 1.7.1.13",
+   "name '7-cyano-7-deazaguanine reductase'",
+   "equation overlap 0.60",
+   "model compounds absent from template reaction: preq1",
+   "template reaction has extra compounds: cpd01029"
+  ]
+ },
+ {
+  "model_reaction": "OXCOAHDH",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26414"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00084_c",
+  "our_top1_reasons": [
+   "equation overlap 0.40",
+   "model compounds absent from template reaction: 2oxpaccoa,3oxdhscoa",
+   "template reaction has extra compounds: cpd00025",
+   "H+ differs by 1"
+  ]
+ },
+ {
+  "model_reaction": "GDPTPDP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26396"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00242_c",
+  "our_top1_reasons": [
+   "EC 3.1.7.2",
+   "equation overlap 0.20",
+   "model compounds absent from template reaction: gdptp,gtp",
+   "template reaction has extra compounds: cpd00905,cpd00031"
+  ]
+ },
+ {
+  "model_reaction": "CPMPS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn16231",
+   "rxn24829"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn45996_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: gtp",
+   "template reaction has extra compounds: cpd36025"
+  ]
+ },
+ {
+  "model_reaction": "AP4AS",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26140"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00009_c",
+  "our_top1_reasons": [
+   "EC third level 2.7.7",
+   "equation overlap 0.44",
+   "cofactor variant NTP: model atp=cpd00002 vs template cpd00038",
+   "model compounds absent from template reaction: ap4a",
+   "template reaction has extra compounds: cpd00925",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "GNP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26129"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01275_c",
+  "our_top1_reasons": [
+   "equation overlap 0.40",
+   "model compounds absent from template reaction: pi",
+   "template reaction has extra compounds: cpd00002,cpd00008",
+   "H+ differs by 1",
+   "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "ALR2x",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26144"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01832_c",
+  "our_top1_reasons": [
+   "equation overlap 0.88",
+   "cofactor variant NAD(P)+: model nad=cpd00003 vs template cpd00006",
+   "cofactor variant NAD(P)H: model nadh=cpd00004 vs template cpd00005"
+  ]
+ },
+ {
+  "model_reaction": "OMPHHXy",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn17394"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn03396_c",
+  "our_top1_reasons": [
+   "exact database match (rxn03396)",
+   "equation identical (H+/H2O aside)",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "13PPDH2",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26410"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn02235_c",
+  "our_top1_reasons": [
+   "name '1,3-propanediol dehydrogenase'",
+   "equation overlap 0.88",
+   "cofactor variant NAD(P)+: model nadp=cpd00006 vs template cpd00003",
+   "cofactor variant NAD(P)H: model nadph=cpd00005 vs template cpd00004"
+  ]
+ },
+ {
+  "model_reaction": "ThDPAT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26301"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00096_c",
+  "our_top1_reasons": [
+   "EC third level 2.7.7",
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: athtp,thmpp",
+   "template reaction has extra compounds: cpd00002,cpd00924",
+   "H+ differs by 2"
+  ]
+ },
+ {
+  "model_reaction": "SHGO",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26313",
+   "rxn37814"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00185_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: S2hglut",
+   "template reaction has extra compounds: cpd00023,cpd00013",
+   "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "ACOXT",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn40364"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00534_c",
+  "our_top1_reasons": [
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: oxa,oxalcoa",
+   "template reaction has extra compounds: cpd00308,cpd00070"
+  ]
+ },
+ {
+  "model_reaction": "4HTHRA",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26435"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn07295_c",
+  "our_top1_reasons": [
+   "equation overlap 0.25",
+   "model compounds absent from template reaction: 4hthr,gcald",
+   "template reaction has extra compounds: cpd14545",
+   "H+ differs by 3"
+  ]
+ },
+ {
+  "model_reaction": "GAPP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn42840"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00610_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: glyald",
+   "template reaction has extra compounds: cpd00100"
+  ]
+ },
+ {
+  "model_reaction": "HPYRP",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26434"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01015_c",
+  "our_top1_reasons": [
+   "equation overlap 0.25",
+   "model compounds absent from template reaction: 3php,pi",
+   "template reaction has extra compounds: cpd00843",
+   "H2O differs by -1"
+  ]
+ },
+ {
+  "model_reaction": "4HTHRK",
+  "e1_class": "ID candidates but none balance (council / unmapped)",
+  "e1_candidates": [
+   "rxn49846"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn00077_c",
+  "our_top1_reasons": [
+   "EC third level 2.7.1",
+   "equation overlap 0.33",
+   "model compounds absent from template reaction: 4hthr,phthr",
+   "template reaction has extra compounds: cpd00003,cpd00006"
+  ]
+ },
+ {
+  "model_reaction": "LCARSyi",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn15345",
+   "rxn32665"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn01617_c",
+  "our_top1_reasons": [
+   "equation overlap 0.60",
+   "model compounds absent from template reaction: 12ppd__S",
+   "template reaction has extra compounds: cpd00453"
+  ]
+ },
+ {
+  "model_reaction": "3HPADHi",
+  "e1_class": "single eq-balanced candidate (auto-accept, Design B)",
+  "e1_candidates": [
+   "rxn26348"
+  ],
+  "e1_in_template": [],
+  "our_top1": "rxn04601_c",
+  "our_top1_reasons": [
+   "equation overlap 0.50",
+   "model compounds absent from template reaction: 3hppnl",
+   "template reaction has extra compounds: cpd00007,cpd02501",
+   "H+ differs by 1"
+  ]
+ }
+]

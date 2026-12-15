@@ -32,7 +32,179 @@ __all__ = [
     "ModelStandardizationUtilsImpl",
     "compartment_types",
     "direction_conversion",
+    "TEMPLATE_MATCH_SCORING",
+    "COFACTOR_EQUIVALENCE_CLASSES",
+    "stoichiometry_signature",
 ]
+
+
+# ── Template-targeted reaction matching: every scoring choice lives here ──
+#
+# ``match_model_reactions_to_template`` ranks TEMPLATE reactions (not database
+# reactions) for each model reaction.  The numbers below are the whole scoring
+# policy; nothing else in the code adds or scales a score.  Pass a modified
+# copy as ``scoring=`` to change them for one call.
+#
+# total score = sum(weight[component] * component_score), component scores in
+# [0, 1].  "transport" only counts when the model reaction or the template
+# reaction moves something across a membrane.
+TEMPLATE_MATCH_SCORING: dict = {
+    "weights": {
+        # Chemistry dominates: the template reaction's own stoichiometry against
+        # the model's (compartment-collapsed, direction-agnostic, H+/H2O aside).
+        # Transported species are part of this comparison: each compound that
+        # crosses the membrane enters as its own term, signed by direction
+        # (inside = cytosol, outside = every other compartment, so periplasm
+        # and extracellular collapse).  Without that, every pure transporter
+        # has an empty net equation and would match every other one.
+        "equation": 10.0,
+        # Mechanism-class agreement, counted only when either reaction is a
+        # transport: 1 if both move something across a membrane, 0 if only
+        # one does (e.g. an ABC transporter against plain ATP hydrolysis).
+        "transport": 5.0,
+        # A model cross-reference (BiGG/KEGG/MetaNetX/... id, or the reaction
+        # id itself) that the database lists as an alias of the template
+        # reaction's ModelSEED id.
+        "identifier": 6.0,
+        # EC number shared with the template reaction's ModelSEED id.
+        "ec": 4.0,
+        # Model reaction name equals a name/synonym of the template reaction.
+        "name": 2.0,
+        # Tie-breakers favouring the identically balanced variant.
+        "proton_balance": 0.5,
+        "water_balance": 0.5,
+        # The template reaction IS the exact database match (see
+        # ``exact_db_match`` below).  Deliberately small: an exact database
+        # match must not crowd out a better template alternative.
+        "exact_db_match": 1.0,
+    },
+    # identifier credit: alias hits the template reaction's own ModelSEED id
+    # (direct), or hits a database reaction that is not in the template but is
+    # linked to (obsolete twin of) a template reaction (linked).
+    "identifier_credit": {"direct": 1.0, "linked": 0.6},
+    "ec_credit": {"full": 1.0, "third_level": 0.5},
+    # Per-compound credit inside the equation score:
+    #   exact               same compound, same coefficient, same side
+    #   coefficient_differs same compound, same side, different coefficient
+    #   cofactor_variant    a different member of the same
+    #                       COFACTOR_EQUIVALENCE_CLASSES class, same side
+    # equation score = total credit / size of the union of the two core
+    # compound sets (a Jaccard-style overlap), best over both directions.
+    "equation_credit": {"exact": 1.0, "coefficient_differs": 0.5, "cofactor_variant": 0.75},
+    # Excluded from the core equation and compared separately (proton_balance,
+    # water_balance): protonation and hydration conventions differ between
+    # namespaces without changing the chemistry.
+    "generic_compounds": ["cpd00067", "cpd00001"],
+    # The "inside" compartment; every other compartment is "outside".
+    "inside_compartments": ["c"],
+    # A model reaction that only moves compounds between OUTSIDE compartments
+    # (an outer-membrane step, e.g. ac_e <=> ac_p) has no counterpart in a
+    # two-compartment (c/e) template: the periplasm merges into e.  For such a
+    # reaction these compartments are treated as "inside" instead, so it is
+    # compared with the template's c<->e transporter of the same species, and
+    # every candidate says so in its reasons.
+    "outer_membrane_inside": ["p"],
+    # When a model metabolite has id/structure-supported compound hits, its
+    # formula-only hits are dropped before equation scoring (as in
+    # translate_model_to_ms_namespace).  Formula-only hits are used only when
+    # nothing stronger exists.
+    "drop_formula_only_when_strong": True,
+    # Candidate generation: every template reaction hit by id/EC/name/database
+    # search, plus the template reactions sharing the most core (or
+    # transported) compounds with the model reaction, up to this many, are
+    # fully scored; the best ``top_k`` are returned.
+    "max_overlap_candidates": 300,
+    # A candidate is returned only if at least one of these components is
+    # positive; transport-class agreement and the H+/H2O tie-breakers alone
+    # are not evidence that two reactions are equivalent.
+    "evidence_components": ["equation", "identifier", "ec", "name"],
+    # "Exact database match": a database reaction whose stoichiometry equals
+    # the model reaction's exactly (all compounds, coefficients and
+    # transported species, H+ translocation included), compartment-collapsed
+    # and direction-agnostic, ignoring only the NET amount of the compounds
+    # listed here (H+: charge-balancing protons differ between namespaces).  Compound ambiguity is resolved by
+    # trying candidate combinations, at most this many per reaction.
+    "exact_db_ignore": ["cpd00067"],
+    "exact_db_max_combinations": 64,
+    "top_k": 25,
+}
+
+# Cofactor classes whose members substitute for one another in equivalent
+# template reactions (NADH vs NADPH, ubiquinone vs menaquinone, ATP vs GTP).
+# A swap within a class earns ``equation_credit["cofactor_variant"]`` and is
+# reported as a reason.  IDs checked against the ModelSEED database names.
+COFACTOR_EQUIVALENCE_CLASSES: dict = {
+    "NAD(P)+": ["cpd00003", "cpd00006"],
+    "NAD(P)H": ["cpd00004", "cpd00005"],
+    "quinone (UQ8/MK8/DMK8)": ["cpd15560", "cpd15500", "cpd15352"],
+    "quinol (UQH2-8/MKH2-8/DMKH2-8)": ["cpd15561", "cpd15499", "cpd15353"],
+    "NTP": ["cpd00002", "cpd00038", "cpd00052", "cpd00062", "cpd00068"],
+    "NDP": ["cpd00008", "cpd00031", "cpd00096", "cpd00014", "cpd00090"],
+    "NMP": ["cpd00018", "cpd00126", "cpd00046", "cpd00091", "cpd00114"],
+    "oxidised flavin (FAD/FMN)": ["cpd00015", "cpd00050"],
+    "reduced flavin (FADH2/FMNH2)": ["cpd00982", "cpd01270"],
+}
+
+# Reaction annotation keys that are cross-references to an external reaction
+# namespace.  ``hide_reaction_xrefs=True`` drops all of them (plus the model
+# reaction id) so an evaluation cannot read the answer from an alias.
+REACTION_XREF_ANNOTATION_KEYS = (
+    "bigg.reaction", "kegg.reaction", "seed.reaction", "metanetx.reaction",
+    "rhea", "biocyc", "reactome", "sabiork", "brenda", "metacyc.reaction",
+)
+_NON_IDENTIFIER_ANNOTATION_KEYS = ("sbo", "ec-code", "ec")
+# Prefix marking a transported-species term inside an equation vector.
+_TRANSPORT_KEY = "transported:"
+_EC_PATTERN = re.compile(r'^(?:EC\s*)?(?:[1-7])\.(?:\d+|-)\.(?:\d+|-)\.(?:\d+|-)$', re.I)
+
+
+def _annotation_values(value: Any) -> list:
+    """Normalise an annotation value: sets (ModelSEED/KBase) and lists/str (cobra JSON)."""
+    if value is None:
+        return []
+    if isinstance(value, (set, list, tuple, frozenset)):
+        return [str(v) for v in value if v is not None and str(v).strip()]
+    if isinstance(value, str) and value.strip():
+        return [value]
+    return []
+
+
+def stoichiometry_signature(net: dict, transport: dict, drop: tuple = (),
+                            drop_transport: tuple | None = None) -> tuple | None:
+    """Direction-agnostic canonical key of (net stoichiometry, transport vector).
+
+    ``net`` maps compound -> compartment-collapsed net coefficient, ``transport``
+    maps compound -> coefficient on the inside of the membrane for transported
+    compounds.  Compounds in ``drop`` are ignored in the net part, and in the
+    transport part too unless ``drop_transport`` says otherwise.  Returns
+    ``None`` when both parts are empty after dropping.
+    """
+    drop_transport = drop if drop_transport is None else drop_transport
+    n = tuple(sorted((c, round(v, 6)) for c, v in net.items() if c not in drop and abs(v) > 1e-9))
+    t = tuple(sorted((c, round(v, 6)) for c, v in transport.items()
+                     if c not in drop_transport and abs(v) > 1e-9))
+    if not n and not t:
+        return None
+    flipped = (tuple((c, -v) for c, v in n), tuple((c, -v) for c, v in t))
+    return min((n, t), flipped)
+
+
+def _collapse(entries, inside) -> tuple[dict, dict, bool]:
+    """(compound, compartment, coeff) triples -> (net, transport, is_transport)."""
+    net: dict = {}
+    inside_coef: dict = {}
+    sides: dict = {}
+    for cpd, comp, coeff in entries:
+        net[cpd] = net.get(cpd, 0) + coeff
+        side = "in" if comp in inside else "out"
+        sides.setdefault(cpd, set()).add(side)
+        if side == "in":
+            inside_coef[cpd] = inside_coef.get(cpd, 0) + coeff
+    transport = {c: inside_coef.get(c, 0) for c, s in sides.items() if len(s) > 1}
+    transport = {c: v for c, v in transport.items() if abs(v) > 1e-9}
+    is_transport = len({s for ss in sides.values() for s in ss}) > 1
+    net = {c: v for c, v in net.items() if abs(v) > 1e-9}
+    return net, transport, is_transport
 
 
 class ModelStandardizationUtils(MSBiochemUtils):
@@ -408,9 +580,17 @@ class ModelStandardizationUtils(MSBiochemUtils):
         return output
 
     def match_model_compounds_to_db(
-        self, model_or_mdlutl, template="gp", create_dataframe=True, filter_based_on_template=True, annotate_model=False
+        self, model_or_mdlutl, template="gp", create_dataframe=True, filter_based_on_template=True, annotate_model=False,
+        keep_offtemplate_hits=True
     ):
-        """Searching all compounds in a model against the ModelSEEDDatabase and a template"""
+        """Searching all compounds in a model against the ModelSEEDDatabase and a template
+
+        With ``filter_based_on_template`` hits outside the template are dropped.
+        When NONE of a compound's hits is in the template, the historical
+        behaviour (``keep_offtemplate_hits=True``) keeps every hit and marks the
+        compound ``in template = False``; pass ``keep_offtemplate_hits=False``
+        to drop them instead, so only template compounds are ever returned.
+        """
         #Getting template
         if isinstance(template, str):
             template = self.get_template(template)
@@ -433,12 +613,15 @@ class ModelStandardizationUtils(MSBiochemUtils):
             identifiers = [base_id,cpd.name]
             structures = []
             for anno_type in cpd.annotation:
-                if isinstance(cpd.annotation[anno_type], set):
-                    for item in cpd.annotation[anno_type]:
+                if anno_type.lower() in ["smiles","inchi","structure","inchikey"]:
+                    structures.extend(_annotation_values(cpd.annotation[anno_type]))
+                elif anno_type.lower() not in _NON_IDENTIFIER_ANNOTATION_KEYS:
+                    # Sets (ModelSEED/KBase objects) AND lists/strings (cobra
+                    # JSON models); only sets used to be read, so annotations
+                    # of a cobra-loaded model were silently ignored.
+                    for item in _annotation_values(cpd.annotation[anno_type]):
                         if item not in identifiers:
                             identifiers.append(item)
-                elif anno_type.lower() in ["smiles","inchi","structure","inchikey"]:
-                    structures.append(cpd.annotation[anno_type])
             results["matches"][cpd.id] = self.search_compounds(
                 query_identifiers=identifiers,
                 query_structures=structures,
@@ -457,7 +640,11 @@ class ModelStandardizationUtils(MSBiochemUtils):
                     del results["matches"][cpd.id][hit]
             else:
                 in_template[cpd.id] = False
-                self.log_warning(f"None of the hits for {cpd.id} were in the model template! Leaving all hits in.")
+                if keep_offtemplate_hits:
+                    self.log_warning(f"None of the hits for {cpd.id} were in the model template! Leaving all hits in.")
+                else:
+                    for hit in hits_to_remove:
+                        del results["matches"][cpd.id][hit]
 
         #Now let's create a dataframe showing all the matches for all the compounds
         if create_dataframe:
@@ -498,7 +685,7 @@ class ModelStandardizationUtils(MSBiochemUtils):
         self, model_or_mdlutl, template="gp", create_dataframe=True,msmodel=None,filter_based_on_template=True,cpd_match_hits=None
     ):
         """Searching all reactions in a model against the ModelSEEDDatabase and a template"""
-        EC_PATTERN = re.compile(r'^(?:EC\s*)?(?:[1-7])\.(?:\d+|-)\.(?:\d+|-)\.(?:\d+|-)$', re.I)
+        EC_PATTERN = _EC_PATTERN
         #Getting template
         if isinstance(template, str):
             template = self.get_template(template)
@@ -508,6 +695,13 @@ class ModelStandardizationUtils(MSBiochemUtils):
             cpd_match_hits = self.match_model_compounds_to_db(mdlutl, template, filter_based_on_template=filter_based_on_template)
         results["cpd_matches"] = cpd_match_hits["matches"]
         results["cpddf"] = cpd_match_hits["df"]
+        # search_reactions looks compound hits up by the BASE id of each model
+        # metabolite (e.g. "atp" for atp_c). It used to be handed the whole
+        # {"matches": ..., "df": ...} wrapper, whose keys never equal a base
+        # id, so every compound was silently re-searched by its base id alone
+        # and the compound matching above (names, annotations, formula, and
+        # any pruning by translate_model_to_ms_namespace) never reached it.
+        cpd_hits_by_base = self._compound_hits_by_base_id(mdlutl, cpd_match_hits["matches"])
         for rxn in mdlutl.model.reactions:
             if rxn.id[0:3] not in self.const_util_rxn_prefixes():
                 #First let's break this reaction down into a base ID and compartment
@@ -517,18 +711,19 @@ class ModelStandardizationUtils(MSBiochemUtils):
                 identifiers = [base_id,rxn.name]
                 ec_numbers = []
                 for anno_type in rxn.annotation:
-                    if isinstance(rxn.annotation[anno_type], set):
-                        for item in rxn.annotation[anno_type]:
-                            if EC_PATTERN.fullmatch(item.strip()) is not None:
-                                ec_numbers.append(item.strip())
-                            elif item not in identifiers:
-                                identifiers.append(item)
+                    if anno_type.lower() == "sbo":
+                        continue
+                    for item in _annotation_values(rxn.annotation[anno_type]):
+                        if EC_PATTERN.fullmatch(item.strip()) is not None:
+                            ec_numbers.append(item.strip())
+                        elif item not in identifiers:
+                            identifiers.append(item)
                 stoichiometry_data = self._parse_rxn_stoichiometry(rxn)
                 results["rxn_matches"][rxn.id] = self.search_reactions(
                     query_identifiers=identifiers,
                     query_ec=ec_numbers,
                     query_stoichiometry=stoichiometry_data,
-                    cpd_hits=cpd_match_hits
+                    cpd_hits=cpd_hits_by_base
                 )
                 hits_to_remove = []
                 for hit in results["rxn_matches"][rxn.id]:
@@ -603,6 +798,628 @@ class ModelStandardizationUtils(MSBiochemUtils):
                     ascending=[True, False]
                 ).reset_index(drop=True)
         return results
+
+    # ── Template-targeted matching ──────────────────────────────────────
+    #
+    # The matchers above search the whole database and treat the template
+    # only as a filter.  The methods below make the TEMPLATE's reaction set the
+    # candidate pool: every model reaction gets a ranked list of template
+    # reactions, each carrying its component evidence, so an equivalent-but-
+    # different template reaction (cofactor variant, different H+/H2O
+    # balance, obsolete twin, lumped/split step, different transport
+    # coupling) is proposed alongside -- and can outrank -- the exact database
+    # match.  Scoring policy: TEMPLATE_MATCH_SCORING (module level).
+
+    def _check_and_convert_model(self, model):
+        """Wrap ``model`` in MSModelUtil; defers to a co-inherited implementation when present.
+
+        ``ModelStandardizationUtils`` used to rely on ``KBModelUtils`` being
+        mixed in for this; on its own it raised AttributeError.
+        """
+        parent = getattr(super(), "_check_and_convert_model", None)
+        if parent is not None:
+            return parent(model)
+        from .model_helpers import _check_and_convert_model
+        return _check_and_convert_model(model)
+
+    def _compound_hits_by_base_id(self, mdlutl, cpd_matches):
+        """Re-key ``{model_cpd_id: hits}`` as ``{base_id: hits}`` (the key search_reactions uses)."""
+        by_base = {}
+        for met in mdlutl.model.metabolites:
+            hits = cpd_matches.get(met.id)
+            if not hits:
+                continue
+            merged = by_base.setdefault(self._parse_id(met.id)[0], {})
+            for hit, info in hits.items():
+                merged.setdefault(hit, info)
+        return by_base
+
+    @staticmethod
+    def _template_ms_id(trxn):
+        """ModelSEED reaction id behind a template reaction (``rxn00148_c`` -> ``rxn00148``)."""
+        ref = getattr(trxn, "reference_id", None)
+        for cand in (ref, trxn.id):
+            if cand:
+                m = re.search(r"rxn\d+", str(cand))
+                if m:
+                    return m.group(0)
+        return re.sub(r"_[a-zA-Z]+\d*$", "", trxn.id)
+
+    @staticmethod
+    def _split_compartment_id(met_id, compartment=None):
+        """``cpd00002_c0`` -> (``cpd00002``, ``c``); an explicit compartment wins."""
+        m = re.match(r"^(.+)_([a-zA-Z]+)\d*$", met_id)
+        base, comp = (m.group(1), m.group(2)) if m else (met_id, "c")
+        if compartment:
+            comp = re.sub(r"\d+$", "", str(compartment))
+        comp = compartment_types.get(comp.lower(), comp.lower())
+        return base, comp
+
+    def _db_linked_ids(self, db_rxn):
+        """Template-relevant links of a database reaction (obsolete twin / linked reaction)."""
+        if db_rxn is None:
+            return []
+        links = list(getattr(db_rxn, "linked_reactions", None) or [])
+        anno = getattr(db_rxn, "annotation", {}) or {}
+        for item in _annotation_values(anno.get("modelseed")):
+            links.extend(x.strip() for x in item.split(";") if x.strip())
+        data = getattr(db_rxn, "data", None)
+        if isinstance(data, dict) and data.get("linked_reaction"):
+            links.extend(x.strip() for x in str(data["linked_reaction"]).split(";") if x.strip())
+        return [x for x in dict.fromkeys(links) if x != db_rxn.id]
+
+    def build_template_reaction_index(self, template, scoring=None):
+        """Index a template's reactions for template-targeted matching (cached per template).
+
+        Each template reaction is described by ITS OWN stoichiometry (the
+        template governs what models use; it can differ from the database
+        reaction of the same id), plus the database aliases, EC numbers and
+        names of its ModelSEED id.
+        """
+        scoring = scoring or TEMPLATE_MATCH_SCORING
+        inside = set(scoring["inside_compartments"])
+        generic = set(scoring["generic_compounds"])
+        cache = self.__dict__.setdefault("_template_index_cache", {})
+        key = (id(template), tuple(sorted(inside)), tuple(sorted(generic)))
+        if key in cache and cache[key]["template"] is template:
+            return cache[key]
+        index = {"template": template, "reactions": {}, "by_ms_id": {}, "by_cpd": {},
+                 "by_ec": {}, "by_ec3": {}, "by_name": {}}
+        for trxn in template.reactions:
+            ms_id = self._template_ms_id(trxn)
+            entries = []
+            for met, coef in trxn.metabolites.items():
+                base, comp = self._split_compartment_id(met.id, getattr(met, "compartment", None))
+                entries.append((base, comp, coef))
+            net, transport, is_transport = _collapse(entries, inside)
+            db_rxn = self.get_reaction_by_id(ms_id)
+            names = {trxn.name} if getattr(trxn, "name", None) else set()
+            ecs = set()
+            if db_rxn is not None:
+                names.add(db_rxn.name)
+                names.update(str(n) for n in (getattr(db_rxn, "names", None) or []))
+                ecs.update(_annotation_values((db_rxn.annotation or {}).get("ec-code")))
+            try:
+                equation = trxn.build_reaction_string(use_metabolite_names=True)
+            except Exception:
+                equation = trxn.build_reaction_string()
+            info = {
+                "id": trxn.id,
+                "ms_id": ms_id,
+                "name": getattr(trxn, "name", "") or (db_rxn.name if db_rxn is not None else ""),
+                "type": getattr(trxn, "type", None),
+                "net": net,
+                "transport": transport,
+                "is_transport": is_transport,
+                "core": {c: v for c, v in net.items() if c not in generic},
+                "transport_core": {c: v for c, v in transport.items() if c not in generic},
+                "chem": {**{c: v for c, v in net.items() if c not in generic},
+                         **{_TRANSPORT_KEY + c: v for c, v in transport.items() if c not in generic}},
+                "ecs": ecs,
+                "equation": equation,
+                "db_obsolete": bool(getattr(db_rxn, "is_obsolete", False)) if db_rxn is not None else None,
+                "in_database": db_rxn is not None,
+            }
+            index["reactions"][trxn.id] = info
+            index["by_ms_id"].setdefault(ms_id, set()).add(trxn.id)
+            for cpd in set(info["core"]) | set(info["transport_core"]):
+                index["by_cpd"].setdefault(cpd, set()).add(trxn.id)
+            for ec in ecs:
+                index["by_ec"].setdefault(ec, set()).add(trxn.id)
+                parts = ec.split(".")
+                if len(parts) >= 3:
+                    index["by_ec3"].setdefault(".".join(parts[:3]), set()).add(trxn.id)
+            for name in names:
+                std = self._standardize_string(str(name))
+                if std:
+                    index["by_name"].setdefault(std, set()).add(trxn.id)
+        cache[key] = index
+        return index
+
+    def _db_exact_signature_index(self, scoring):
+        """Database reactions keyed by exact (compartment-collapsed, direction-agnostic) stoichiometry."""
+        ignore = tuple(sorted(scoring["exact_db_ignore"]))
+        cache = self.__dict__.setdefault("_db_exact_index_cache", {})
+        if ignore in cache:
+            return cache[ignore]
+        index = {}
+        for rxn in self.biochem_db.reactions:
+            entries = []
+            for met, coef in rxn.metabolites.items():
+                base, _, comp_index = met.id.rpartition("_")
+                entries.append((base, comp_index, coef))
+            net, transport, _ = _collapse(entries, {"0"})
+            sig = stoichiometry_signature(net, transport, drop=ignore, drop_transport=())
+            if sig is not None:
+                index.setdefault(sig, set()).add(rxn.id)
+        cache[ignore] = index
+        return index
+
+    @staticmethod
+    def _compound_candidates(hits, drop_formula_only):
+        """Ranked candidate cpd ids for one model metabolite from its search_compounds hits."""
+        if not hits:
+            return []
+        strong = [h for h, i in hits.items() if i.get("identifier_hits") or i.get("structure_hits")]
+        pool = strong if (strong and drop_formula_only) else list(hits)
+        return sorted(pool, key=lambda h: (-hits[h].get("score", 0), h))
+
+    def _model_reaction_profile(self, rxn, cpd_cands, scoring):
+        """Collapse a model reaction to base compounds with their candidate ModelSEED ids."""
+        inside = set(scoring["inside_compartments"])
+        generic = set(scoring["generic_compounds"])
+        entries, cands, mets = [], {}, {}
+        for met, coef in rxn.metabolites.items():
+            base, comp = self._split_compartment_id(met.id, getattr(met, "compartment", None))
+            entries.append((base, comp, coef))
+            cands.setdefault(base, [])
+            for c in cpd_cands.get(met.id, []):
+                if c not in cands[base]:
+                    cands[base].append(c)
+            mets.setdefault(base, []).append(met.id)
+        net, transport, is_transport = _collapse(entries, inside)
+        outer_membrane = False
+        comps = {comp for _, comp, _ in entries}
+        if not is_transport and len(comps) > 1 and not (comps & inside):
+            outer_membrane = True
+            net, transport, is_transport = _collapse(entries, set(scoring["outer_membrane_inside"]))
+        generic_of = {b: cands[b][0] for b in cands if cands[b] and cands[b][0] in generic}
+        for base in list(transport):
+            cands[_TRANSPORT_KEY + base] = [_TRANSPORT_KEY + c for c in cands.get(base, [])]
+        core = {b: v for b, v in net.items() if b not in generic_of}
+        transport_core = {b: v for b, v in transport.items() if b not in generic_of}
+        return {
+            "net": net,
+            "transport": transport,
+            "is_transport": is_transport,
+            "outer_membrane": outer_membrane,
+            "cands": cands,
+            "generic_of": generic_of,
+            "core": core,
+            "transport_core": transport_core,
+            "chem": {**core, **{_TRANSPORT_KEY + b: v for b, v in transport_core.items()}},
+            "generic_net": {g: sum(v for b, v in net.items() if generic_of.get(b) == g) for g in generic},
+            "generic_transport": {g: sum(v for b, v in transport.items() if generic_of.get(b) == g)
+                                  for g in generic},
+            "unmapped": sorted(b for b in cands if not cands[b] and not b.startswith(_TRANSPORT_KEY)),
+            "entries": entries,
+        }
+
+    @staticmethod
+    def _cofactor_class_of(cpd):
+        for cls, members in COFACTOR_EQUIVALENCE_CLASSES.items():
+            if cpd in members:
+                return cls
+        return None
+
+    def _vector_similarity(self, model_vec, cands, tmpl_vec, sign, credit, use_cofactors):
+        """Jaccard-style overlap of a model vector (base ids) and a template vector (cpd ids)."""
+        used, matched, coef_diff, variants, unmatched = set(), [], [], [], []
+        total = 0.0
+        for base, coef in model_vec.items():
+            a = sign * coef
+            options = [c for c in cands.get(base, []) if c in tmpl_vec and c not in used]
+            exact = [c for c in options if abs(tmpl_vec[c] - a) < 1e-6]
+            same_side = [c for c in options if tmpl_vec[c] * a > 0]
+            if exact:
+                used.add(exact[0])
+                total += credit["exact"]
+                matched.append((base, exact[0]))
+            elif same_side:
+                used.add(same_side[0])
+                total += credit["coefficient_differs"]
+                coef_diff.append((base, same_side[0], a, tmpl_vec[same_side[0]]))
+            else:
+                unmatched.append(base)
+        extras = [c for c in tmpl_vec if c not in used]
+        if use_cofactors and unmatched and extras:
+            still_unmatched = []
+            for base in unmatched:
+                a = sign * model_vec[base]
+                swap = None
+                for c in cands.get(base, []):
+                    cls = self._cofactor_class_of(c)
+                    if cls is None:
+                        continue
+                    for d in extras:
+                        if d != c and self._cofactor_class_of(d) == cls and tmpl_vec[d] * a > 0:
+                            swap = (base, c, d, cls)
+                            break
+                    if swap:
+                        break
+                if swap:
+                    extras.remove(swap[2])
+                    total += credit["cofactor_variant"]
+                    variants.append(swap)
+                else:
+                    still_unmatched.append(base)
+            unmatched = still_unmatched
+        union = len(model_vec) + len(extras)
+        score = total / union if union else 1.0
+        return score, {"matched": matched, "coefficient_differs": coef_diff,
+                       "cofactor_variants": variants, "model_unmatched": unmatched,
+                       "template_extra": extras}
+
+    def _score_template_candidate(self, profile, tinfo, scoring):
+        """Score one template reaction against one model reaction profile (best direction)."""
+        w = scoring["weights"]
+        credit = scoring["equation_credit"]
+        transport_applies = profile["is_transport"] or tinfo["is_transport"]
+        best = None
+        for sign in (1, -1):
+            eq, eq_ev = self._vector_similarity(profile["chem"], profile["cands"], tinfo["chem"],
+                                                sign, credit, True)
+            tr, tr_ev = 0.0, {}
+            if transport_applies:
+                if profile["is_transport"] and tinfo["is_transport"]:
+                    tr = 1.0
+                else:
+                    tr_ev = {"transport_mismatch": "model" if profile["is_transport"] else "template"}
+            h_model = sign * profile["generic_net"].get("cpd00067", 0)
+            h_tmpl = tinfo["net"].get("cpd00067", 0)
+            ht_model = sign * profile["generic_transport"].get("cpd00067", 0)
+            ht_tmpl = tinfo["transport"].get("cpd00067", 0)
+            w_model = sign * profile["generic_net"].get("cpd00001", 0)
+            w_tmpl = tinfo["net"].get("cpd00001", 0)
+            proton = 1.0 if abs(h_model - h_tmpl) < 1e-6 and abs(ht_model - ht_tmpl) < 1e-6 else 0.0
+            water = 1.0 if abs(w_model - w_tmpl) < 1e-6 else 0.0
+            partial = (w["equation"] * eq + (w["transport"] * tr if transport_applies else 0.0)
+                       + w["proton_balance"] * proton + w["water_balance"] * water)
+            if best is None or partial > best["partial"] + 1e-9:
+                best = {"partial": partial, "sign": sign, "equation": eq, "equation_evidence": eq_ev,
+                        "transport": tr if transport_applies else None, "transport_evidence": tr_ev,
+                        "proton_balance": proton, "water_balance": water,
+                        "proton_delta": h_tmpl - h_model, "proton_transport_delta": ht_tmpl - ht_model,
+                        "water_delta": w_tmpl - w_model}
+        return best
+
+    def _reaction_query(self, rxn, hide_reaction_xrefs):
+        """(identifiers, ec_numbers, name) for one model reaction."""
+        identifiers, ecs = [], []
+        if not hide_reaction_xrefs:
+            identifiers.append(self._parse_id(rxn.id)[0])
+        for anno_type, value in (rxn.annotation or {}).items():
+            key = anno_type.lower()
+            if key == "sbo":
+                continue
+            for item in _annotation_values(value):
+                item = item.strip()
+                if key in ("ec-code", "ec") or _EC_PATTERN.fullmatch(item):
+                    ecs.append(re.sub(r"^EC\s*", "", item, flags=re.I))
+                elif not hide_reaction_xrefs and item not in identifiers:
+                    identifiers.append(item)
+        return identifiers, list(dict.fromkeys(ecs)), (rxn.name or "")
+
+    def _exact_db_matches(self, profile, scoring):
+        """Database reactions whose stoichiometry equals the model reaction's (H+ aside)."""
+        import itertools
+
+        if profile["unmapped"]:
+            return set()
+        index = self._db_exact_signature_index(scoring)
+        bases = sorted(b for b in profile["cands"] if not b.startswith(_TRANSPORT_KEY))
+        options = [list(profile["cands"][b][:4]) for b in bases]
+        limit = scoring["exact_db_max_combinations"]
+        while True:
+            n = 1
+            for opt in options:
+                n *= len(opt)
+            if n <= limit:
+                break
+            longest = max(range(len(options)), key=lambda i: len(options[i]))
+            options[longest] = options[longest][:-1]
+        found = set()
+        ignore = tuple(scoring["exact_db_ignore"])
+        inside = set(scoring["outer_membrane_inside"] if profile["outer_membrane"]
+                     else scoring["inside_compartments"])
+        for combo in itertools.product(*options):
+            assign = dict(zip(bases, combo))
+            entries = [(assign[b], comp, coef) for b, comp, coef in profile["entries"]]
+            net, transport, _ = _collapse(entries, inside)
+            sig = stoichiometry_signature(net, transport, drop=ignore, drop_transport=())
+            if sig is not None:
+                found |= index.get(sig, set())
+        return found
+
+    def match_model_reactions_to_template(
+        self,
+        model_or_mdlutl,
+        template="gn",
+        top_k=None,
+        hide_reaction_xrefs=False,
+        scoring=None,
+        cpd_match_hits=None,
+        reaction_ids=None,
+        create_dataframe=True,
+        run_db_search=True,
+    ):
+        """Rank TEMPLATE reactions as candidates for every model reaction.
+
+        Unlike ``match_model_reactions_to_db`` (which searches the database and
+        filters by the template), the template's reaction set is the candidate
+        pool here, and each template reaction is compared through its own
+        template stoichiometry.  An exact database match that is in the
+        template is a strong candidate but competes on the same scale as any
+        equivalent template alternative; both appear in the ranked list.
+
+        Args:
+            model_or_mdlutl: cobra Model or MSModelUtil.
+            template: MSTemplate object, or an id/ref resolved by ``get_template``.
+            top_k: candidates kept per reaction (default ``scoring["top_k"]``, 25).
+            hide_reaction_xrefs: drop the model reaction's id and every reaction
+                cross-reference annotation (BiGG/KEGG/ModelSEED/MetaNetX/Rhea/
+                BioCyc ...) from the query; name, EC and equation remain.  For
+                held-out evaluation, so the gold alias cannot leak.
+            scoring: override for ``TEMPLATE_MATCH_SCORING``.
+            cpd_match_hits: output of ``match_model_compounds_to_db`` to reuse.
+            reaction_ids: restrict to these model reaction ids (default: every
+                reaction whose id prefix is not in ``const_util_rxn_prefixes``).
+            create_dataframe: also return a long-format DataFrame (``df``).
+            run_db_search: also run the database-wide ``search_reactions`` and
+                use its hits (mapped into the template) as extra candidates.
+
+        Returns:
+            dict with ``reactions`` ({model_rxn_id: record}), ``cpd_matches``,
+            ``template_compound_matches``, ``df``, ``scoring`` and ``template``.
+            Each record holds ``candidates``: ranked dicts with ``rank``,
+            ``template_reaction_id``, ``ms_id``, ``score``, ``components``
+            (per-component scores), ``evidence``, ``reasons``,
+            ``is_exact_db_match`` and ``match_class`` (``"exact_db_match"`` or
+            ``"template_alternative"``), plus ``exact_db_matches`` (all exact
+            database matches, in or out of the template) and ``db_search_top``.
+        """
+        scoring = scoring or TEMPLATE_MATCH_SCORING
+        weights = scoring["weights"]
+        top_k = top_k or scoring["top_k"]
+        if isinstance(template, str):
+            template = self.get_template(template)
+        mdlutl = self._check_and_convert_model(model_or_mdlutl)
+        tindex = self.build_template_reaction_index(template, scoring)
+        template_cpds = {c.id for c in template.compounds}
+
+        if cpd_match_hits is None:
+            cpd_match_hits = self.match_model_compounds_to_db(
+                mdlutl, template, create_dataframe=False, filter_based_on_template=False)
+        cpd_matches = cpd_match_hits["matches"]
+        cpd_cands = {mid: self._compound_candidates(hits, scoring["drop_formula_only_when_strong"])
+                     for mid, hits in cpd_matches.items()}
+        template_compound_matches = {
+            mid: [{"cpd": c, "score": cpd_matches[mid][c].get("score"), "in_template": c in template_cpds}
+                  for c in cands]
+            for mid, cands in cpd_cands.items()
+        }
+        cpd_hits_by_base = self._compound_hits_by_base_id(mdlutl, cpd_matches) if run_db_search else None
+
+        if reaction_ids is None:
+            prefixes = self.const_util_rxn_prefixes()
+            rxns = [r for r in mdlutl.model.reactions if r.id[0:3] not in prefixes]
+        else:
+            wanted = set(reaction_ids)
+            rxns = [r for r in mdlutl.model.reactions if r.id in wanted]
+
+        identifier_hash = self.rxn_identifier_hash
+        results = {}
+        for rxn in rxns:
+            profile = self._model_reaction_profile(rxn, cpd_cands, scoring)
+            identifiers, ecs, name = self._reaction_query(rxn, hide_reaction_xrefs)
+            sources = {}  # tid -> {component: (credit, reason)}
+
+            def add(tid, component, value, reason):
+                slot = sources.setdefault(tid, {})
+                if component not in slot or value > slot[component][0]:
+                    slot[component] = (value, reason)
+
+            # identifier / alias evidence
+            for item in identifiers:
+                std = self._standardize_string(item)
+                hit = identifier_hash.get(std)
+                if not hit or str(hit["type"]).endswith("ec-code"):
+                    continue
+                for db_id in hit["ids"]:
+                    if db_id in tindex["by_ms_id"]:
+                        for tid in tindex["by_ms_id"][db_id]:
+                            add(tid, "identifier", scoring["identifier_credit"]["direct"],
+                                f"alias {item} ({hit['type']}) -> {db_id}")
+                    else:
+                        for linked in self._db_linked_ids(self.get_reaction_by_id(db_id)):
+                            for tid in tindex["by_ms_id"].get(linked, ()):
+                                add(tid, "identifier", scoring["identifier_credit"]["linked"],
+                                    f"alias {item} -> {db_id} (not in template), linked to {linked}")
+            # EC evidence
+            for ec in ecs:
+                for tid in tindex["by_ec"].get(ec, ()):
+                    add(tid, "ec", scoring["ec_credit"]["full"], f"EC {ec}")
+                parts = ec.split(".")
+                if len(parts) >= 3:
+                    ec3 = ".".join(p for p in parts[:3])
+                    for tid in tindex["by_ec3"].get(ec3, ()):
+                        add(tid, "ec", scoring["ec_credit"]["third_level"], f"EC third level {ec3}")
+            # name evidence
+            std_name = self._standardize_string(name) if name else ""
+            for tid in tindex["by_name"].get(std_name, ()) if std_name else ():
+                add(tid, "name", 1.0, f"name '{name}'")
+
+            # exact database matches (compartment-collapsed, H+ aside)
+            exact = self._exact_db_matches(profile, scoring)
+            for db_id in exact:
+                for tid in tindex["by_ms_id"].get(db_id, ()):
+                    sources.setdefault(tid, {})
+
+            # Chris's database-wide search, mapped into the template
+            db_top = []
+            if run_db_search:
+                try:
+                    stoich = self._parse_rxn_stoichiometry(rxn) if hasattr(self, "_parse_rxn_stoichiometry") else None
+                    db_hits = self.search_reactions(
+                        query_identifiers=identifiers, query_ec=ecs,
+                        query_stoichiometry=stoich, cpd_hits=cpd_hits_by_base)
+                except Exception as exc:  # never let the database side sink the template ranking
+                    self.log_warning(f"search_reactions failed for {rxn.id}: {exc}")
+                    db_hits = {}
+                ranked_db = sorted(db_hits, key=lambda h: (-db_hits[h]["score"], h))
+                for db_id in ranked_db:
+                    in_tmpl = db_id in tindex["by_ms_id"]
+                    if len(db_top) < 5:
+                        db_top.append({"id": db_id, "score": db_hits[db_id]["score"], "in_template": in_tmpl})
+                    targets = tindex["by_ms_id"].get(db_id, ()) if in_tmpl else [
+                        t for linked in self._db_linked_ids(self.get_reaction_by_id(db_id))
+                        for t in tindex["by_ms_id"].get(linked, ())]
+                    for tid in targets:
+                        sources.setdefault(tid, {})
+
+            # compound-overlap candidates: template reactions sharing compounds
+            model_keys = set(profile["core"]) | set(profile["transport_core"])
+            overlap = {}
+            for base in model_keys:
+                touched = set()
+                for c in profile["cands"].get(base, []):
+                    touched |= tindex["by_cpd"].get(c, set())
+                for tid in touched:
+                    overlap[tid] = overlap.get(tid, 0) + 1
+            if overlap:
+                def jacc(tid):
+                    t = tindex["reactions"][tid]
+                    size = len(set(t["core"]) | set(t["transport_core"]))
+                    return overlap[tid] / (len(model_keys) + size - overlap[tid] or 1)
+                for tid in sorted(overlap, key=lambda t: (-jacc(t), t))[:scoring["max_overlap_candidates"]]:
+                    sources.setdefault(tid, {})
+
+            candidates = []
+            for tid, src in sources.items():
+                tinfo = tindex["reactions"][tid]
+                chem = self._score_template_candidate(profile, tinfo, scoring)
+                comp = {
+                    "equation": chem["equation"],
+                    "transport": chem["transport"],
+                    "identifier": src.get("identifier", (0.0, None))[0],
+                    "ec": src.get("ec", (0.0, None))[0],
+                    "name": src.get("name", (0.0, None))[0],
+                    "proton_balance": chem["proton_balance"],
+                    "water_balance": chem["water_balance"],
+                    "exact_db_match": 1.0 if tinfo["ms_id"] in exact else 0.0,
+                }
+                if not any((comp[k] or 0) > 0 for k in scoring["evidence_components"]):
+                    continue
+                score = sum(weights[k] * v for k, v in comp.items() if v is not None)
+                reasons = [v[1] for v in src.values() if v[1]]
+                ev = chem["equation_evidence"]
+                if comp["exact_db_match"]:
+                    reasons.append(f"exact database match ({tinfo['ms_id']})")
+                if ev["model_unmatched"] or ev["template_extra"] or ev["coefficient_differs"] or ev["cofactor_variants"]:
+                    reasons.append(f"equation overlap {chem['equation']:.2f}")
+                else:
+                    reasons.append("equation identical (H+/H2O aside)")
+                for base, c, d, cls in ev["cofactor_variants"]:
+                    reasons.append(f"cofactor variant {cls}: model {base}={c} vs template {d}")
+                for base, c, a, b in ev["coefficient_differs"]:
+                    reasons.append(f"coefficient differs for {c}: model {a:g} vs template {b:g}")
+                if ev["model_unmatched"]:
+                    reasons.append("model compounds absent from template reaction: " + ",".join(ev["model_unmatched"]))
+                if ev["template_extra"]:
+                    reasons.append("template reaction has extra compounds: " + ",".join(ev["template_extra"]))
+                if abs(chem["proton_delta"]) > 1e-6:
+                    reasons.append(f"H+ differs by {chem['proton_delta']:g}")
+                if abs(chem["proton_transport_delta"]) > 1e-6:
+                    reasons.append(f"H+ coupling differs by {chem['proton_transport_delta']:g}")
+                if abs(chem["water_delta"]) > 1e-6:
+                    reasons.append(f"H2O differs by {chem['water_delta']:g}")
+                if chem["transport"] is not None:
+                    tev = chem["transport_evidence"]
+                    if "transport_mismatch" in tev:
+                        reasons.append(f"only the {tev['transport_mismatch']} reaction is a transport")
+                    else:
+                        reasons.append("both are transports")
+                if tinfo["db_obsolete"]:
+                    reasons.append(f"{tinfo['ms_id']} is obsolete in the database")
+                if profile["outer_membrane"]:
+                    reasons.append("outer-membrane step (outside<->periplasm) compared as the "
+                                   "template's cytosol<->extracellular transport")
+                candidates.append({
+                    "template_reaction_id": tid,
+                    "ms_id": tinfo["ms_id"],
+                    "score": round(score, 4),
+                    "components": comp,
+                    "evidence": {"equation": ev, "transport": chem["transport_evidence"],
+                                 "direction": chem["sign"], "proton_delta": chem["proton_delta"],
+                                 "water_delta": chem["water_delta"]},
+                    "reasons": reasons,
+                    "is_exact_db_match": bool(comp["exact_db_match"]),
+                    "match_class": "exact_db_match" if comp["exact_db_match"] else "template_alternative",
+                    "template_equation": tinfo["equation"],
+                    "template_name": tinfo["name"],
+                    "template_type": tinfo["type"],
+                })
+            candidates.sort(key=lambda c: (-c["score"], not c["is_exact_db_match"],
+                                           len(c["evidence"]["equation"]["template_extra"]),
+                                           c["template_reaction_id"]))
+            candidates = candidates[:top_k]
+            for i, cand in enumerate(candidates, 1):
+                cand["rank"] = i
+            try:
+                model_equation = rxn.build_reaction_string(use_metabolite_names=True)
+            except Exception:
+                model_equation = rxn.build_reaction_string()
+            results[rxn.id] = {
+                "model_reaction": rxn.id,
+                "name": rxn.name,
+                "equation": model_equation,
+                "is_transport": profile["is_transport"],
+                "outer_membrane_step": profile["outer_membrane"],
+                "unmapped_metabolites": profile["unmapped"],
+                "exact_db_matches": sorted(exact),
+                "exact_db_in_template": sorted(e for e in exact if e in tindex["by_ms_id"]),
+                "db_search_top": db_top,
+                "n_candidates_scored": len(sources),
+                "candidates": candidates,
+            }
+
+        output = {
+            "reactions": results,
+            "cpd_matches": cpd_matches,
+            "template_compound_matches": template_compound_matches,
+            "df": None,
+            "scoring": scoring,
+            "template": getattr(getattr(template, "info", None), "reference", None) or getattr(template, "id", None),
+        }
+        if create_dataframe:
+            rows = []
+            for rid, rec in results.items():
+                for cand in rec["candidates"]:
+                    rows.append({
+                        "model_id": rid,
+                        "model_equation": rec["equation"],
+                        "rank": cand["rank"],
+                        "template_reaction_id": cand["template_reaction_id"],
+                        "ms_id": cand["ms_id"],
+                        "score": cand["score"],
+                        "match_class": cand["match_class"],
+                        "is_exact_db_match": cand["is_exact_db_match"],
+                        **{f"{k}_score": v for k, v in cand["components"].items()},
+                        "template_equation": cand["template_equation"],
+                        "reasons": "; ".join(cand["reasons"]),
+                    })
+            output["df"] = pd.DataFrame(rows)
+        return output
 
     def check_for_perfect_matches(self, matches, cpd_translations):
         """Check for perfect matches in reaction matching results.

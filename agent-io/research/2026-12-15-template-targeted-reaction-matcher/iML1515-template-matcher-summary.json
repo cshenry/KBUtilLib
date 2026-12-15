@@ -1,0 +1,275 @@
+{
+  "model": "iML1515",
+  "template": "12998/24/4",
+  "template_internal_id": "GramNegative.modeltemplate",
+  "n_template_reactions": 8584,
+  "n_metabolic": 2373,
+  "top_k": 25,
+  "seed": 37,
+  "timing_s": {
+    "full": 62.7,
+    "hidden": 59.4,
+    "hidden_equation_only": 12.4
+  },
+  "scoring": {
+    "weights": {
+      "equation": 10.0,
+      "transport": 5.0,
+      "identifier": 6.0,
+      "ec": 4.0,
+      "name": 2.0,
+      "proton_balance": 0.5,
+      "water_balance": 0.5,
+      "exact_db_match": 1.0
+    },
+    "identifier_credit": {
+      "direct": 1.0,
+      "linked": 0.6
+    },
+    "ec_credit": {
+      "full": 1.0,
+      "third_level": 0.5
+    },
+    "equation_credit": {
+      "exact": 1.0,
+      "coefficient_differs": 0.5,
+      "cofactor_variant": 0.75
+    },
+    "generic_compounds": [
+      "cpd00067",
+      "cpd00001"
+    ],
+    "inside_compartments": [
+      "c"
+    ],
+    "outer_membrane_inside": [
+      "p"
+    ],
+    "drop_formula_only_when_strong": true,
+    "max_overlap_candidates": 300,
+    "evidence_components": [
+      "equation",
+      "identifier",
+      "ec",
+      "name"
+    ],
+    "exact_db_ignore": [
+      "cpd00067"
+    ],
+    "exact_db_max_combinations": 64,
+    "top_k": 25
+  },
+  "full": {
+    "n_reactions": 2373,
+    "with_any_candidate": 2172,
+    "with_chemistry_or_id_candidate": 2171,
+    "top1_class": {
+      "top-1 is the exact DB match": 1656,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 401,
+      "no candidate": 201,
+      "top-1 is a template alternative; no exact DB match exists": 113,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 2
+    },
+    "exact_db_rank": {
+      "exact in template: listed at rank 1": 1656,
+      "exact in template: listed below rank 1": 2
+    },
+    "top1_alternative_equation_strength": {
+      "0.5 <= equation < 0.75": 62,
+      "equation < 0.5": 149,
+      "equation >= 0.75": 305
+    },
+    "old_db_search_top_hit": {
+      "db search top hit in template": 1661,
+      "db search top hit NOT in template": 603,
+      "db search returned nothing": 109
+    }
+  },
+  "hidden": {
+    "n_reactions": 2373,
+    "with_any_candidate": 2171,
+    "with_chemistry_or_id_candidate": 2170,
+    "top1_class": {
+      "top-1 is the exact DB match": 1656,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 400,
+      "no candidate": 202,
+      "top-1 is a template alternative; no exact DB match exists": 113,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 2
+    },
+    "exact_db_rank": {
+      "exact in template: listed at rank 1": 1656,
+      "exact in template: listed below rank 1": 2
+    },
+    "top1_alternative_equation_strength": {
+      "0.5 <= equation < 0.75": 62,
+      "equation < 0.5": 147,
+      "equation >= 0.75": 306
+    },
+    "old_db_search_top_hit": {
+      "db search top hit in template": 1504,
+      "db search top hit NOT in template": 596,
+      "db search returned nothing": 273
+    }
+  },
+  "hidden_equation_only": {
+    "n_reactions": 2373,
+    "with_any_candidate": 2170,
+    "with_chemistry_or_id_candidate": 2170,
+    "top1_class": {
+      "top-1 is the exact DB match": 1655,
+      "top-1 is a template alternative; the exact DB match is NOT in the template": 399,
+      "top-1 is a template alternative; an exact DB match is in the template, ranked lower": 3,
+      "no candidate": 203,
+      "top-1 is a template alternative; no exact DB match exists": 113
+    },
+    "exact_db_rank": {
+      "exact in template: listed at rank 1": 1655,
+      "exact in template: listed below rank 1": 3
+    },
+    "top1_alternative_equation_strength": {
+      "0.5 <= equation < 0.75": 60,
+      "equation < 0.5": 145,
+      "equation >= 0.75": 310
+    },
+    "old_db_search_top_hit": {
+      "db search returned nothing": 2373
+    }
+  },
+  "gold": {
+    "with_gold": 2019,
+    "gold_in_template": 1499,
+    "gold_or_equiv_in_template": 1695
+  },
+  "recall_hidden_all_metabolic": {
+    "gold@1": 0.732,
+    "gold@5": 0.742,
+    "gold@10": 0.742,
+    "gold@25": 0.742,
+    "gold_or_equiv@1": 0.826,
+    "gold_or_equiv@5": 0.838,
+    "gold_or_equiv@10": 0.839,
+    "gold_or_equiv@25": 0.839,
+    "n": 2019,
+    "zero_candidate": 148
+  },
+  "recall_full_all_metabolic": {
+    "gold@1": 0.737,
+    "gold@5": 0.742,
+    "gold@10": 0.742,
+    "gold@25": 0.742,
+    "gold_or_equiv@1": 0.83,
+    "gold_or_equiv@5": 0.839,
+    "gold_or_equiv@10": 0.839,
+    "gold_or_equiv@25": 0.839,
+    "n": 2019,
+    "zero_candidate": 147
+  },
+  "recall_hidden_equation_only_all_metabolic": {
+    "gold@1": 0.723,
+    "gold@5": 0.741,
+    "gold@10": 0.741,
+    "gold@25": 0.741,
+    "gold_or_equiv@1": 0.817,
+    "gold_or_equiv@5": 0.838,
+    "gold_or_equiv@10": 0.838,
+    "gold_or_equiv@25": 0.838,
+    "n": 2019,
+    "zero_candidate": 149
+  },
+  "recall_hidden_sample300": {
+    "gold@1": 0.683,
+    "gold@5": 0.7,
+    "gold@10": 0.7,
+    "gold@25": 0.7,
+    "gold_or_equiv@1": 0.793,
+    "gold_or_equiv@5": 0.813,
+    "gold_or_equiv@10": 0.813,
+    "gold_or_equiv@25": 0.813,
+    "n": 300,
+    "zero_candidate": 27
+  },
+  "recall_hidden_e1_universe": {
+    "gold@1": 0.926,
+    "gold@5": 0.938,
+    "gold@10": 0.939,
+    "gold@25": 0.939,
+    "gold_or_equiv@1": 0.926,
+    "gold_or_equiv@5": 0.938,
+    "gold_or_equiv@10": 0.939,
+    "gold_or_equiv@25": 0.939,
+    "n": 1316,
+    "zero_candidate": 0
+  },
+  "recall_hidden_equation_only_e1_universe": {
+    "gold@1": 0.914,
+    "gold@5": 0.938,
+    "gold@10": 0.938,
+    "gold@25": 0.938,
+    "gold_or_equiv@1": 0.915,
+    "gold_or_equiv@5": 0.938,
+    "gold_or_equiv@10": 0.938,
+    "gold_or_equiv@25": 0.938,
+    "n": 1316,
+    "zero_candidate": 0
+  },
+  "recall_hidden_e1_universe_gold_in_template": {
+    "gold@1": 0.985,
+    "gold@5": 0.999,
+    "gold@10": 1.0,
+    "gold@25": 1.0,
+    "gold_or_equiv@1": 0.985,
+    "gold_or_equiv@5": 0.999,
+    "gold_or_equiv@10": 1.0,
+    "gold_or_equiv@25": 1.0,
+    "n": 1236,
+    "zero_candidate": 0
+  },
+  "e1_class_comparison_full_mode": {
+    "single eq-balanced candidate (auto-accept, Design B)": {
+      "n": 1248,
+      "has template candidate": 1248,
+      "our top-1 is among E1's equation candidates": 1164,
+      "our top-1 has identical core equation": 1195,
+      "E1 candidates in template": 4
+    },
+    "ID candidates but none balance (council / unmapped)": {
+      "n": 149,
+      "has template candidate": 149,
+      "our top-1 has identical core equation": 140,
+      "our top-1 is among E1's equation candidates": 10,
+      "E1 candidates in template": 5
+    },
+    "transport, single ID candidate (ID-deterministic, not equation-confirmed)": {
+      "n": 714,
+      "has template candidate": 563,
+      "our top-1 has identical core equation": 463
+    },
+    "transport, several ID candidates (council vote)": {
+      "n": 14,
+      "has template candidate": 14,
+      "our top-1 has identical core equation": 12
+    },
+    "transport, no candidate (council / transport-rules / acquire)": {
+      "n": 103,
+      "has template candidate": 60,
+      "our top-1 has identical core equation": 49
+    },
+    "several eq-balanced candidates (council vote)": {
+      "n": 1,
+      "has template candidate": 1,
+      "our top-1 is among E1's equation candidates": 1,
+      "our top-1 has identical core equation": 1
+    },
+    "unmapped-metabolite + no ID candidate (council/acquire)": {
+      "n": 132,
+      "has template candidate": 125,
+      "our top-1 has identical core equation": 23
+    },
+    "no candidate at all (council / template-absent / acquire)": {
+      "n": 12,
+      "has template candidate": 12,
+      "our top-1 has identical core equation": 1
+    }
+  },
+  "n_top1_template_alternative_examples": 516
+}

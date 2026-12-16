@@ -191,6 +191,30 @@ class QueryType(BaseModel):
     adapter: Optional[str] = None
     attribution: str = ""
 
+    #: Does this query type ask the seats to GENERATE ids rather than pick from
+    #: a closed menu?
+    #:
+    #: Default False, which is every query type that existed before this flag:
+    #: they are all closed-menu, and :mod:`..engine.decide` settles an item with
+    #: an empty menu as ``deterministic_empty`` without calling a model, because
+    #: "there is nothing to pick from, so every call would be spend on a knowable
+    #: answer". That reasoning is EXACTLY RIGHT for a closed menu and EXACTLY
+    #: WRONG for an open one: ``ec_map``'s seats are asked to produce EC numbers
+    #: from the annotation alone, so an empty menu is its NORMAL input and the
+    #: answer is not knowable without asking.
+    #:
+    #: Measured on h100 2026-11-29, which is why this exists: a 20-item ec_map
+    #: smoke reported ``items: {'ok': 20}`` and ``outcome: clean`` having made
+    #: ZERO model calls and spent ZERO tokens, every verdict
+    #: ``decided_by: deterministic_empty`` with an empty selection. A run that
+    #: costs nothing and answers nothing while reporting success is the worst
+    #: failure shape available, and only the cost check caught it.
+    #:
+    #: Declared on the query type rather than inferred (e.g. from an empty
+    #: ``menu_fields``) so that the behaviour is a statement by the spec's author
+    #: and a closed-menu type can never acquire it by accident.
+    open_answer: bool = False
+
     # -- validation -------------------------------------------------------
 
     @model_validator(mode="after")
@@ -280,8 +304,24 @@ class QueryType(BaseModel):
     # -- serialisation ----------------------------------------------------
 
     def to_spec(self) -> Dict[str, Any]:
-        """The stored form: plain JSON-able dict, ``schema`` spelled as such."""
-        return self.model_dump(by_alias=True)
+        """The stored form: plain JSON-able dict, ``schema`` spelled as such.
+
+        ``open_answer`` is omitted when it is False, which is EVERY query type
+        that predates the flag. That is not tidiness -- it is required for
+        correctness. ``put_query_type`` is immutable and compares the whole
+        stored spec, so a new key appearing in the serialised form of an
+        already-stored type makes ``db init`` raise ``QueryTypeExists`` against
+        any existing store. Measured on h100 2026-11-29: adding the field
+        unconditionally broke seeding over poplar's live ``go_mf@4`` row, caught
+        by ``test_go_mf_v4_snapshot_pin``. Omitting the default keeps every
+        pre-existing spec byte-identical and lets only an open-answer type carry
+        the key; a spec loaded without it defaults to False, so the round trip
+        is lossless either way.
+        """
+        spec = self.model_dump(by_alias=True)
+        if not spec.get("open_answer"):
+            spec.pop("open_answer", None)
+        return spec
 
     def final_ids_key(self) -> str:
         """The meta answer's id-list key for this spec."""

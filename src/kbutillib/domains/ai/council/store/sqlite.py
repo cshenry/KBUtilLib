@@ -1707,6 +1707,7 @@ class SqliteStore:
         user: Optional[str] = None,
         seats: Optional[Set[str]] = None,
         roles: Optional[Set[str]] = None,
+        job_id: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Atomically claim up to *limit* due pending calls for this worker.
 
@@ -1721,6 +1722,12 @@ class SqliteStore:
         calls on one of those seats / roles -- a partitioned worker's queue.
         Both default to ``None``, which claims across every seat and role
         exactly as before.
+
+        *job_id*, when given, restricts the claim to ONE job.  A scoped run
+        must pass it: the alternative -- claim store-wide and release what
+        does not match -- livelocks, because the claim order is store-wide and
+        the worker keeps re-reaching the same out-of-scope rows.  See
+        :func:`queries.select_claimable` for the measurement.
 
         The select and the stamping happen inside one ``BEGIN IMMEDIATE``
         transaction, which is what makes the claim atomic: the write lock is
@@ -1740,7 +1747,12 @@ class SqliteStore:
             rows = _dicts(
                 conn.execute(
                     q.select_claimable(
-                        endpoints, now, limit, seats=seats, roles=roles
+                        endpoints,
+                        now,
+                        limit,
+                        seats=seats,
+                        roles=roles,
+                        job_id=job_id,
                     )
                 )
             )

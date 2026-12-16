@@ -467,6 +467,9 @@ class TestStoreDiscipline:
             first = council.db_init()
             assert first["schema_version"] == SCHEMA_VERSION
             assert sorted(first["query_types"]) == [
+                "ec_map@1",
+                "ec_map@2",
+                "ec_map@3",
                 "go_mf@1",
                 "go_mf@3",
                 "go_mf@4",

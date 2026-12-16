@@ -140,6 +140,16 @@ async def probe_endpoint(endpoint: str, kind: str, api: Any) -> Dict[str, Any]:
         # refused at submit while the call itself would have succeeded.
         # Collecting all of them makes "served" mean "the gateway names it",
         # which is the question a seat is actually asking.
+        # A gateway may also NAMESPACE the id.  Google's OpenAI-compatibility
+        # layer lists ``{"id": "models/gemini-4-carbon"}`` while
+        # /chat/completions accepts (and bills) the bare ``gemini-4-carbon``,
+        # so the bare spelling is the one a seat configures and the only one
+        # that works.  Reading just the namespaced form made the readiness
+        # test the inverse of the call all over again -- measured 2026-12-07,
+        # when every Gemini seat was reported unavailable while smoke calls to
+        # all six models succeeded.  ``served_name_matches`` stays strict (no
+        # prefix or fuzzy matching, deliberately); the normalisation belongs
+        # here, where "what does the gateway call this" is being collected.
         names = set()
         for entry in listing:
             if not isinstance(entry, Mapping):
@@ -147,7 +157,11 @@ async def probe_endpoint(endpoint: str, kind: str, api: Any) -> Dict[str, Any]:
             for key in ("id", "name", "internal_id"):
                 value = entry.get(key)
                 if value:
-                    names.add(str(value))
+                    text = str(value)
+                    names.add(text)
+                    bare = text.split("/", 1)[1] if text.startswith("models/") else ""
+                    if bare:
+                        names.add(bare)
         names.discard("")
         probe["models"] = names
         return probe

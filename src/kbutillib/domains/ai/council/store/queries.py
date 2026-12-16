@@ -169,6 +169,7 @@ def select_claimable(
     identity: str = STORE_IDENTITY,
     seats: Optional[Iterable[str]] = None,
     roles: Optional[Iterable[str]] = None,
+    job_id: Optional[str] = None,
 ) -> sa.Select:
     """The calls a worker on this store may claim, in claim order.
 
@@ -194,6 +195,18 @@ def select_claimable(
             to a store with no partitioning.
         roles: when given (not ``None``), only calls whose ``role`` is one of
             these.  ``None`` means every role.
+        job_id: when given (not ``None``), only calls belonging to that job.
+
+            This exists because scoping a run by claiming globally and
+            releasing what does not match LIVELOCKS.  The order below is
+            store-wide, so a worker scoped to one job re-claimed and
+            re-released the same out-of-scope rows for ever and never reached
+            its own: measured 2026-12-07 on h100, a 50-item job with 150
+            claimable calls recorded ``claimed=0, finished=0, released=5456``
+            in 60s while 831 pending calls sat in two older jobs ahead of it.
+            ``run`` then exited 0 with the job at ``queued 0.0%`` -- silent,
+            and indistinguishable from success.  A PAUSED job is therefore not
+            inert: it starves every later scoped run in the same store.
     """
     calls, jobs, items = sch.calls, sch.jobs, sch.items
 
@@ -223,6 +236,8 @@ def select_claimable(
         conditions.append(calls.c.seat_name.in_(sorted(seats)))
     if roles is not None:
         conditions.append(calls.c.role.in_(sorted(roles)))
+    if job_id is not None:
+        conditions.append(calls.c.job_id == job_id)
 
     return (
         sa.select(calls)

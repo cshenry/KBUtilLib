@@ -29,6 +29,15 @@ because they change the decision and so belong to the rule:
   ballot itself stays ``ok``.  A council whose menu is closed cannot select
   something that was never offered, and silently keeping it would put an id
   in ``selected_ids`` that the caller's own candidate table does not contain.
+
+  This is SKIPPED for an OPEN-ANSWER query type (``QueryType.open_answer``),
+  where the seats were asked to generate the ids and there is no menu to be
+  off.  Three places in this module assume a closed menu and all three are
+  gated on that flag: the empty-menu short-circuit, the per-pick drop above,
+  and the two selection sites, which order ``selected_ids`` by the MENU and so
+  would select nothing when the menu is empty.  Format validity for a generated
+  id is the answer schema's job (``ec_map`` pins an EC pattern); existence is a
+  separate pass over the finished verdicts.
 * **The generic-shape check.**  A reply that survived the JSON Schema but
   does not carry a usable ``picked``/``verdict``/``final_ids`` after
   ``postprocess`` fails its seat rather than being counted as a vote for
@@ -162,6 +171,8 @@ def tally(
     task: CouncilTask,
     roster: Roster,
     proposer_calls: Sequence[Optional[SettledCall]],
+    *,
+    open_answer: bool = False,
 ) -> Tuple[List[Ballot], Dict[str, int], List[Dict[str, Any]], Dict[str, Dict[str, Any]]]:
     """Turn settled proposer calls into ballots, the vote table and the notes.
 
@@ -178,6 +189,17 @@ def tally(
       renderers' vote block prints ties in.
     * ``errors`` -- the ``off_menu`` notes and the failed seats.
     * ``usage`` -- per-seat token usage, including a reused seat's zeroes.
+
+    *open_answer* comes from the query type (``QueryType.open_answer``). When it
+    is set there is NO closed menu to be off: the seats were asked to GENERATE
+    ids, so a pick is kept on its own merits and no ``off_menu`` note is raised.
+    It is keyword-only and defaults False so every existing caller keeps the
+    closed-menu behaviour exactly.
+
+    Both the verdict and the critic/meta PROMPTS are built from this one
+    function, and that must stay true for an open-answer query too -- a prompt
+    built from a differently-filtered tally would audit a council that never
+    sat.
     """
     menu_ids = [str(entry.id) for entry in (task.menu or [])]
     ballots: List[Ballot] = []
@@ -209,7 +231,7 @@ def tally(
                 # the proposer's own ordering survives.
                 continue
             seen.add(pick_id)
-            if pick_id not in menu_ids:
+            if not open_answer and pick_id not in menu_ids:
                 errors.append(
                     {
                         "stage": "proposer",
@@ -281,7 +303,14 @@ def decide(
     #    pick from, so every call would be spend on a knowable answer.  No
     #    seat spoke, so n_valid is 0 and final_confidence stays None: "high"
     #    would be a confidence nobody expressed.
-    if not menu_ids:
+    #
+    #    UNLESS the query type is OPEN-ANSWER, in which case an empty menu is
+    #    its normal input: the seats GENERATE the ids (ec_map asks for EC
+    #    numbers from the annotation alone), so the answer is not knowable
+    #    without asking and short-circuiting would settle every item as empty
+    #    for free.  See `QueryType.open_answer` for the measurement that
+    #    produced this branch.
+    if not menu_ids and not getattr(query, "open_answer", False):
         return (
             "verdict",
             CouncilVerdict(
@@ -303,7 +332,10 @@ def decide(
         return ("waiting", None)
 
     n_proposers = len(roster.proposers)
-    ballots, votes, errors, usage = tally(task, roster, aligned)
+    open_answer = bool(getattr(query, "open_answer", False))
+    ballots, votes, errors, usage = tally(
+        task, roster, aligned, open_answer=open_answer
+    )
     repairs: Dict[str, List[Dict[str, Any]]] = {}
     for seat, call in zip(roster.proposers, aligned):
         _record_repairs(repairs, seat.seat_name, call)
@@ -345,7 +377,13 @@ def decide(
     #    even though A is unanimous: the council did not agree on the SET.
     unanimous = not votes or all(count == n_valid for count in votes.values())
     if approved and unanimous:
-        selected = [mid for mid in menu_ids if votes.get(mid)]
+        # Closed menu: menu order. Open answer: first-vote order, which is the
+        # order `votes` is already built in and the order the vote block prints.
+        selected = (
+            [vid for vid, count in votes.items() if count]
+            if open_answer
+            else [mid for mid in menu_ids if votes.get(mid)]
+        )
         contentless = content_flag(ballots, n_proposers, critic)
         return (
             "verdict",
@@ -397,7 +435,7 @@ def decide(
     final: List[str] = []
     for raw_id in meta.get("final_ids") or ():
         final_id = str(raw_id)
-        if final_id in menu_ids:
+        if open_answer or final_id in menu_ids:
             if final_id not in final:
                 final.append(final_id)
             continue
@@ -409,7 +447,9 @@ def decide(
                 "message": f"{final_id!r} is not on the closed menu; dropped",
             }
         )
-    selected = [mid for mid in menu_ids if mid in final]
+    # Closed menu: menu order, so the verdict reads in the order the council was
+    # shown. Open answer: meta's own order, which is the only order there is.
+    selected = final if open_answer else [mid for mid in menu_ids if mid in final]
     contentless = bool(meta.get("no_functional_content"))
     return (
         "verdict",

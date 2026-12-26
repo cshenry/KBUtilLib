@@ -241,6 +241,17 @@ def test_more_than_the_limit_refuses_the_shard_and_states_the_full_count(tmp_pat
     assert [q["hash"] for q in report["quarantined_proteins"]] == sorted([A, B, C])
 
 
+def test_a_repeated_bad_row_is_one_quarantined_protein(tmp_path, term_map):
+    # read order C, A, A: the list is sorted by hash, and the repeat does not use up the limit
+    bad = [corrupted(fx.P_C), corrupted(fx.P_A), corrupted(fx.P_A)]
+    bad.sort(key=lambda r: r["hash"], reverse=True)
+    vault = fx.build_vault(tmp_path / "v", proteins=bad)
+    report, _ = run(vault, tmp_path, term_map, max_quarantined=2)
+    assert [q["hash"] for q in report["quarantined_proteins"]] == sorted([A, C])
+    assert report["counts"]["proteins_quarantined_hash_mismatch"] == 2
+    assert report["counts"]["proteins_duplicate_identical_dropped"] == 1
+
+
 def test_a_zero_limit_refuses_on_the_first_mismatch(tmp_path, term_map):
     vault = fx.build_vault(tmp_path / "v", proteins=[corrupted(fx.P_A), fx.P_B])
     with pytest.raises(vd.VaultShardError, match=A):

@@ -7,7 +7,8 @@ already in clearinghouse shape and SORTED by its fill-only key. Nothing is
 written to the lake and no network or BERDL access is made.
 
 SCOPE (PRD ``clearinghouse-link-waves-v1``, W3 detail, Q29-Q34). Every hash in
-``proteins/`` loads. ``rast/`` rows whose hash is not in ``proteins/`` and
+``proteins/`` loads, except a protein quarantined because its sequence does not
+hash to it. ``rast/`` rows whose hash is not in ``proteins/`` and
 ``kofam_stack`` keys that are not 64 lowercase hex are DROPPED AND COUNTED.
 
 TABLES (each sorted by its fill-only key; see :func:`clearinghouse_ingest.key_columns_for_table`)
@@ -517,6 +518,9 @@ def _read_proteins(inv: StackInventory, shard: _Shard, max_quarantined: int) -> 
             actual, keyed = hashlib.sha256(seq.encode("utf-8")).hexdigest(), entity_hash("protein", seq)
             if actual != h or keyed != h:
                 good[i] = False
+                if any(q["hash"] == h and q["sequence_sha256"] == actual for q in shard.quarantined):
+                    shard.counts["proteins_duplicate_identical_dropped"] += 1  # one protein, not two, for the limit
+                    continue
                 shard.counts["proteins_quarantined_hash_mismatch"] += 1
                 if len(shard.quarantined) < max(max_quarantined, 1):  # past the limit only the count matters
                     shard.quarantined.append(

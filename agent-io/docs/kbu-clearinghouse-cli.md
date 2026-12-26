@@ -616,7 +616,7 @@ inputs and `--observed-at` give byte-identical files.
 Rules. `proteins/` rows load with the sequence inline and `seq_length` from `size`; the sha256 of EVERY sequence is recomputed
 and must equal the vault hash and KBUtilLib's protein `entity_hash`. A protein that fails is quarantined: nothing is written for it (no
 entity, content, alias or link), `quarantined_proteins` in `vault-shard.json` lists its vault hash, the hash its sequence really has, the
-reason and both lengths, and its annotation rows are counted as `<stack>_dropped_protein_quarantined`. More than `--max-quarantined`
+reason and both lengths (a hash that also has a good row in `proteins/` is listed AND loaded from the good row), and its annotation rows are counted as `<stack>_dropped_protein_quarantined`. More than `--max-quarantined`
 (default 10; 0 refuses on the first) refuses the whole shard, and the error gives the full count. Aliases: `uniref90` <-
 `psc.uniref90_id`, `uniref50` <- `pscc.uniref50_id`, `uniparc` <- `ups.uniparc_id` (no md5). Links (`annotated_as`): RAST `function`
 verbatim, never split (`rast_api@2018-0531/funcfinder-vault`); Bakta `product` plus GO/EC/KO/COG term links to W1's by-definition text

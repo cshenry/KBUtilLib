@@ -602,10 +602,11 @@ the Fitness `build_ledger.json` and the PMI `pmi_ledger.json`).
 
 ```
 kbu clearinghouse vault-shard --prefix 00 --term-map term_function_map.tsv --out DIR
-    [--vault-root /scratch1/fliu/hub_scratch/fliu/data/vault/annotation_quality] [--observed-at 2026-12-05T00:00:00Z] [--json]
+    [--vault-root /scratch1/fliu/hub_scratch/fliu/data/vault/annotation_quality] [--observed-at 2026-12-05T00:00:00Z]
+    [--max-quarantined 10] [--json]
 ```
 
-Python: `kbutillib.domains.kbase.berdl.clearinghouse_vault_delivery.transform_vault_shard(vault_root, prefix, term_map, out_dir, *, observed_at)`.
+Python: `kbutillib.domains.kbase.berdl.clearinghouse_vault_delivery.transform_vault_shard(vault_root, prefix, term_map, out_dir, *, observed_at, max_quarantined=10)`.
 
 Runs on poplar with pyarrow; touches no lake, no network, no BERDL. Writes ONE two-hex shard (`00`..`ff`) as an lw-1 prehashed
 delivery (`delivery.json` plus parquet batches), every table sorted by its fill-only key, and `vault-shard.json` last (a directory
@@ -613,7 +614,10 @@ without it is an incomplete shard). `--out` must be empty or absent. Pass the SA
 inputs and `--observed-at` give byte-identical files.
 
 Rules. `proteins/` rows load with the sequence inline and `seq_length` from `size`; the sha256 of EVERY sequence is recomputed
-and must equal the vault hash and KBUtilLib's protein `entity_hash`, or the whole shard is refused. Aliases: `uniref90` <-
+and must equal the vault hash and KBUtilLib's protein `entity_hash`. A protein that fails is quarantined: nothing is written for it (no
+entity, content, alias or link), `quarantined_proteins` in `vault-shard.json` lists its vault hash, the hash its sequence really has, the
+reason and both lengths, and its annotation rows are counted as `<stack>_dropped_protein_quarantined`. More than `--max-quarantined`
+(default 10; 0 refuses on the first) refuses the whole shard, and the error gives the full count. Aliases: `uniref90` <-
 `psc.uniref90_id`, `uniref50` <- `pscc.uniref50_id`, `uniparc` <- `ups.uniparc_id` (no md5). Links (`annotated_as`): RAST `function`
 verbatim, never split (`rast_api@2018-0531/funcfinder-vault`); Bakta `product` plus GO/EC/KO/COG term links to W1's by-definition text
 with the term CURIE as `link_key` and `metadata.term_id` (`bakta@1.11.4/funcfinder-vault`; a row of another Bakta/DB version writes nothing);

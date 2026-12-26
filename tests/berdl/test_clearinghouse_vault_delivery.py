@@ -84,12 +84,12 @@ R_TRP = fx.rast_starting("Tryptophan 2,3")
 R_ORPHAN = fx.rast_starting("Biotin carboxylase")  # re-keyed to a hash that is not in proteins/
 
 
-def main_vault(root: Path, **kw) -> Path:
+def main_vault(root: Path, proteins=(fx.P_A, fx.P_B, fx.P_C, fx.P_D), **kw) -> Path:
     A, B, C, D = (p["hash"] for p in (fx.P_A, fx.P_B, fx.P_C, fx.P_D))
     not_in_proteins = fx.bakta_fixture(12)["hash"]  # '00000005...' a real vault hash that is not a fixture protein
     return fx.build_vault(
         root,
-        proteins=[fx.P_A, fx.P_B, fx.P_C, fx.P_D],
+        proteins=proteins,
         rast=[
             fx.rekey(R_BIFUNC, A),
             fx.rekey(R_NULL, B),
@@ -170,16 +170,99 @@ def test_protein_entity_and_content_rows_sorted_with_seq_length_from_size(shard0
     assert {r["entity_type"] for r in entities} == {"protein"}
 
 
-def test_a_corrupted_sequence_fails_the_shard(tmp_path, term_map):
-    bad = dict(fx.protein_row(fx.P_A))
+def corrupted(protein) -> dict:
+    """``protein`` with its last residue changed: the stored hash no longer matches."""
+    bad = dict(fx.protein_row(protein))
     bad["sequence"] = bad["sequence"][:-1] + ("W" if bad["sequence"][-1] != "W" else "Y")
-    vault = fx.build_vault(tmp_path / "v", proteins=[bad, fx.P_B])
-    with pytest.raises(vd.VaultShardError, match="does not equal the vault hash"):
-        run(vault, tmp_path, term_map)
+    return bad
+
+
+def test_a_corrupted_protein_is_quarantined_with_its_aliases_and_links(tmp_path, term_map):
+    clean_report, clean = run(main_vault(tmp_path / "clean"), tmp_path, term_map, name="clean-out")
+    bad = corrupted(fx.P_B)
+    report, out = run(main_vault(tmp_path / "v", proteins=[fx.P_A, bad, fx.P_C, fx.P_D]), tmp_path, term_map)
+
+    assert report["quarantined_proteins"] == [
+        {
+            "hash": B,
+            "reason": "sequence_hash_mismatch",
+            "sequence_sha256": hashlib.sha256(bad["sequence"].encode()).hexdigest(),
+            "entity_hash": entity_hash("protein", bad["sequence"]),
+            "size": bad["size"],
+            "sequence_length": len(bad["sequence"]),
+        }
+    ]
+    assert json.loads((out / vd.SHARD_MANIFEST).read_text()) == report
+    cd.validate_delivery(out)
+    # B is gone from every table; A and C are exactly what the clean vault gives
+    assert any(r["subject_hash"] == B for r in links(clean)) and any(
+        r["entity_hash"] == B for r in read_rows(clean, "protein_alias")
+    )
+    drop = {"ingest_batch_id"}
+
+    def without_b(root, table, key):
+        return [{k: v for k, v in r.items() if k not in drop} for r in read_rows(root, table) if r[key] != B]
+
+    for table, key in (
+        ("protein_entity", "entity_hash"),
+        ("protein_content", "entity_hash"),
+        ("protein_alias", "entity_hash"),
+        (schema.PROTEIN_X_FUNCTION, "subject_hash"),
+    ):
+        rows = read_rows(out, table)
+        assert not any(r[key] == B for r in rows), table
+        assert without_b(out, table, key) == without_b(clean, table, key), table
+    # a function only B linked to is not written; every link still resolves
+    texts = {r["entity_hash"] for r in read_rows(out, "function_entity")}
+    assert {r["object_hash"] for r in links(out)} == texts
+
+    c, k = report["counts"], clean_report["counts"]
+    assert c["proteins_quarantined_hash_mismatch"] == 1
+    assert c["proteins_rows_in_prefix"] == report["rows_per_table"]["protein_entity"] + 1 == 3
+    for stack in ("rast", "bakta", "kofam"):  # B's annotation rows are not mistaken for strays
+        assert c[f"{stack}_dropped_protein_quarantined"] == 1
+        assert c.get(f"{stack}_dropped_hash_not_in_proteins", 0) == k.get(f"{stack}_dropped_hash_not_in_proteins", 0)
+
+
+def test_a_clean_shard_reports_no_quarantine(shard00):
+    report, _out, _ = shard00
+    assert report["quarantined_proteins"] == []
+    assert not any("quarantined" in reason and "function_text" not in reason for reason in report["counts"])
+
+
+def test_more_than_the_limit_refuses_the_shard_and_states_the_full_count(tmp_path, term_map):
+    vault = fx.build_vault(tmp_path / "v", proteins=[corrupted(fx.P_A), corrupted(fx.P_B), corrupted(fx.P_C)])
+    with pytest.raises(vd.VaultShardError, match=r"3 protein\(s\).*does not equal the vault hash, over the limit of 1"):
+        run(vault, tmp_path, term_map, max_quarantined=1)
     assert not (tmp_path / "out" / cd.DELIVERY_FILE).exists()
+    with pytest.raises(vd.VaultShardError, match="over the limit of 2"):
+        run(vault, tmp_path, term_map, name="two", max_quarantined=2)
+    report, _ = run(vault, tmp_path, term_map, name="three", max_quarantined=3)  # exactly at the limit loads
+    assert [q["hash"] for q in report["quarantined_proteins"]] == sorted([A, B, C])
 
 
-def test_a_sequence_whose_raw_hash_matches_but_is_not_the_standardized_form_fails(tmp_path, term_map):
+def test_a_zero_limit_refuses_on_the_first_mismatch(tmp_path, term_map):
+    vault = fx.build_vault(tmp_path / "v", proteins=[corrupted(fx.P_A), fx.P_B])
+    with pytest.raises(vd.VaultShardError, match=A):
+        run(vault, tmp_path, term_map, max_quarantined=0)
+    with pytest.raises(vd.VaultShardError, match="max_quarantined"):
+        run(vault, tmp_path, term_map, name="neg", max_quarantined=-1)
+
+
+def test_a_bad_row_beside_a_good_row_of_the_same_hash_keeps_the_good_one(tmp_path, term_map):
+    vault = fx.build_vault(
+        tmp_path / "v", proteins=[corrupted(fx.P_A), fx.P_A], rast=[fx.rekey(R_BIFUNC, A), fx.rekey(R_ORPHAN, C)]
+    )
+    report, out = run(vault, tmp_path, term_map)
+    assert [r["sequence"] for r in read_rows(out, "protein_content")] == [fx.protein_row(fx.P_A)["sequence"]]
+    assert [q["hash"] for q in report["quarantined_proteins"]] == [A]
+    assert of(links(out, vd.M_RAST), A)
+    # C's row is a stray, not a quarantined protein's
+    assert report["counts"]["rast_dropped_hash_not_in_proteins"] == 1
+    assert "rast_dropped_protein_quarantined" not in report["counts"]
+
+
+def test_a_sequence_whose_raw_hash_matches_but_is_not_the_standardized_form_is_quarantined(tmp_path, term_map):
     # derived from a real row: lower-cased, re-hashed raw. sha256(stored) == hash, but KBUtilLib's
     # protein entity_hash would be another value, so the clearinghouse key would not match its content.
     low = dict(fx.protein_row(fx.P_A))
@@ -187,23 +270,27 @@ def test_a_sequence_whose_raw_hash_matches_but_is_not_the_standardized_form_fail
     low["hash"] = hashlib.sha256(low["sequence"].encode()).hexdigest()
     assert entity_hash("protein", low["sequence"]) != low["hash"]
     vault = fx.build_vault(tmp_path / "v", proteins=[low])
-    with pytest.raises(vd.VaultShardError, match="does not equal the vault hash"):
-        run(vault, tmp_path, term_map, prefix=low["hash"][:2])
+    report, out = run(vault, tmp_path, term_map, prefix=low["hash"][:2])
+    (q,) = report["quarantined_proteins"]
+    assert (q["hash"], q["reason"], q["entity_hash"]) == (low["hash"], "not_standardized_form", A)
+    assert read_rows(out, "protein_entity") == []
 
 
-def test_a_corrupted_stored_hash_fails_the_shard(tmp_path, term_map):
+def test_a_corrupted_stored_hash_is_quarantined_with_the_hash_it_should_have(tmp_path, term_map):
     bad = dict(fx.protein_row(fx.P_A))
     bad["hash"] = "000002d3" + bad["hash"][8:]
     vault = fx.build_vault(tmp_path / "v", proteins=[bad])
-    with pytest.raises(vd.VaultShardError, match="vault hash"):
-        run(vault, tmp_path, term_map)
+    report, _ = run(vault, tmp_path, term_map)
+    (q,) = report["quarantined_proteins"]
+    assert (q["hash"], q["sequence_sha256"]) == (bad["hash"], A)
 
 
 def test_a_fixture_protein_with_a_truncated_sequence_cannot_load(tmp_path, term_map):
     # fixture sequences are cut to 60 residues; this real row (157 aa) therefore fails the hash check
     vault = fx.build_vault(tmp_path / "v", proteins=[fx.P_TRUNCATED])
-    with pytest.raises(vd.VaultShardError):
-        run(vault, tmp_path, term_map)
+    report, out = run(vault, tmp_path, term_map, prefix=fx.P_TRUNCATED["hash"][:2])
+    assert read_rows(out, "protein_entity") == []
+    assert report["quarantined_proteins"][0]["size"] != report["quarantined_proteins"][0]["sequence_length"]
 
 
 def test_prefix_selects_only_its_proteins(tmp_path, term_map):
@@ -683,16 +770,23 @@ def test_the_cli_verb_writes_a_shard_and_reports_it(tmp_path, term_map):
     assert (out / vd.SHARD_MANIFEST).is_file()
 
 
-def test_the_cli_verb_refuses_a_corrupted_shard_with_a_non_zero_exit(tmp_path, term_map):
-    bad = dict(fx.protein_row(fx.P_A))
-    bad["sequence"] = bad["sequence"][:-1] + "W"
-    vault = fx.build_vault(tmp_path / "v", proteins=[bad])
-    result = CliRunner().invoke(
-        main,
-        [
-            "clearinghouse", "vault-shard", "--prefix", "00", "--term-map", str(term_map),
-            "--out", str(tmp_path / "o"), "--vault-root", str(vault), "--observed-at", OBSERVED_AT,
-        ],
-    )
-    assert result.exit_code != 0
-    assert "vault hash" in result.output
+def test_the_cli_verb_warns_about_a_quarantined_protein_and_refuses_over_the_limit(tmp_path, term_map):
+    vault = fx.build_vault(tmp_path / "v", proteins=[corrupted(fx.P_A), fx.P_B])
+
+    def invoke(out: str, *extra: str):
+        return CliRunner().invoke(
+            main,
+            [
+                "clearinghouse", "vault-shard", "--prefix", "00", "--term-map", str(term_map),
+                "--out", str(tmp_path / out), "--vault-root", str(vault), "--observed-at", OBSERVED_AT, *extra,
+            ],
+        )
+
+    ok = invoke("o", "--json")
+    assert ok.exit_code == 0, ok.output
+    envelope = json.loads(ok.stdout)
+    assert [q["hash"] for q in envelope["data"]["quarantined_proteins"]] == [A]
+    assert len(envelope["warnings"]) == 1 and A in envelope["warnings"][0]
+    refused = invoke("o2", "--max-quarantined", "0")
+    assert refused.exit_code != 0
+    assert "vault hash" in refused.output

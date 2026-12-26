@@ -15,7 +15,11 @@ TABLES (each sorted by its fill-only key; see :func:`clearinghouse_ingest.key_co
 * ``protein_entity`` / ``protein_content``: one per ``proteins/`` hash, sequence
   inline, ``seq_length`` from ``size``. The sha256 of EVERY sequence is
   recomputed (it must equal the vault hash AND KBUtilLib's protein
-  ``entity_hash``); ONE mismatch fails the whole shard.
+  ``entity_hash``). A protein that fails is QUARANTINED: no entity, content,
+  alias or link row is written for it, and ``vault-shard.json``
+  ``quarantined_proteins`` names it. More than ``max_quarantined`` of them
+  (default :data:`DEFAULT_MAX_QUARANTINED`) fails the whole shard, because that
+  many is a broken stack and not a stray row.
 * ``protein_alias``: ``uniref90`` <- ``psc.uniref90_id``, ``uniref50`` <-
   ``pscc.uniref50_id``, ``uniparc`` <- ``ups.uniparc_id``, only when present. No
   ``protein_md5`` (Q30). The three source names are checked against the alias
@@ -106,6 +110,7 @@ __all__ = [
     "M_BAKTA",
     "M_KOFAM",
     "BAKTA_VERSIONS",
+    "DEFAULT_MAX_QUARANTINED",
     "PRODUCER",
     "SHARD_MANIFEST",
     "VaultShardError",
@@ -126,6 +131,9 @@ M_KOFAM = "kofamscan@unknown/funcfinder-vault"
 
 #: The one Bakta version combination the Bakta method names (Q34).
 BAKTA_VERSIONS = ("1.11.4", "6.0", "full")
+
+#: Proteins one shard may quarantine for a hash mismatch before it is refused.
+DEFAULT_MAX_QUARANTINED = 10
 
 _UNKNOWN_PARAMETERS = {"parameter_status": "unknown"}
 _BAKTA_PARAMETERS = {"db_type": "full", "db_version": "6.0", "parameter_status": "unknown"}
@@ -372,6 +380,7 @@ class _Shard:
     kofam: Any = None  # table(hash, hits), sorted; in proteins/, hits non-empty
     function_display: dict[str, str] = field(default_factory=dict)  # function hash -> display text
     text_info: dict[str, tuple[str, str | None]] = field(default_factory=dict)
+    quarantined: list[dict[str, Any]] = field(default_factory=list)  # proteins that do not hash to their key
 
 
 def _function_of_text(shard: _Shard, text: str) -> tuple[str, str | None]:
@@ -458,10 +467,31 @@ def _members(table: Any, hashes: Any) -> Any:
     return kept, table.num_rows - kept.num_rows
 
 
+def _drop_unowned(table: Any, shard: _Shard, stack: str) -> Any:
+    """``table`` without the rows whose protein is not loaded, counting the quarantined ones apart."""
+    import pyarrow as pa  # noqa: PLC0415
+    import pyarrow.compute as pc  # noqa: PLC0415
+
+    hash_type = table.schema.field("hash").type
+    kept, dropped = _members(table, _protein_hashes(shard).cast(hash_type))
+    quarantined = 0
+    if dropped and shard.quarantined:
+        bad = pa.array(sorted({q["hash"] for q in shard.quarantined}), type=hash_type)
+
+        def rows_of_bad(t: Any) -> int:
+            return pc.sum(pc.is_in(t.column("hash"), value_set=bad).cast(pa.int64())).as_py() or 0
+
+        # a hash that ALSO has a good proteins/ row is loaded: its rows were kept, not dropped
+        quarantined = rows_of_bad(table) - rows_of_bad(kept)
+    shard.counts[f"{stack}_dropped_protein_quarantined"] += quarantined
+    shard.counts[f"{stack}_dropped_hash_not_in_proteins"] += dropped - quarantined
+    return kept
+
+
 # -- stage 1: proteins ---------------------------------------------------------
 
 
-def _read_proteins(inv: StackInventory, shard: _Shard) -> None:
+def _read_proteins(inv: StackInventory, shard: _Shard, max_quarantined: int) -> None:
     import pyarrow as pa  # noqa: PLC0415
     import pyarrow.compute as pc  # noqa: PLC0415
 
@@ -476,22 +506,45 @@ def _read_proteins(inv: StackInventory, shard: _Shard) -> None:
         seqs = table.column("sequence").to_pylist()
         sizes = table.column("size").to_pylist()
         shard.counts["proteins_rows_in_prefix"] += len(hashes)
-        for h, seq, size in zip(hashes, seqs, sizes):
+        good = [True] * len(hashes)
+        for i, (h, seq, size) in enumerate(zip(hashes, seqs, sizes)):
             if not isinstance(seq, str) or not seq:
                 raise VaultShardError(f"protein {h}: empty or null sequence")
             if size is None:
                 raise VaultShardError(f"protein {h}: null size, so seq_length cannot be written")
             # The key is plain sha256 of the stored sequence (the vault stores the normalized form), and
             # KBUtilLib's protein entity_hash must agree, or the entity key would not match its content.
-            if hashlib.sha256(seq.encode("utf-8")).hexdigest() != h or entity_hash("protein", seq) != h:
-                raise VaultShardError(
-                    f"protein {h}: sha256 of the stored sequence (or KBUtilLib's protein entity_hash) "
-                    "does not equal the vault hash; the shard is refused"
-                )
+            actual, keyed = hashlib.sha256(seq.encode("utf-8")).hexdigest(), entity_hash("protein", seq)
+            if actual != h or keyed != h:
+                good[i] = False
+                shard.counts["proteins_quarantined_hash_mismatch"] += 1
+                if len(shard.quarantined) < max(max_quarantined, 1):  # past the limit only the count matters
+                    shard.quarantined.append(
+                        {
+                            "hash": h,
+                            "reason": "sequence_hash_mismatch" if actual != h else "not_standardized_form",
+                            "sequence_sha256": actual,
+                            "entity_hash": keyed,
+                            "size": int(size),
+                            "sequence_length": len(seq),
+                        }
+                    )
+                continue
             if int(size) != len(seq):
                 shard.counts["proteins_size_differs_from_sequence_length"] += 1
+        if not all(good):
+            table = table.filter(pa.array(good))
         if table.num_rows:
             kept.append(table)
+    # Judged after the whole shard is read, so the refusal states how many there really are.
+    mismatched = shard.counts["proteins_quarantined_hash_mismatch"]
+    if mismatched > max_quarantined:
+        raise VaultShardError(
+            f"shard {shard.prefix}: {mismatched} protein(s) whose stored sequence's sha256 (or KBUtilLib's protein "
+            f"entity_hash) does not equal the vault hash, over the limit of {max_quarantined}; the shard is refused "
+            f"(first: {', '.join(q['hash'] for q in shard.quarantined[:3])})"
+        )
+    shard.quarantined.sort(key=lambda q: (q["hash"], q["sequence_sha256"]))
     table = _concat(kept, ("hash", "sequence", "size"), {"hash": pa.string(), "sequence": pa.string(), "size": pa.int32()})
     ordered = _Sorted(table)
     if ordered.num_rows > 1:  # one row per hash: identical repeats are dropped, a differing repeat is fatal
@@ -535,8 +588,7 @@ def _read_rast(inv: StackInventory, shard: _Shard) -> None:
         if table.num_rows:
             kept.append(table)
     table = _concat(kept, ("hash", "function"), {"hash": pa.large_string(), "function": pa.large_string()})
-    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
-    shard.counts["rast_dropped_hash_not_in_proteins"] += dropped
+    table = _drop_unowned(table, shard, "rast")
     null = pc.is_null(table.column("function"))
     shard.counts["rast_function_null"] += pc.sum(null.cast(pa.int64())).as_py() or 0
     shard.rast = _Sorted(table.filter(pc.invert(null)))
@@ -578,8 +630,7 @@ def _read_bakta(inv: StackInventory, shard: _Shard) -> None:
         shard.bakta = None
         return
     table = pa.concat_tables(kept)
-    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
-    shard.counts["bakta_dropped_hash_not_in_proteins"] += dropped
+    table = _drop_unowned(table, shard, "bakta")
     want = BAKTA_VERSIONS
     ok = pc.and_(
         pc.and_(pc.equal(table.column("bakta_version"), want[0]), pc.equal(table.column("db_version"), want[1])),
@@ -640,8 +691,7 @@ def _read_kofam(inv: StackInventory, shard: _Shard) -> None:
         shard.kofam = None
         return
     table = pa.concat_tables(kept)
-    table, dropped = _members(table, _protein_hashes(shard).cast(table.schema.field("hash").type))
-    shard.counts["kofam_dropped_hash_not_in_proteins"] += dropped
+    table = _drop_unowned(table, shard, "kofam")
     null = pc.is_null(table.column("hits"))
     shard.counts["kofam_hits_null"] += pc.sum(null.cast(pa.int64())).as_py() or 0
     table = table.filter(pc.invert(null))
@@ -916,13 +966,16 @@ def transform_vault_shard(
     *,
     observed_at: str,
     batch_proteins: int = DEFAULT_BATCH_PROTEINS,
+    max_quarantined: int = DEFAULT_MAX_QUARANTINED,
 ) -> dict[str, Any]:
     """Transform shard ``prefix`` of the vault into a delivery under ``out_dir``.
 
     Returns the shard report (also written to ``<out_dir>/vault-shard.json``,
     LAST, so a directory without it is an incomplete shard). Raises
     :class:`VaultShardError` on any integrity failure; ``out_dir`` must not
-    already hold files.
+    already hold files. Up to ``max_quarantined`` proteins whose sequence does
+    not hash to their key are left out and listed in ``quarantined_proteins``;
+    one more refuses the shard (0 refuses on the first).
     """
     if not _PREFIX.match(prefix or ""):
         raise VaultShardError(f"prefix {prefix!r} must be two lowercase hex characters ('00'..'ff')")
@@ -930,6 +983,8 @@ def transform_vault_shard(
         raise VaultShardError(f"observed_at {observed_at!r} must look like 2026-12-05T00:00:00Z")
     if batch_proteins < 1:
         raise VaultShardError("batch_proteins must be >= 1")
+    if max_quarantined < 0:
+        raise VaultShardError("max_quarantined must be >= 0")
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
         raise VaultShardError(f"{out} is not empty; a shard is written once into a fresh directory")
@@ -945,7 +1000,7 @@ def transform_vault_shard(
     methods, registry = method_rows(inventories)
 
     shard = _Shard(prefix)
-    _read_proteins(inventories["proteins"], shard)
+    _read_proteins(inventories["proteins"], shard, max_quarantined)
     _read_rast(inventories["rast"], shard)
     _read_bakta(inventories["bakta"], shard)
     _read_kofam(inventories["kofam_stack"], shard)
@@ -1020,6 +1075,7 @@ def transform_vault_shard(
         "term_map_terms": len(term_rows),
         "rows_per_table": {t: writer.rows[t] for t in _TABLE_ORDER},
         "counts": counts,
+        "quarantined_proteins": shard.quarantined,
         "files": {b["file"]: {"sha256": b["sha256"], "rows": b["rows"], "bytes": b["bytes"]} for b in manifest["batches"]},
         "vault_stacks": {
             stack: {

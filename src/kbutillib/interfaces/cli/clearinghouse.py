@@ -2177,6 +2177,11 @@ def load_kbdl_genomes_cmd(
     help="ISO-8601 'Z' timestamp every row carries (default: now). Pass the SAME value for all 256 "
     "shards of a run; a rerun with the same value is byte-identical.",
 )
+@click.option(
+    "--max-quarantined", "max_quarantined", type=click.IntRange(min=0), default=None,
+    help="Proteins whose sequence does not hash to their key are left out and listed in "
+    "vault-shard.json; more than this many refuses the shard (default: 10; 0 refuses on the first).",
+)
 @click.option("--batch-proteins", "batch_proteins", type=click.IntRange(min=1), default=None, hidden=True)
 @click.option("--json", "as_json", is_flag=True, default=False, help="Emit JSON.")
 def vault_shard_cmd(
@@ -2185,6 +2190,7 @@ def vault_shard_cmd(
     out_dir: str,
     vault_root: Optional[str],
     observed_at: Optional[str],
+    max_quarantined: Optional[int],
     batch_proteins: Optional[int],
     as_json: bool,
 ) -> None:
@@ -2193,14 +2199,17 @@ def vault_shard_cmd(
     Runs on poplar, reads the vault's Parquet stacks with pyarrow and writes the
     shard's protein, alias, function and protein_x_function rows, already hashed
     and sorted by their fill-only keys, in the lw-1 delivery format. Touches no
-    lake, no network. Fails the whole shard if any sequence does not hash to its
-    key. Exits non-zero on any refusal.
+    lake, no network. A protein whose sequence does not hash to its key is left
+    out, with its aliases and links, and listed in vault-shard.json; more than
+    --max-quarantined of them refuses the shard. Exits non-zero on any refusal.
     """
     from ...domains.kbase.berdl import clearinghouse_vault_delivery as vd
 
     kwargs: dict[str, Any] = {}
     if batch_proteins is not None:
         kwargs["batch_proteins"] = batch_proteins
+    if max_quarantined is not None:
+        kwargs["max_quarantined"] = max_quarantined
     try:
         report = vd.transform_vault_shard(
             vault_root or vd.DEFAULT_VAULT_ROOT,
@@ -2212,7 +2221,11 @@ def vault_shard_cmd(
         )
     except vd.VaultShardError as exc:
         raise click.ClickException(str(exc)) from exc
-    envelope = _envelope("vault-shard", locus="n/a (reads the vault, writes a delivery)", data=report, warnings=[])
+    warnings = [
+        f"quarantined protein {q['hash']} ({q['reason']}): its sequence hashes to {q['sequence_sha256']}"
+        for q in report["quarantined_proteins"]
+    ]
+    envelope = _envelope("vault-shard", locus="n/a (reads the vault, writes a delivery)", data=report, warnings=warnings)
     _emit(envelope, as_json=as_json)
 
 
